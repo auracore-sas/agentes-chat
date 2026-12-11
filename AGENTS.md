@@ -49,11 +49,11 @@ behaviour changes. Outside contributions come in under the CLA (`CLA.md`).
      pegar este bloque al final. Contrato completo: ops/AGENTS.md. Manual humano: ops/README.md. -->
 ## Esta copia es un fork de empresa: leer antes de tocar
 
-- La rama de trabajo es **`marca`**. `main` es solo el espejo de `upstream/main` (fast-forward; nada nuestro se
+- La rama de trabajo es **`brand`**. `main` es solo el espejo de `upstream/main` (fast-forward; nada nuestro se
   commitea ahí).
 - **`ops/AGENTS.md`** tiene el contrato operativo: la instancia local (puertos, Postgres, runner), cómo se hace la
   marca blanca y qué está prohibido.
-- Actualizar desde el repositorio oficial: `ops/actualizar-upstream.sh --dry-run` y luego `--backup`.
+- Actualizar desde el repositorio oficial: `ops/update-upstream.sh --dry-run` y luego `--backup`.
 - Nunca editar `packages/i18n/src/en.ts` para la marca ni archivos generados a mano
   (`packages/tokens/src/generated.ts`, `packages/ui/src/icons/source.ts`, `.env.example`).
 - La atribución del About no se quita (AGPL §7(b), `NOTICE`).

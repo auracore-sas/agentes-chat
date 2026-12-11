@@ -8,13 +8,13 @@ Todo lo demás viene de `https://github.com/agentes-chat/agentes-chat`.
 | Rama | Qué es | Regla |
 |---|---|---|
 | `main` | Espejo de `upstream/main` | Solo avanza (`--ff-only`). **Nunca** se commitea aquí |
-| `marca` | Nuestros cambios (marca blanca). Es lo que corre | Commits pequeños y aislados |
+| `brand` | Nuestros cambios (marca blanca). Es lo que corre | Commits pequeños y aislados |
 
 Remotos: `upstream` = oficial. Cuando tengamos un fork propio (GitHub/GitLab/Gitea privado):
 
 ```sh
 git remote add origin git@github.com:<org>/agentes-chat.git
-git push -u origin main marca
+git push -u origin main brand
 ```
 
 ## Qué queda fuera del repositorio
@@ -64,9 +64,9 @@ para poder quitar el cambio sin deshacer la marca. Si toca lógica del servidor,
 ## Actualizar
 
 ```sh
-ops/actualizar-upstream.sh --dry-run     # qué viene, cuántos archivos, migraciones, si cambia el runner
-ops/actualizar-upstream.sh --backup      # aplica: ff main, merge a marca, install, regenera, rebuild runner
-ops/actualizar-upstream.sh --full        # + boundaries, migraciones, lint, typecheck
+ops/update-upstream.sh --dry-run     # qué viene, cuántos archivos, migraciones, si cambia el runner
+ops/update-upstream.sh --backup      # aplica: ff main, merge a marca, install, regenera, rebuild runner
+ops/update-upstream.sh --full        # + boundaries, migraciones, lint, typecheck
 ```
 
 Después: reiniciar el servidor (dev o contenedores) y `systemctl --user restart agentes-runner`.
@@ -87,7 +87,7 @@ Qué esperar:
 |---|---|
 | Semanal | `--dry-run` y leer los títulos. Si hay algo de `security`, se aplica esa semana |
 | Mensual | `--backup` en staging → probar → producción → `git tag marca-YYYY.MM` |
-| Urgencia | `git cherry-pick <sha>` sobre `marca` (un fix suelto no necesita los 200 commits del mes) |
+| Urgencia | `git cherry-pick <sha>` sobre `brand` (un fix suelto no necesita los 200 commits del mes) |
 | Producción | Imagen oficial fijada por tag o `@sha256` (`AGENTES_IMAGE`), nunca `latest` |
 
 ## Prueba de humo después de cada actualización

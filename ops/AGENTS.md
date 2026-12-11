@@ -9,11 +9,11 @@ el contrato operativo para agentes.
 | Rama | Qué es | Regla |
 |---|---|---|
 | `main` | Espejo de `upstream/main` | **Solo** avanza con `git merge --ff-only`. Nunca se commitea aquí |
-| `marca` | Nuestros cambios (marca, ops) | Es la rama de trabajo. Commits pequeños y aislados |
+| `brand` | Nuestros cambios (marca, ops) | Es la rama de trabajo. Commits pequeños y aislados |
 
 - `upstream` = repositorio oficial. Si existe un fork propio, será `origin`.
-- **Nunca** trabajes en `main`. **Nunca** hagas `git reset --hard` sobre `marca` sin una copia.
-- Antes de empezar: `git branch --show-current` debe decir `marca`.
+- **Nunca** trabajes en `main`. **Nunca** hagas `git reset --hard` sobre `brand` sin una copia.
+- Antes de empezar: `git branch --show-current` debe decir `brand`.
 
 ## 2. La instancia que corre en este equipo (desarrollo)
 
@@ -39,13 +39,13 @@ for p in 3000 5173; do pid=$(ss -ltnpH "sport = :$p" | grep -o 'pid=[0-9]*' | cu
 | Tipo | Dónde | Rama |
 |---|---|---|
 | Configuración (feedback, soporte, legales, telemetría, correo, proveedores) | `.env` (plantilla y descripciones en `.env.example`, que **se genera** con `bun run docs:env`) | ninguna |
-| Marca superficial: nombre del producto | **archivo nuevo** `packages/brand/` + **una línea** en `packages/i18n/src/load.ts` | `marca` |
-| Paleta / tipografía | `packages/ui/src/styles/tokens.css` → `bun run --cwd packages/tokens tokens` | `marca` |
-| Iconos de las apps | `packages/ui/src/app-icons/scenes.mjs` → `node packages/ui/scripts/app-icons.mjs` | `marca` |
-| Pestaña, PWA, previsualización social | `apps/web/index.html`, `apps/web/public/manifest.webmanifest` | `marca` |
-| Pantalla About | `apps/web/src/components/AboutSettings.tsx` | `marca` |
-| Apps de escritorio / teléfono | `apps/desktop/src-tauri/tauri.conf.json`, `apps/mobile/app.config.ts` | `marca` |
-| Cualquier otra cosa | Archivos **nuevos** con nombre propio, commit aparte; ADR en `docs/adr/` si cambia el servidor | `marca` |
+| Marca superficial: nombre del producto | **archivo nuevo** `packages/brand/` + **una línea** en `packages/i18n/src/load.ts` | `brand` |
+| Paleta / tipografía | `packages/ui/src/styles/tokens.css` → `bun run --cwd packages/tokens tokens` | `brand` |
+| Iconos de las apps | `packages/ui/src/app-icons/scenes.mjs` → `node packages/ui/scripts/app-icons.mjs` | `brand` |
+| Pestaña, PWA, previsualización social | `apps/web/index.html`, `apps/web/public/manifest.webmanifest` | `brand` |
+| Pantalla About | `apps/web/src/components/AboutSettings.tsx` | `brand` |
+| Apps de escritorio / teléfono | `apps/desktop/src-tauri/tauri.conf.json`, `apps/mobile/app.config.ts` | `brand` |
+| Cualquier otra cosa | Archivos **nuevos** con nombre propio, commit aparte; ADR en `docs/adr/` si cambia el servidor | `brand` |
 
 **Prohibido**:
 
@@ -62,9 +62,9 @@ for p in 3000 5173; do pid=$(ss -ltnpH "sport = :$p" | grep -o 'pid=[0-9]*' | cu
 ## 4. Actualizar desde el repositorio oficial
 
 ```sh
-ops/actualizar-upstream.sh --dry-run     # qué viene: commits, archivos, migraciones, si cambia el runner
-ops/actualizar-upstream.sh --backup      # aplica: ff main → merge a marca → install → regenera → recompila runner
-ops/actualizar-upstream.sh --full        # + boundaries, migraciones, lint, typecheck
+ops/update-upstream.sh --dry-run     # qué viene: commits, archivos, migraciones, si cambia el runner
+ops/update-upstream.sh --backup      # aplica: ff main → merge a marca → install → regenera → recompila runner
+ops/update-upstream.sh --full        # + boundaries, migraciones, lint, typecheck
 ```
 
 Qué hace y qué esperar:
@@ -104,8 +104,10 @@ Para cambios de código del propio producto: `bun test <archivo tocado>`, `bun r
 - El runner corre como el usuario del sistema, **no** en sandbox: `folders allow` es una guía, no un muro. Para
   producción, `--system` (un UID por agente) en una máquina o VM dedicada.
 
-## 7. Commits
+## 7. Convenciones
 
-Conventional Commits con scope, en inglés o español, cortos: `chore(ops): …`, `feat(brand): …`, `fix(web): …`.
-Un commit = un cambio. Los cambios de marca van separados de los de funcionalidad, para poder quitarlos sin
-deshacer la marca.
+- **Nombres en inglés**: archivos, directorios, ramas, variables y comandos (`ops/update-upstream.sh`, rama `brand`).
+  El contenido de la documentación y los comentarios puede ir en español.
+- Commits en Conventional Commits con scope, cortos: `chore(ops): …`, `feat(brand): …`, `fix(web): …`.
+- Un commit = un cambio. Los cambios de marca van separados de los de funcionalidad, para poder quitarlos sin
+  deshacer la marca.
