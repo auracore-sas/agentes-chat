@@ -1,0 +1,111 @@
+# AGENTS.md — cómo operar esta copia
+
+Este repositorio es un **fork de empresa** de `agentes-chat/agentes-chat` para uso interno (≈40 personas) y con
+**marca blanca superficial**. Léelo antes de tocar nada. El manual humano está en `ops/README.md`; este archivo es
+el contrato operativo para agentes.
+
+## 1. Las dos ramas (regla dura)
+
+| Rama | Qué es | Regla |
+|---|---|---|
+| `main` | Espejo de `upstream/main` | **Solo** avanza con `git merge --ff-only`. Nunca se commitea aquí |
+| `marca` | Nuestros cambios (marca, ops) | Es la rama de trabajo. Commits pequeños y aislados |
+
+- `upstream` = repositorio oficial. Si existe un fork propio, será `origin`.
+- **Nunca** trabajes en `main`. **Nunca** hagas `git reset --hard` sobre `marca` sin una copia.
+- Antes de empezar: `git branch --show-current` debe decir `marca`.
+
+## 2. La instancia que corre en este equipo (desarrollo)
+
+| Pieza | Detalle |
+|---|---|
+| Postgres | contenedor `agentes-pg` (imagen `pgvector/pgvector:0.8.7-pg18`), `127.0.0.1:55432`, base `agentes`, volumen `agentes-pgdata` |
+| Servidor | `bun run dev` → API/WebSocket en `127.0.0.1:3000` (las migraciones corren al arrancar) |
+| Web | Vite en **http://localhost:5173** (en dev, `:3000` solo sirve API) |
+| Configuración | `.env` en la raíz (ignorado por git, `chmod 600`). `WEB_DIR=/home/pvalarezo/agentes-local/web` |
+| Runner (computador de los agentes) | servicio systemd de usuario `agentes-runner`, token en `~/.agentes/host-computer-token` |
+| Logs | `/tmp/agentes-dev.log`, `journalctl --user -u agentes-runner -f` |
+
+Arrancar y parar **sin matar la propia shell**: nunca `pkill -f` con un patrón que aparezca en tu propio comando
+(mata la sesión). Usa el PID del puerto:
+
+```sh
+docker start agentes-pg && bun run dev                      # arrancar
+for p in 3000 5173; do pid=$(ss -ltnpH "sport = :$p" | grep -o 'pid=[0-9]*' | cut -d= -f2 | head -1); [ -n "$pid" ] && kill "$pid"; done
+```
+
+## 3. Cómo se cambia cada cosa
+
+| Tipo | Dónde | Rama |
+|---|---|---|
+| Configuración (feedback, soporte, legales, telemetría, correo, proveedores) | `.env` (plantilla y descripciones en `.env.example`, que **se genera** con `bun run docs:env`) | ninguna |
+| Marca superficial: nombre del producto | **archivo nuevo** `packages/brand/` + **una línea** en `packages/i18n/src/load.ts` | `marca` |
+| Paleta / tipografía | `packages/ui/src/styles/tokens.css` → `bun run --cwd packages/tokens tokens` | `marca` |
+| Iconos de las apps | `packages/ui/src/app-icons/scenes.mjs` → `node packages/ui/scripts/app-icons.mjs` | `marca` |
+| Pestaña, PWA, previsualización social | `apps/web/index.html`, `apps/web/public/manifest.webmanifest` | `marca` |
+| Pantalla About | `apps/web/src/components/AboutSettings.tsx` | `marca` |
+| Apps de escritorio / teléfono | `apps/desktop/src-tauri/tauri.conf.json`, `apps/mobile/app.config.ts` | `marca` |
+| Cualquier otra cosa | Archivos **nuevos** con nombre propio, commit aparte; ADR en `docs/adr/` si cambia el servidor | `marca` |
+
+**Prohibido**:
+
+1. Editar `packages/i18n/src/en.ts` para la marca (195 cambios del upstream en 300 commits → conflicto garantizado).
+   El nombre se superpone en tiempo de carga desde `packages/brand/`.
+2. Editar a mano archivos generados: `packages/tokens/src/generated.ts`, `packages/ui/src/icons/source.ts`,
+   `.env.example`. Se regeneran con sus comandos.
+3. Reformatear archivos ajenos (`bun run format` sobre todo el árbol) dentro de un commit de marca.
+4. Quitar o esconder la atribución del About: `Based on agentes.chat by AGENTESCHAT, LLC (https://agentes.chat)`
+   (NOTICE, AGPL §7(b)). Sí se puede traducir y acompañar con nuestra marca.
+5. Commitear `.env`, tokens (`HOST_COMPUTER_TOKEN`, `AGENTES_SECRET`) o el bundle del runner.
+6. Usar `latest` en producción: fijar `AGENTES_IMAGE` por tag o `@sha256`.
+
+## 4. Actualizar desde el repositorio oficial
+
+```sh
+ops/actualizar-upstream.sh --dry-run     # qué viene: commits, archivos, migraciones, si cambia el runner
+ops/actualizar-upstream.sh --backup      # aplica: ff main → merge a marca → install → regenera → recompila runner
+ops/actualizar-upstream.sh --full        # + boundaries, migraciones, lint, typecheck
+```
+
+Qué hace y qué esperar:
+
+- **Migraciones**: van al arrancar y **solo hacia adelante**. El rollback es restaurar el backup (`--backup` lo deja
+  en `~/agentes-local/backups/`).
+- **`bun.lock`** cambiado ⇒ instala. Si `bun install` falla en el patch de `react-native-screens`, es la app Expo:
+  web y servidor compilan igual.
+- **`apps/server/runner/**`** cambiado ⇒ el script **recompila** `$WEB_DIR/runner/agentes-runner.mjs`. Sin eso, un
+  servidor nuevo habla con un runner viejo.
+- **Conflictos**: el script para y lista los archivos. Se resuelven en la tabla del punto 3; los generados se
+  regeneran. Tras resolver: `git add -A && git commit` y volver a lanzar el script.
+- Después de actualizar: reiniciar servidor y `systemctl --user restart agentes-runner`.
+
+## 5. Verificación antes de decir "terminado"
+
+```sh
+curl -s localhost:3000/api/health                    # {"status":"ok","database":"ok"}
+curl -s -o /dev/null -w '%{http_code}\n' localhost:5173
+curl -s localhost:5173/api/app/auth-config | grep -o '"feedback":[a-z]*'
+systemctl --user is-active agentes-runner
+git status --short                                   # debe salir vacío
+```
+
+Y si el cambio toca ejecución de agentes: un mensaje a un agente en un canal y comprobar que el run ejecuta en el
+computador (`journalctl --user -u agentes-runner`).
+
+Para cambios de código del propio producto: `bun test <archivo tocado>`, `bun run typecheck`, `bun run lint`,
+`bun run check:boundaries`. Un cambio de UI necesita su gemelo en la app del teléfono.
+
+## 6. Limitaciones conocidas de este equipo
+
+- `bun install` reporta **2 paquetes fallidos**: el patch de `react-native-screens` (solo app Expo). No impide
+  compilar web ni servidor.
+- Disco muy ajustado (~14 GB libres). Evita builds completos innecesarios y `node_modules` duplicados.
+- `/opt/agentes` (103 MB) es un resto del instalador oficial; se borra con `sudo rm -rf /opt/agentes`.
+- El runner corre como el usuario del sistema, **no** en sandbox: `folders allow` es una guía, no un muro. Para
+  producción, `--system` (un UID por agente) en una máquina o VM dedicada.
+
+## 7. Commits
+
+Conventional Commits con scope, en inglés o español, cortos: `chore(ops): …`, `feat(brand): …`, `fix(web): …`.
+Un commit = un cambio. Los cambios de marca van separados de los de funcionalidad, para poder quitarlos sin
+deshacer la marca.
