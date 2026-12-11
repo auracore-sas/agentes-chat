@@ -51,6 +51,7 @@ behaviour changes. Outside contributions come in under the CLA (`CLA.md`).
 
 - La rama de trabajo es **`brand`**. `main` es solo el espejo de `upstream/main` (fast-forward; nada nuestro se
   commitea ahí).
+- **`NEXT_SESSION.md`** primero: estado de la última sesión y el siguiente paso. Al cerrar cada sesión se actualiza.
 - **`ops/AGENTS.md`** tiene el contrato operativo: la instancia local (puertos, Postgres, runner), cómo se hace la
   marca blanca y qué está prohibido.
 - Actualizar desde el repositorio oficial: `ops/update-upstream.sh --dry-run` y luego `--backup`.

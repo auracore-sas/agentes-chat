@@ -1,8 +1,9 @@
 # AGENTS.md — cómo operar esta copia
 
 Este repositorio es un **fork de empresa** de `agentes-chat/agentes-chat` para uso interno (≈40 personas) y con
-**marca blanca superficial**. Léelo antes de tocar nada. El manual humano está en `ops/README.md`; este archivo es
-el contrato operativo para agentes. El plan de trabajo (qué falta y en qué orden): **`ROADMAP.md`** en la raíz.
+**marca blanca superficial**. Léelo antes de tocar nada. **Antes de cualquier tarea, abre `NEXT_SESSION.md`** (estado de
+la última sesión y el siguiente paso; se actualiza al cerrar cada sesión). El manual humano está en `ops/README.md`; este
+archivo es el contrato operativo para agentes. El plan de trabajo (qué falta y en qué orden): **`ROADMAP.md`**.
 
 ## 1. Las dos ramas (regla dura)
 
@@ -106,6 +107,8 @@ Para cambios de código del propio producto: `bun test <archivo tocado>`, `bun r
 
 ## 7. Convenciones
 
+- **Cierre de sesión**: actualizar `NEXT_SESSION.md` (sección «Ahora» + entrada fechada en «Sesiones», conservando
+  solo las 5 últimas). Es lo primero que lee la sesión siguiente: ahorra tokens y evita preguntar en qué quedamos.
 - **Nombres en inglés**: archivos, directorios, ramas, variables y comandos (`ops/update-upstream.sh`, rama `brand`).
   El contenido de la documentación y los comentarios puede ir en español.
 - Commits en Conventional Commits con scope, cortos: `chore(ops): …`, `feat(brand): …`, `fix(web): …`.
