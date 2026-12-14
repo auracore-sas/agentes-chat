@@ -8,15 +8,22 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 
 ---
 
-## Estado actual (2026-12-11)
+## Estado actual (2026-12-13)
 
 - [x] Clon limpio en `63be05b3` (10-dic 22:14), ramas `main` (espejo de `upstream/main`) y `brand` (nuestros commits).
 - [x] `ops/update-upstream.sh` + `ops/README.md` + `ops/AGENTS.md` (contrato para agentes).
 - [x] Instancia local: `agentes-pg` (PG 18.7 + pgvector) en `127.0.0.1:55432`, API `:3000`, web `:5173`.
-- [x] **`FILES_DIR` fijado** → `platform file storage: disk` (los adjuntos ya no entran en Postgres).
-  Los **3 adjuntos anteriores** siguen en Postgres: decisión pendiente (borrarlos o dejarlos; los nuevos irán a disco).
+- [x] **`FILES_DIR` fijado** → `platform file storage: disk` en dev.
 - [x] `WEB_DIR` fuera del repo, `TELEMETRY=off`, `FEEDBACK_RELAY=false`.
-- [x] Este equipo como computador de los agentes (`agentes-runner`, modo host, `HOST_COMPUTER_TOKEN`).
+- [x] Este equipo como computador de los agentes (`agentes-runner`, modo host).
+- [x] **Producción (SIVASA)**: VPS Hostinger `72.60.127.131`, `https://sivasa.glix.work`, agentes.chat 0.1.29 con Caddy y
+      Let's Encrypt propio; el VPS es el computador de los agentes; backups diarios **con restauración probada**.
+- [x] **Marca de nivel A en producción** (sin compilar): workspace Sivasa, acento `#c07d0b`, logo, sin feedback ni
+      telemetría, `PRIVACY_URL`/`TERMS_URL`/`SUPPORT_EMAIL` servidos y verificados por `/api/app/auth-config`.
+- [x] **Correo saliente** por SMTP del cPanel propio: invitaciones y reseteos activos, entrega verificada.
+- [x] **Caja de herramientas de los agentes** (`office:1`) y su norma (`ops/toolbox/` + `check.sh`), probada con un
+      usuario sin privilegios.
+- [x] **Runbook** `ops/new-instance.md` para entregar una instancia por empresa.
 - [x] Cero artefactos generados dentro del repositorio: `git status` limpio.
 
 ---
@@ -84,7 +91,22 @@ Un solo commit (`feat(brand): …`), separado de `ops/`, para poder quitarlo sin
 - [ ] **(tú)** Decisión de embeddings: mantener `EMBEDDINGS_KINDS=context_item` (default, recomendado) y **no** embeber
       cada mensaje (2,2 M/año ≈ 9 GB + 15–20 GB de RAM con HNSW).
 
-## Fase 4 — Producción para 40 personas (2–4 semanas)
+## Fase 4 — Caja de herramientas de los agentes (continuo)
+
+La norma está en `ops/toolbox/README.md`; `ops/toolbox/inventory.yml` declara cada capacidad y `ops/toolbox/check.sh`
+verifica que el inventario, el wrapper, las skills y las versiones coincidan.
+
+- [x] **Familia `office` en producción**: LibreOffice, pandoc, poppler, qpdf, ghostscript, tesseract (spa+eng), ocrmypdf,
+      ImageMagick, DuckDB, pandas/matplotlib/WeasyPrint; un comando (`office`), una skill y un permiso de sudo acotado.
+- [x] **Norma**: familias por confianza, inventario como fuente única, check automático, anti-patrones y prueba como
+      usuario sin privilegios.
+- [ ] **(yo)** `toolbox-base` como capa común (hoy `office` trae lo suyo; se parte cuando exista la familia `media`).
+- [ ] **(yo)** Familias pendientes: `media` (ffmpeg + TTS local piper + subtítulos) y `pdf-edit` (`pikepdf` y 3–4 subcomandos).
+- [ ] **(yo)** Registry privado + etiquetas inmutables (`office:2026.12`) y tabla de flota: empresa → VPS → etiqueta.
+- [ ] **(tú)** Cargar la skill `office-files` en cada agente, activar "Use skills" y una línea en sus instrucciones.
+- [ ] **(yo)** Log de uso (`/var/log/toolbox.log`) y poda trimestral de lo que no se use.
+
+## Fase 5 — Producción para 40 personas (2–4 semanas)
 
 - [ ] **(yo)** Compose oficial con `AGENTES_IMAGE` fijado por tag o `@sha256` (nunca `latest`) + Postgres 18/pgvector.
 - [ ] **(yo)** `FILES_DIR` en volumen dedicado o S3/R2 (+ CDN delante: el servidor ya redirige con enlace firmado).
@@ -95,7 +117,7 @@ Un solo commit (`feat(brand): …`), separado de `ops/`, para poder quitarlo sin
 - [ ] **(yo)** Plan de actualización: semanal `--dry-run`, mensual `--backup`, tag propio por release.
 - [ ] **(tú)** SSO según la decisión de la Fase 0 (si aplica, entra al plan como proyecto aparte).
 
-## Fase 5 — Operación continua
+## Fase 6 — Operación continua
 
 - [ ] Semanal: `ops/update-upstream.sh --dry-run` (y aplicar si hay `security`).
 - [ ] Mensual: `--backup` → staging → producción → `git tag brand-YYYY.MM`.
@@ -114,6 +136,8 @@ Un solo commit (`feat(brand): …`), separado de `ops/`, para poder quitarlo sin
 | Tamaño de la base a 3 años | < 15 GB **sin** archivos (archivos en disco/S3) |
 | Uso de RAM del servidor | < 2 GB con 40 personas y 5–10 runs concurrentes |
 | Restore | < 1 hora, verificado |
+| Informe gerencial desde un Excel (caja `office`) | < 10 s, medido: 7 s |
+| Alta de una capacidad nueva en la caja | < 1 hora, con prueba y entrada en el inventario |
 
 ## Riesgos conocidos y su mitigación
 
@@ -126,6 +150,8 @@ Un solo commit (`feat(brand): …`), separado de `ops/`, para poder quitarlo sin
 | Un proceso = un hilo | Réplicas + `SERVER_ROLE=worker`; nada de CPU pesada en el proceso de la API |
 | Upstream muy activo (276 commits en 43 h) | `main` espejo + `brand` con pocos commits; actualizar con el script, nunca a mano |
 | AGPL | Atribución en About + `SOURCE_URL` propio; licencia comercial si se quiere cerrar |
+| Caja de herramientas que engorda sin uso | Log de uso + poda trimestral (`ops/toolbox/README.md` §10) |
+| Herramienta instalada sin skill | El agente no la ve: `check.sh` exige comando *y* skill |
 
 ## Lo que NO se hará
 
