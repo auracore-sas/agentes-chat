@@ -4,6 +4,13 @@ Este repositorio es un **fork de empresa** de `agentes-chat/agentes-chat` para u
 **marca blanca superficial**. Léelo antes de tocar nada. **Antes de cualquier tarea, abre `NEXT_SESSION.md`** (estado de
 la última sesión y el siguiente paso; se actualiza al cerrar cada sesión). El manual humano está en `ops/README.md`; este
 archivo es el contrato operativo para agentes. El plan de trabajo (qué falta y en qué orden): **`ROADMAP.md`**.
+**Entregar una instancia nueva en un VPS** (una empresa, una instancia): **`ops/new-instance.md`**.
+**Añadir una herramienta o librería para los agentes**: antes de tocar nada, lee **`ops/toolbox/README.md`** (la norma)
+y después corre **`ops/toolbox/check.sh`** (el juez). Nunca en el contenedor de agentes.chat ni en el servidor.
+
+**Idioma** (`ops/toolbox/README.md` §13): los identificadores que ejecuta la máquina —subcomandos, `capability`,
+`name` de skill, nombres de archivo, imágenes— van **en inglés kebab-case**; el español va en los **alias** del wrapper,
+en la `description` de la skill (bilingüe), en la documentación y en lo que ve el usuario final. Nada de spanglish.
 
 ## 1. Las dos ramas (regla dura)
 

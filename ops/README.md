@@ -3,6 +3,17 @@
 Este directorio es **nuestro**: no existe en el repositorio oficial, así que nunca produce conflictos.
 Todo lo demás viene de `https://github.com/agentes-chat/agentes-chat`.
 
+## Documentos de este directorio
+
+| Archivo | Para qué |
+|---|---|
+| `AGENTS.md` | Contrato operativo para agentes (léelo antes de tocar nada) |
+| `README.md` | Este manual: marca, actualizaciones, rutina |
+| `new-instance.md` | **Entregar una instancia nueva en un VPS** (una empresa, una instancia): preparación, instalación en dos pasadas, marca de nivel A, backups, verificación y trampas |
+| `office/` | **Herramientas de oficina para los agentes**: imagen Docker `office:1` (LibreOffice, pandoc, OCR, DuckDB, WeasyPrint, matplotlib), el comando `office`, el permiso de sudo, su skill y su documentación |
+| `toolbox/` | **La fábrica**: norma para añadir herramientas a los agentes (familias, inventario, check automático, anti-patrones) |
+| `update-upstream.sh` | Traer cambios del repositorio oficial y fusionarlos en `brand` |
+
 ## Las dos ramas
 
 | Rama | Qué es | Regla |

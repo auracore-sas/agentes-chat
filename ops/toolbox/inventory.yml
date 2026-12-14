@@ -1,0 +1,91 @@
+# Inventory of the agents' toolbox.
+# Single source of truth: a capability that is not here does not exist (ops/toolbox/check.sh verifies it).
+# Fields: capability · family · command · package · example · skill · since
+#   capability: English kebab-case, the *what* (never a package name).
+#   command:    the canonical English subcommand; Spanish names are aliases in the wrapper.
+#   package:    what enables it (versioned when it comes from Python), comma-separated.
+
+- capability: managerial-report
+  family: office
+  command: office report
+  package: weasyprint==70.0, matplotlib==3.10.9, pandas==2.3.3, jinja2==3.1.6
+  example: "office report ventas.xlsx --out informes"
+  skill: office-files
+  since: 2026-12
+
+- capability: metrics-to-json
+  family: office
+  command: office metrics
+  package: pandas==2.3.3
+  example: "office metrics ventas.xlsx --json metricas.json"
+  skill: office-files
+  since: 2026-12
+
+- capability: spreadsheet-audit
+  family: office
+  command: office audit
+  package: pandas==2.3.3, openpyxl==3.1.5
+  example: "office audit ventas.xlsx"
+  skill: office-files
+  since: 2026-12
+
+- capability: sheet-sql
+  family: office
+  command: office sql
+  package: duckdb==1.4.2, pandas==2.3.3
+  example: "office sql ventas.xlsx \"select count(*) tickets, sum(Monto) ingresos from t\""
+  skill: office-files
+  since: 2026-12
+
+- capability: sheet-to-csv
+  family: office
+  command: office csv
+  package: openpyxl==3.1.5, pandas==2.3.3
+  example: "office csv ventas.xlsx"
+  skill: office-files
+  since: 2026-12
+
+- capability: document-convert
+  family: office
+  command: office convert
+  package: libreoffice-writer, libreoffice-calc, libreoffice-impress
+  example: "office convert acta.docx --to pdf"
+  skill: office-files
+  since: 2026-12
+
+- capability: pdf-text
+  family: office
+  command: office text
+  package: poppler-utils
+  example: "office text informe.pdf"
+  skill: office-files
+  since: 2026-12
+
+- capability: pdf-merge
+  family: office
+  command: office pdf merge
+  package: qpdf
+  example: "office pdf merge todo.pdf a.pdf b.pdf"
+  skill: office-files
+  since: 2026-12
+
+- capability: pdf-split
+  family: office
+  command: office pdf split
+  package: qpdf
+  example: "office pdf split informe.pdf 1-3 resumen.pdf"
+  skill: office-files
+  since: 2026-12
+
+- capability: scanned-ocr
+  family: office
+  command: office ocr
+  package: ocrmypdf==16.10.2, tesseract-ocr-spa
+  example: "office ocr escaneo.pdf"
+  skill: office-files
+  since: 2026-12
+
+# Decided but not installed yet (added when a client asks for them):
+#   pdf-edit        → office pdf watermark|fill|pages   · pikepdf       · family office
+#   educational-video → office video                     · ffmpeg, piper · family media (network if TTS is an API)
+#   subtitles       → office video --srt                · ffmpeg        · family media
