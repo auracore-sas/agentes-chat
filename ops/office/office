@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# office — the office toolbox for the agents (Docker image office:1).
+# The container runs as the calling user, so the files it writes belong to them, not to root.
+# Installed at /usr/local/bin/office (0755, root) and invoked with `sudo`. See ops/office/README.md.
+#
+# Canonical subcommands are English; the Spanish names are aliases kept for the people who type them.
+set -euo pipefail
+IMAGE=${OFFICE_IMAGE:-office:1}
+uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}
+[ "$(id -u)" = 0 ] || { echo "office: run it with sudo"; exit 1; }
+docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "office: image $IMAGE is missing (cd /opt/office && docker build -t $IMAGE .)"; exit 1; }
+
+# No network (no tool may reach the internet from here) and only the current directory mounted.
+run_in() { docker run --rm --network none --user "$uid:$gid" \
+    -e HOME=/tmp -e MPLCONFIGDIR=/tmp/mpl -e TZ=America/Guayaquil \
+    -v "$PWD:/work" -w /work --tmpfs /tmp "$IMAGE" "$@"; }
+
+report_run() {   # report_run build|metrics|audit <xlsx> [--out DIR] [--profile name]
+  local sub=$1; shift
+  local file="" profile="" out="" rest=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --xlsx)    file=$2; shift 2 ;;
+      --profile) profile=$2; shift 2 ;;
+      --out)     out=$2; shift 2 ;;
+      --period|--theme|--date|--json) rest+=("$1" "$2"); shift 2 ;;
+      -*)        rest+=("$1"); shift ;;
+      *)         file=$1; shift ;;
+    esac
+  done
+  [ -n "$file" ] || { echo "usage: office $sub <file.xlsx> [--out DIR] [--profile name]"; exit 1; }
+  local args=(--xlsx "$file" --profile "${profile:-/opt/toolkit/profiles/neogas.yml}")
+  [ -n "$out" ] && args+=(--out "$out")
+  run_in python3 /opt/toolkit/bin/informe.py "$sub" "${args[@]}" ${rest[@]+"${rest[@]}"}
+}
+
+cmd=${1:-}; shift || true
+case "$cmd" in
+  report|informe)          report_run build "$@" ;;
+  metrics|metricas)        report_run metrics "$@" ;;
+  audit|auditar)           report_run audit "$@" ;;
+  convert|convertir)
+    to=pdf; files=()
+    while [ $# -gt 0 ]; do case "$1" in --to) to=$2; shift 2 ;; *) files+=("$1"); shift ;; esac; done
+    [ ${#files[@]} -gt 0 ] || { echo "usage: office convert <file...> [--to pdf|xlsx|csv|docx]"; exit 1; }
+    run_in bash -lc "libreoffice --headless -env:UserInstallation=file:///tmp/lo --convert-to '$to' --outdir . $(printf '%q ' "${files[@]}")" ;;
+  text|texto) run_in pdftotext -layout "$1" - ;;
+  pdf)
+    sub=${1:-}; shift || true
+    case "$sub" in
+      merge) out=$1; shift; run_in qpdf --empty --pages "$@" -- "$out" ;;
+      split) run_in qpdf "$1" --pages . "$2" -- "$3" ;;
+      *) echo "usage: office pdf merge <out.pdf> <files...> | office pdf split <in.pdf> <range> <out.pdf>"; exit 1 ;;
+    esac ;;
+  ocr) run_in ocrmypdf -l spa+eng --skip-text --output-type pdf "$1" "ocr-$1" && echo "ocr-$1" ;;
+  csv)
+    run_in python3 -c '
+import sys, pathlib, pandas as pd
+src = pathlib.Path(sys.argv[1])
+for name, df in pd.read_excel(src, sheet_name=None, header=None).items():
+    out = src.with_name(f"{src.stem}-{name}.csv"); df.to_csv(out, index=False, header=False)
+    print(out.name, len(df), "filas")
+' "$1" ;;
+  sql)   # first sheet is table `t`; the header row is detected
+    run_in python3 -c '
+import sys, duckdb, pandas as pd
+raw = pd.read_excel(sys.argv[1], sheet_name=0, header=None)
+hdr = 0
+for i in range(min(10, len(raw) - 1)):
+    row = raw.iloc[i].dropna()
+    if len(row) >= 3 and all(isinstance(v, str) for v in row) and raw.iloc[i+1].notna().sum() >= 3:
+        hdr = i; break
+df = pd.read_excel(sys.argv[1], sheet_name=0, header=hdr)
+for col in df.columns:          # "$9.77" and "1.234,56" become numbers
+    if df[col].dtype == object:
+        cleaned = pd.to_numeric(
+            df[col].astype(str).str.replace(r"[^\d.,-]", "", regex=True).str.replace(",", ""),
+            errors="coerce")
+        if cleaned.notna().sum() >= max(3, int(len(df) * 0.6)):
+            df[col] = cleaned
+con = duckdb.connect(); con.register("t", df)
+print(con.execute(sys.argv[2]).df().to_string(index=False))
+' "$1" "$2" ;;
+  *) echo "usage: office {report|metrics|audit|convert|text|pdf|ocr|csv|sql} ... (Spanish aliases: informe, metricas, auditar, convertir, texto)" >&2; exit 1 ;;
+esac

@@ -1,0 +1,4 @@
+# Los usuarios de los agentes (sin privilegios, sin grupo docker) pueden usar la caja de oficina
+# y nada más: dos archivos concretos, no un shell. Se instala en /etc/sudoers.d/office con modo 0440.
+# Ver ops/office/README.md.
+ALL ALL=(root) NOPASSWD: /usr/local/bin/office, /usr/local/bin/informe
