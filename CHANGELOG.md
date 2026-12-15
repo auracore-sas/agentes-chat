@@ -9,7 +9,49 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+_Nada pendiente._
+
+## [2026.12.2] - 2026-12-15
+
 ### Añadido
+- **`office render <html> --out <pdf>`** (`html-to-pdf` en el inventario): cualquier HTML a PDF con WeasyPrint, sin
+  reconstruir la imagen; es la puerta de los informes a medida.
+- **Renderizador genérico de informes** `office report <archivo.xls|xlsx> --dir <informe>` (`/opt/toolkit/bin/report.py`,
+  fuente en `ops/office/report.py`): un informe es una carpeta con `profile.yml`, `metrics.py`, `template.html` y
+  `styles.css`; los `.xls` se convierten solos con LibreOffice; QA genérico (marcadores sin resolver, páginas =
+  secciones, texto mínimo por página, cada imagen existe, figuras > 4 KB y los cuadres que devuelve `metrics.py`).
+- **Marca de documentos por empresa**: `/opt/office/brand/brand.yml` + logo (de `root`, solo lectura para los agentes,
+  montada en `/opt/brand`), con los datos de `sivasa.com.ec`: lema «Energía sin límites», logo blanco oficial, acento
+  `#DD892D`, razón social.
+- **Primer informe estándar de SIVASA (`sales`)**: `/opt/office/reports/sales/` (perfil + métricas + plantilla +
+  estilos, de `root`, montados en `/opt/reports`). Seis páginas: resumen con KPIs y hallazgos, venta diaria,
+  vendedores, top 10 clientes, top 10 productos y marcas, conclusiones y método. Excluye `ESTADO = CANCELADA`,
+  descarta las filas idénticas duplicadas del export, usa venta neta (`SUBTOTAL`) como métrica principal y «Total
+  facturado» (`TOTAL`) como KPI, no imprime RUC/correo/teléfono/dirección. Probado con el export de noviembre 2026:
+  161 facturas, $ 504.167,36 netos, **QA ok en ~4–7 s**.
+- **`ops/reports.md`**: diseño de los informes (capas máquina/skill/carpeta, marca del documento vs marca de la app,
+  dueño/permisos/respaldo de los estándares, los dos caminos —estándar y a medida—, entrega a una empresa nueva).
+- Backup diario ampliado: `/opt/office` (Dockerfile, toolkit, marca e informes) va en `office-<STAMP>.tar.gz`.
+- Gobernanza de agentes: solo el owner y el rol `Admin` crean/editan agentes; el rol `everyone` sigue sin
+  `create_agents` ni `manage_agents` y los miembros conservan `talk_to_agents`, `dm_agents` y `view_all_agents`.
+
+### Cambiado
+- Skill **`office-files` v3**: dos caminos (informe estándar con `office report --dir`; pedido a medida con
+  `audit`/`sql`/`metrics` + `office render` respetando la marca), conversión de `.xls`, regla de privacidad, lista de
+  informes estándar (`sales`) con sus palabras disparadoras, y la regla de no hablarle de plantillas al usuario.
+- El wrapper `office` monta `/opt/office/brand` y `/opt/office/reports` en solo lectura y resuelve `--dir <informe>`
+  (carpeta estándar o carpeta del agente).
+- `ops/new-instance.md` y `ops/office/README.md`: copian `report.py` al toolkit, crean `/opt/office/{brand,reports}`
+  de `root` y documentan el nuevo backup y los comandos.
+- `AGENTS.md` (bloque de fork): la norma de idioma —archivos, directorios e identificadores en inglés kebab-case—
+  queda también a la vista en el archivo que se carga al iniciar sesión.
+
+### Corregido
+- `office report --out <ruta relativa>` dejaba los gráficos fuera del PDF (rutas de las figuras no resolubles): el
+  directorio de salida pasa a absoluto y el QA comprueba que cada `<img>` referenciado exista.
+- `local` usado fuera de una función en el wrapper (el nuevo subcomando `render` fallaba).
+
+### Añadido (sesión anterior, pendiente de publicar)
 - **Caja de herramientas de los agentes** (`office:1`): imagen Docker con LibreOffice headless, pandoc, poppler,
   qpdf, ghostscript, tesseract (español e inglés), ocrmypdf, ImageMagick y Python (pandas, numpy, openpyxl,
   matplotlib, jinja2, PyYAML, WeasyPrint, python-docx, python-pptx, pypdf, pdfplumber, DuckDB, Pillow).

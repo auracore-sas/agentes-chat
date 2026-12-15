@@ -8,7 +8,7 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 
 ---
 
-## Estado actual (2026-12-13)
+## Estado actual (2026-12-15)
 
 - [x] Clon limpio en `63be05b3` (10-dic 22:14), ramas `main` (espejo de `upstream/main`) y `brand` (nuestros commits).
 - [x] `ops/update-upstream.sh` + `ops/README.md` + `ops/AGENTS.md` (contrato para agentes).
@@ -24,6 +24,11 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 - [x] **Caja de herramientas de los agentes** (`office:1`) y su norma (`ops/toolbox/` + `check.sh`), probada con un
       usuario sin privilegios.
 - [x] **Runbook** `ops/new-instance.md` para entregar una instancia por empresa.
+- [x] **Gobernanza de agentes**: solo el owner y el rol `Admin` crean/editan; `everyone` sin `create_agents` ni
+      `manage_agents`; los miembros hablan con los agentes.
+- [x] **Caja de oficina en producción, con informes estándar**: `office render` (HTML→PDF), `office report --dir`
+      (renderizador genérico), marca de SIVASA en `/opt/office/brand` (logo, lema y acento de sivasa.com.ec) e
+      informe estándar **`sales`** (6 páginas, QA ok en ~4–7 s). Skill `office-files` v3 activada en Marcus.
 - [x] Cero artefactos generados dentro del repositorio: `git status` limpio.
 
 ---
@@ -100,10 +105,17 @@ verifica que el inventario, el wrapper, las skills y las versiones coincidan.
       ImageMagick, DuckDB, pandas/matplotlib/WeasyPrint; un comando (`office`), una skill y un permiso de sudo acotado.
 - [x] **Norma**: familias por confianza, inventario como fuente única, check automático, anti-patrones y prueba como
       usuario sin privilegios.
-- [ ] **(yo)** `toolbox-base` como capa común (hoy `office` trae lo suyo; se parte cuando exista la familia `media`).
+- [x] **Renderizador de informes y marca de documentos**: `office render <html> --out <pdf>`, `office report
+      <xls|xlsx> --dir <informe>` (carpetas `profile.yml`/`metrics.py`/`template.html` en `/opt/office/reports`,
+      marca única en `/opt/office/brand`), QA genérico y `/opt/office` en el backup diario.
+- [x] **Primer informe estándar de SIVASA (`sales`)**: resumen, venta diaria, vendedores, clientes, productos y
+      marcas, conclusiones y método; probado con el export de Powerfin ERP de noviembre 2026 (~4–7 s).
+- [ ] **(yo)** **Generar más plantillas de reportes de SIVASA**: compras (`purchasing`), nómina (`payroll`),
+      cobranza (`collections`)… cuando haya un Excel de muestra por cada una.
+- [ ] **`toolbox-base` como capa común (hoy `office` trae lo suyo; se parte cuando exista la familia `media`).
 - [ ] **(yo)** Familias pendientes: `media` (ffmpeg + TTS local piper + subtítulos) y `pdf-edit` (`pikepdf` y 3–4 subcomandos).
 - [ ] **(yo)** Registry privado + etiquetas inmutables (`office:2026.12`) y tabla de flota: empresa → VPS → etiqueta.
-- [ ] **(tú)** Cargar la skill `office-files` en cada agente, activar "Use skills" y una línea en sus instrucciones.
+- [ ] **(tú)** Cargar la skill `office-files` en el resto de agentes (hoy solo la tiene activa **Marcus**), activar "Use skills" y una línea en sus instrucciones.
 - [ ] **(yo)** Log de uso (`/var/log/toolbox.log`) y poda trimestral de lo que no se use.
 
 ## Fase 5 — Producción para 40 personas (2–4 semanas)
@@ -136,7 +148,7 @@ verifica que el inventario, el wrapper, las skills y las versiones coincidan.
 | Tamaño de la base a 3 años | < 15 GB **sin** archivos (archivos en disco/S3) |
 | Uso de RAM del servidor | < 2 GB con 40 personas y 5–10 runs concurrentes |
 | Restore | < 1 hora, verificado |
-| Informe gerencial desde un Excel (caja `office`) | < 10 s, medido: 7 s |
+| Informe gerencial desde un Excel (caja `office`) | < 10 s, medido: 4–7 s (estándar `sales`) |
 | Alta de una capacidad nueva en la caja | < 1 hora, con prueba y entrada en el inventario |
 
 ## Riesgos conocidos y su mitigación

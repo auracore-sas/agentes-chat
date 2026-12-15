@@ -185,7 +185,13 @@ install -d -m 700 "$DEST"
 cd "$DIR"
 docker compose exec -T postgres pg_dump -U agentes -d agentes -Fc > "$DEST/db-$STAMP.dump"
 docker compose exec -T agentes tar czf - -C /data/files . > "$DEST/files-$STAMP.tar.gz"
+# 3. Configuración y secretos
 install -m 600 "$DIR/.env" "$DEST/env-$STAMP"
+# 4. Caja de oficina: Dockerfile, toolkit, marca (brand/) e informes estándar (reports/)
+if [ -d /opt/office ]; then
+  tar czf "$DEST/office-$STAMP.tar.gz" -C /opt office
+  chmod 600 "$DEST/office-$STAMP.tar.gz"
+fi
 chmod 600 "$DEST"/db-* "$DEST"/files-* "$DEST"/env-* 2>/dev/null || true
 find "$DEST" -maxdepth 1 -type f -mtime +"$KEEP" -delete
 echo "ok $(date -u +%FT%TZ) db=$(stat -c%s "$DEST/db-$STAMP.dump")B files=$(stat -c%s "$DEST/files-$STAMP.tar.gz")B"
@@ -247,6 +253,7 @@ un comando. Detalle completo, comandos y mantenimiento: **`ops/office/README.md`
 mkdir -p /opt/office && cd /opt/office
 cp <repo>/ops/office/Dockerfile .
 scp -r ~/.agents/skills/informe-gerencial ./toolkit        # desde el portátil del operador
+cp <repo>/ops/office/report.py ./toolkit/bin/report.py     # renderizador de informes estándar
 
 # 2. Imagen (2,36 GB: LibreOffice, pandoc, OCR, DuckDB, WeasyPrint, matplotlib)
 docker build -t office:1 .
@@ -257,6 +264,11 @@ printf '#!/bin/sh\nexec /usr/local/bin/office report "$@"\n' > /usr/local/bin/in
 chmod 755 /usr/local/bin/informe
 install -m 440 <repo>/ops/office/sudoers.d-office /etc/sudoers.d/office
 visudo -c
+
+# 4. Marca e informes estándar: de root y en solo lectura para los agentes (ops/reports.md)
+install -d -m 755 -o root -g root /opt/office/brand /opt/office/reports
+# copiar ahí brand.yml + logo y las carpetas de informe (sales/, purchasing/…); nunca en la
+# carpeta compartida del runner (es group-writable por los agentes) ni en el home de un agente
 ```
 
 Comandos canónicos en inglés —`report` (PDF gerencial), `metrics`, `audit`, `sql` (DuckDB sobre la hoja),

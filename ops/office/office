@@ -10,10 +10,16 @@ uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}
 [ "$(id -u)" = 0 ] || { echo "office: run it with sudo"; exit 1; }
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "office: image $IMAGE is missing (cd /opt/office && docker build -t $IMAGE .)"; exit 1; }
 
-# No network (no tool may reach the internet from here) and only the current directory mounted.
-run_in() { docker run --rm --network none --user "$uid:$gid" \
+# No network (no tool may reach the internet from here). The current directory is mounted at
+# /work; the company's brand and standard reports are mounted read-only when they exist.
+run_in() {
+  local mnts=()
+  [ -d /opt/office/brand ] && mnts+=(-v /opt/office/brand:/opt/brand:ro)
+  [ -d /opt/office/reports ] && mnts+=(-v /opt/office/reports:/opt/reports:ro)
+  docker run --rm --network none --user "$uid:$gid" \
     -e HOME=/tmp -e MPLCONFIGDIR=/tmp/mpl -e TZ=America/Guayaquil \
-    -v "$PWD:/work" -w /work --tmpfs /tmp "$IMAGE" "$@"; }
+    -v "$PWD:/work" -w /work --tmpfs /tmp "${mnts[@]}" "$IMAGE" "$@"
+}
 
 report_run() {   # report_run build|metrics|audit <xlsx> [--out DIR] [--profile name]
   local sub=$1; shift
@@ -34,9 +40,40 @@ report_run() {   # report_run build|metrics|audit <xlsx> [--out DIR] [--profile 
   run_in python3 /opt/toolkit/bin/informe.py "$sub" "${args[@]}" ${rest[@]+"${rest[@]}"}
 }
 
+std_report() {   # std_report <xlsx> --dir <report> [--out DIR] [--period L] [--date D] [--json] [--quiet]
+  local file="" dir="" out="" rest=() a
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dir)      dir=$2; shift 2 ;;
+      --xlsx)     file=$2; shift 2 ;;
+      --out)      out=$2; shift 2 ;;
+      --period|--date) rest+=("$1" "$2"); shift 2 ;;
+      --json|--quiet)  rest+=("$1"); shift ;;
+      -*)         echo "usage: office report <file.xlsx> --dir <report> [--out DIR]" >&2; exit 1 ;;
+      *)          file=$1; shift ;;
+    esac
+  done
+  [ -n "$file" ] || { echo "usage: office report <file.xlsx> --dir <report> [--out DIR]" >&2; exit 1; }
+  [ -n "$dir" ] || { echo "usage: office report <file.xlsx> --dir <report> [--out DIR]" >&2; exit 1; }
+  local rdir=""
+  if [ -f "/opt/office/reports/$dir/profile.yml" ]; then
+    rdir="/opt/reports/$dir"
+  elif [ -f "$dir/profile.yml" ]; then
+    rdir="/work/$dir"
+  else
+    echo "office: no existe el informe estandar '$dir' (disponibles: $(ls /opt/office/reports 2>/dev/null | tr '\n' ' '))" >&2; exit 1
+  fi
+  local args=(--xlsx "$file" --dir "$rdir")
+  [ -n "$out" ] && args+=(--out "$out")
+  [ -d /opt/office/brand ] && args+=(--brand /opt/brand/brand.yml)
+  run_in python3 /opt/toolkit/bin/report.py "${args[@]}" ${rest[@]+"${rest[@]}"}
+}
+
 cmd=${1:-}; shift || true
 case "$cmd" in
-  report|informe)          report_run build "$@" ;;
+  report|informe)
+    has_dir=0; for a in "$@"; do [ "$a" = "--dir" ] && has_dir=1; done
+    if [ "$has_dir" = 1 ]; then std_report "$@"; else report_run build "$@"; fi ;;
   metrics|metricas)        report_run metrics "$@" ;;
   audit|auditar)           report_run audit "$@" ;;
   convert|convertir)
@@ -45,6 +82,23 @@ case "$cmd" in
     [ ${#files[@]} -gt 0 ] || { echo "usage: office convert <file...> [--to pdf|xlsx|csv|docx]"; exit 1; }
     run_in bash -lc "libreoffice --headless -env:UserInstallation=file:///tmp/lo --convert-to '$to' --outdir . $(printf '%q ' "${files[@]}")" ;;
   text|texto) run_in pdftotext -layout "$1" - ;;
+  render)
+    src="" out=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --out) out=$2; shift 2 ;;
+        -*) echo "usage: office render <page.html> [--out file.pdf]" >&2; exit 1 ;;
+        *) src=$1; shift ;;
+      esac
+    done
+    [ -n "$src" ] || { echo "usage: office render <page.html> [--out file.pdf]" >&2; exit 1; }
+    [ -n "$out" ] || out="${src%.*}.pdf"
+    run_in python3 -c '
+import sys
+from weasyprint import HTML
+HTML(filename=sys.argv[1]).write_pdf(sys.argv[2])
+print(sys.argv[2])
+' "$src" "$out" ;;
   pdf)
     sub=${1:-}; shift || true
     case "$sub" in
@@ -81,5 +135,5 @@ for col in df.columns:          # "$9.77" and "1.234,56" become numbers
 con = duckdb.connect(); con.register("t", df)
 print(con.execute(sys.argv[2]).df().to_string(index=False))
 ' "$1" "$2" ;;
-  *) echo "usage: office {report|metrics|audit|convert|text|pdf|ocr|csv|sql} ... (Spanish aliases: informe, metricas, auditar, convertir, texto)" >&2; exit 1 ;;
+  *) echo "usage: office {report|metrics|audit|convert|text|render|pdf|ocr|csv|sql} ... (Spanish aliases: informe, metricas, auditar, convertir, texto)" >&2; exit 1 ;;
 esac

@@ -61,6 +61,14 @@
   skill: office-files
   since: 2026-12
 
+- capability: html-to-pdf
+  family: office
+  command: office render
+  package: weasyprint==70.0
+  example: "office render informe.html --out informe.pdf"
+  skill: office-files
+  since: 2026-12
+
 - capability: pdf-merge
   family: office
   command: office pdf merge

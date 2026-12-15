@@ -58,4 +58,7 @@ behaviour changes. Outside contributions come in under the CLA (`CLA.md`).
 - Nunca editar `packages/i18n/src/en.ts` para la marca ni archivos generados a mano
   (`packages/tokens/src/generated.ts`, `packages/ui/src/icons/source.ts`, `.env.example`).
 - La atribución del About no se quita (AGPL §7(b), `NOTICE`).
+- Informes de los agentes (estándar + marca de documentos): `ops/reports.md`.
+- Idioma (`ops/toolbox/README.md` §13): nombres de archivo y directorio nuevos, subcomandos, `capability`, `name`
+  de skill e imágenes van **en inglés kebab-case**; el español va en alias, documentación y lo que ve el usuario.
 <!-- marca: fin -->

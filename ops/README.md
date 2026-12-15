@@ -12,6 +12,7 @@ Todo lo demás viene de `https://github.com/agentes-chat/agentes-chat`.
 | `new-instance.md` | **Entregar una instancia nueva en un VPS** (una empresa, una instancia): preparación, instalación en dos pasadas, marca de nivel A, backups, verificación y trampas |
 | `office/` | **Herramientas de oficina para los agentes**: imagen Docker `office:1` (LibreOffice, pandoc, OCR, DuckDB, WeasyPrint, matplotlib), el comando `office`, el permiso de sudo, su skill y su documentación |
 | `toolbox/` | **La fábrica**: norma para añadir herramientas a los agentes (familias, inventario, check automático, anti-patrones) |
+| `reports.md` | **Informes de los agentes**: capas (máquina / skill / carpeta de informe), `brand.yml` de la empresa, qué exige reconstruir `office:1`, plantillas adaptables y entrega a una empresa nueva |
 | `update-upstream.sh` | Traer cambios del repositorio oficial y fusionarlos en `brand` |
 
 ## Las dos ramas

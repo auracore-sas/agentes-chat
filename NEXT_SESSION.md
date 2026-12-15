@@ -4,12 +4,12 @@
 > **Sesiones** (las 5 más recientes; las viejas se borran). El plan completo está en `ROADMAP.md`; el contrato
 > operativo en `ops/AGENTS.md`; el manual humano en `ops/README.md`.
 >
-> Última actualización: **2026-12-13**
+> Última actualización: **2026-12-15**
 
 ## Ahora (lo que hay que saber sin preguntar)
 
 - **Ramas**: `brand` = nuestros commits (aquí se trabaja) · `main` = espejo de `upstream/main` (solo `--ff-only`).
-  **Árbol limpio**: lo de esta sesión está commiteado en `brand` y etiquetado **`brand-2026.12`**.
+  **Árbol limpio**: lo de esta sesión está commiteado en `brand` y etiquetado **`brand-2026.12.2`**.
   Actualizaciones del upstream: **sin verificar esta sesión** (`ops/update-upstream.sh --dry-run`).
 - **Producción SIVASA**: VPS Hostinger `72.60.127.131` (`ssh glix-demo`), **https://sivasa.glix.work**, agentes.chat
   **0.1.29** en `/opt/agentes` con Caddy + Let's Encrypt (renueva solo). El **computador de los agentes es el propio VPS**
@@ -18,32 +18,41 @@
   sin feedback, sin telemetría, `PRIVACY_URL`, `TERMS_URL`, `SUPPORT_EMAIL`). Ningún cambio requirió compilar.
 - **Correo**: SMTP del cPanel propio (`mail.grisbi.com.ec:465`, buzón `no-reply@grisbi.com.ec`). Invitaciones y
   reseteos activos; entrega verificada a un buzón real.
-- **Caja de herramientas**: imagen `office:1` (2,36 GB) + comando `/usr/local/bin/office` + regla de sudo acotada.
-  Norma en `ops/toolbox/` (README + `inventory.yml` + `check.sh`), skill del agente en `ops/office/skill/SKILL.md`.
-  Probada como usuario **sin privilegios**: PDF de 6 páginas en ~7 s, archivos del propio usuario.
+- **Gobernanza**: solo el owner (`admin@glix.work`) y el rol `Admin` crean/editan agentes; `everyone` sin
+  `create_agents` ni `manage_agents`; los miembros hablan con los agentes (`talk_to_agents`, `dm_agents`,
+  `view_all_agents`). No activar "Crear agentes" en "Todos".
+- **Caja de herramientas + informes estándar**: imagen `office:1` + `/usr/local/bin/office` + sudo acotado. `office
+  render <html> --out <pdf>` (HTML→PDF) y `office report <xls|xlsx> --dir <informe>` con renderizador genérico
+  (`/opt/toolkit/bin/report.py`, fuente `ops/office/report.py`). Marca de SIVASA en `/opt/office/brand/` (`brand.yml` +
+  `logo.png`, root 0644; lema «Energía sin límites», logo y acento `#DD892D` de sivasa.com.ec). Informe estándar
+  **`sales`** en `/opt/office/reports/sales/` (6 páginas, QA ok, ~4–7 s). Todo `/opt/office` va en el backup diario
+  (`office-<STAMP>.tar.gz`).
+- **Skill `office-files` v3** en la instancia, activada **solo en Marcus** (dos caminos: `sales` estándar y a medida).
+- **Documentos**: `ops/reports.md` (informes: capas, marca, dueño, dos caminos) · `ops/AGENTS.md` (contrato) ·
+  `ops/README.md` (manual) · `ops/new-instance.md` (entregar una instancia) · `ops/toolbox/` (la fábrica).
 - **Instancia dev**: contenedor `agentes-pg` (PG 18.7 + pgvector) en `127.0.0.1:55432` · API `127.0.0.1:3000` ·
-  web **http://localhost:5173** (en dev, `:3000` solo sirve API).
-- **Archivos dev**: `FILES_DIR=/home/pvalarezo/agentes-local/files` (storage `disk`). Los 3 adjuntos subidos **antes** del
-  cambio están en Postgres: decisión pendiente (borrar o dejar).
-- **Runner dev**: servicio systemd de usuario `agentes-runner`, activo, modo host.
-- **Config dev**: `.env` en la raíz (ignorado por git) con `WEB_DIR` fuera del repo, `FEEDBACK_RELAY=false`,
-  `TELEMETRY=off`, `HOST_COMPUTER_TOKEN`.
-- **Documentos**: `ROADMAP.md` (fases 0–6) · `ops/AGENTS.md` (contrato) · `ops/README.md` (manual) ·
-  `ops/new-instance.md` (entregar una instancia) · `ops/toolbox/` (la fábrica de herramientas).
+  web **http://localhost:5173** (en dev, `:3000` solo sirve API). `.env` en la raíz (ignorado) con `WEB_DIR` fuera del
+  repo, `FEEDBACK_RELAY=false`, `TELEMETRY=off`, `HOST_COMPUTER_TOKEN`; runner dev como servicio systemd de usuario.
 
 ## Siguiente sesión — empezar aquí
 
-1. **Dar la caja a los agentes** (30 min): subir `ops/office/skill/SKILL.md` en Ajustes › Skills, activar el alcance
-   **"Use skills"** en cada agente y añadir una línea en sus instrucciones ("para informes y archivos usa la skill
-   `office-files`; no calcules cifras a mano").
-2. **Correo del propietario**: la cuenta owner está registrada como `admin@glix.work`, un buzón que no existe (Exim
+1. **Generar más plantillas de reportes de SIVASA** (lo primero): pedir al usuario un Excel de muestra de cada
+   informe y crear su carpeta en `/opt/office/reports/<nombre>/` (`profile.yml`, `metrics.py`, `template.html`,
+   `styles.css`), probar con su QA verde y añadirlo a la skill `office-files` (v4) con sus palabras disparadoras.
+   Candidatos: **compras** (`purchasing`), **nómina** (`payroll`, sensible: canal/Drive restringidos), **cobranza**
+   (`collections`), inventario.
+2. **Resto de agentes con la skill**: activar `office-files` en Caio y demás agentes que hagan informes (el "right
+   hand" Lodi no tiene scope `skills:read`). Añadir una línea en las instrucciones: "para informes y archivos usa la
+   skill `office-files`".
+3. **Revisar los valores por defecto del informe `sales` con el usuario**: excluir `CANCELADA`, descartar duplicados
+   idénticos, métrica principal `SUBTOTAL` vs `TOTAL`, secciones, firma en el pie (`signature` vacío hoy).
+4. **Correo del propietario**: la cuenta owner está registrada como `admin@glix.work`, un buzón que no existe (Exim
    responde 550). Cambiarla a un buzón real y probar un reseteo de contraseña de punta a punta.
-3. **Legales**: publicar `privacy.glix.work` y `terms.glix.work` (los enlaces ya salen en el login y hoy dan error),
+5. **Legales**: publicar `privacy.glix.work` y `terms.glix.work` (los enlaces ya salen en el login y hoy dan error),
    o quitar las dos variables de `.env` mientras tanto.
-4. **Primer pedido real de SIVASA**: seguirlo por `ops/toolbox/README.md` §6 (capacidad → familia → wrapper →
-   inventario → skill → prueba → etiqueta) y cerrar con `ops/toolbox/check.sh`.
-5. **Fase 2 del `ROADMAP.md`** (marca del producto) sigue esperando nombre, colores y logo del usuario.
-6. Pendiente menor: rotar la contraseña del buzón `no-reply@` (quedó en el historial del chat).
+6. **Decidir si se versionan en git** `brand.yml` + `reports/sales/` (hoy viven solo en el VPS y en el backup) y si
+   quieren la firma en el pie.
+7. Pendiente menor: rotar la contraseña del buzón `no-reply@` (quedó en el historial del chat).
 
 ## Trampas aprendidas (no repetir)
 
@@ -62,8 +71,33 @@
   (`write`) antes de seguir.
 - Disco al ~98 % en el portátil: evitar builds completos innecesarios. Queda `/opt/agentes` (103 MB): `sudo rm -rf /opt/agentes`.
 - El upstream se mueve rápido (276 commits en 43 h): nunca actualizar a mano; usar `ops/update-upstream.sh --backup`.
+- `/app` dentro del contenedor `agentes` es **solo lectura**: scripts ad-hoc van en `/tmp` y se ejecutan con `docker
+  compose exec -T agentes bun /tmp/x.ts` (imports absolutos `/app/packages/...`). Para subir una skill: `saveSkill` +
+  `setAgentSkills` del engine (no INSERT a mano).
+- La imagen `office:1` **no trae `xlrd`**: un `.xls` viejo se convierte con `office convert` o lo hace ya `report.py`
+  (LibreOffice dentro del contenedor). Si se edita el toolkit, rebuild de `office:1` en `/opt/office` (capas cacheadas:
+  0,5 s).
+- `office report --out` debe ser **absoluto** (o el `outdir` se hace absoluto en `report.py`): con ruta relativa los
+  `<img>` no resuelven y el PDF sale sin figuras. El QA genérico ya comprueba cada `<img>`.
+- En `report.py`, el contexto Jinja no puede usar claves que choquen con métodos de `dict` (`items`, `values`, `keys`):
+  la métrica de productos se llama `top_items`.
+- Los estándares (`brand/`, `reports/`) son de `root` (0644/0755) y se montan `:ro`; nunca en la carpeta compartida
+  del runner (`/srv/agentes/shared-…`, group-writable por los agentes) ni en el home de un agente.
 
 ## Sesiones
+
+### 2026-12-15
+- **Gobernanza**: solo owner y rol `Admin` crean/editan agentes (decisión del usuario); `everyone` queda sin
+  `create_agents`/`manage_agents`.
+- **Agente `Marcus`** (informes gerenciales) creado por el usuario; skill `office-files` creada, activada en él y
+  actualizada a **v3** (dos caminos: estándar y a medida; privacidad; `.xls`; marca; nunca hablar de plantillas).
+- **Informes estándar**: renderizador genérico `office report --dir` (`report.py`), `office render` (HTML→PDF),
+  marca de SIVASA (`/opt/office/brand`: logo, lema y acento de sivasa.com.ec) e informe **`sales`** de 6 páginas con
+  QA verde (~4–7 s con el export de Powerfin ERP de noviembre 2026). Estándares de `root` y en backup diario.
+- **Normalización**: `ops/reports.md` (diseño), nombres de archivo/directorio en inglés, "Powerfin ERP" en vez de
+  JasperReports; documentación del backup con `/opt/office`.
+- **Norma de idioma** añadida al bloque de fork de `AGENTS.md` tras un desliz de nombre (`ops/informes.md` →
+  `ops/reports.md`) y guardada en memoria.
 
 ### 2026-12-13
 - **Instancia de producción**: VPS limpio de Hostinger. Instalador oficial en dos pasadas (`--network domain`, `--computer yes`,

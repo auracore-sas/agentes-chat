@@ -7,6 +7,8 @@ archivo es el contrato operativo para agentes. El plan de trabajo (qué falta y 
 **Entregar una instancia nueva en un VPS** (una empresa, una instancia): **`ops/new-instance.md`**.
 **Añadir una herramienta o librería para los agentes**: antes de tocar nada, lee **`ops/toolbox/README.md`** (la norma)
 y después corre **`ops/toolbox/check.sh`** (el juez). Nunca en el contenedor de agentes.chat ni en el servidor.
+**Informes de los agentes** (PDF gerenciales, plantillas, marca del documento): **`ops/reports.md`** (capas
+máquina/skill/carpeta de informe, qué exige reconstruir `office:1` y qué no, cómo se entrega a otra empresa).
 
 **Idioma** (`ops/toolbox/README.md` §13): los identificadores que ejecuta la máquina —subcomandos, `capability`,
 `name` de skill, nombres de archivo, imágenes— van **en inglés kebab-case**; el español va en los **alias** del wrapper,

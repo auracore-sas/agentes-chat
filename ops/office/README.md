@@ -28,13 +28,15 @@ Sin red en ejecución (`--network none`): ninguna herramienta puede llamar a int
 ## Los comandos que ve el agente
 
 ```sh
-sudo office report   <archivo.xlsx> [--out DIR] [--profile nombre]   # informe gerencial en PDF  (alias: informe)
+sudo office report   <archivo.xls|xlsx> --dir <informe> [--out DIR]  # informe estándar de la empresa (alias: informe)
+sudo office report   <archivo.xlsx> --out DIR [--profile nombre]    # generador de ejemplo (neogas; no usar)
 sudo office metrics  <archivo.xlsx> [--json salida.json]             # métricas a JSON            (alias: metricas)
 sudo office audit    <archivo.xlsx>                                   # columnas, nulos, duplicados (alias: auditar)
 sudo office sql      <archivo.xlsx> "select ... from t"               # SQL sobre la primera hoja
 sudo office csv      <archivo.xlsx>                                   # una hoja por CSV
 sudo office convert  <archivo...> [--to pdf|xlsx|csv|docx]            # LibreOffice                (alias: convertir)
 sudo office text     <archivo.pdf>                                    # texto con maquetación      (alias: texto)
+sudo office render   <pagina.html> [--out salida.pdf]                # cualquier HTML a PDF (WeasyPrint)
 sudo office pdf merge <salida.pdf> <pdfs...>                          # unir
 sudo office pdf split <entrada.pdf> 1-3 <salida.pdf>                  # separar
 sudo office ocr      <escaneado.pdf>                                  # OCR español+inglés → ocr-<nombre>
@@ -53,8 +55,10 @@ Detalles que importan:
   pasó en las pruebas y dejó el directorio inservible.
 - **Trabaja sobre el directorio actual**: monta `$PWD` en `/work`. El agente debe hacer `cd` a la
   carpeta del archivo antes de llamar.
-- El perfil por defecto es `neogas`; para otro origen de datos se pasa `--profile` con el nombre de un
-  archivo en `/opt/toolkit/profiles/`.
+- El perfil por defecto es `neogas` (ejemplo de una gasolinera: no usar en producción); para otro origen de
+  datos se pasa `--profile` con el nombre de un archivo en `/opt/toolkit/profiles/`. Los informes
+  estándar de la empresa y la marca de los documentos van en `/opt/office/brand/` y `/opt/office/reports/`
+  (de root, solo lectura para los agentes): ver `ops/reports.md`.
 
 ---
 
@@ -64,6 +68,7 @@ Detalles que importan:
 # 1. La herramienta de informes (no está en este repositorio: vive con los skills del operador)
 mkdir -p /opt/office && cd /opt/office
 scp -r ~/.agents/skills/informe-gerencial ./toolkit      # desde el portátil del operador
+cp <repo>/ops/office/report.py ./toolkit/bin/report.py   # renderizador de informes estándar
 cp <repo>/ops/office/Dockerfile ./Dockerfile
 
 # 2. Imagen
