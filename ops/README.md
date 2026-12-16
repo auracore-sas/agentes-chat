@@ -25,7 +25,7 @@ Todo lo demás viene de `https://github.com/agentes-chat/agentes-chat`.
 | `brand` | Nuestros cambios (marca blanca). Es lo que corre | Commits pequeños y aislados |
 
 Remotos: `upstream` = oficial · `origin` = nuestro fork público
-`git@github.com-auracore-sas:auracore-sas/agentes-chat.git` (alias SSH con la llave `~/.ssh/auracore-sas-pvalarezo`;
+`git@github.com-auracore-sas:auracore-sas/agentes-chat.git` (alias SSH con la llave `~/.ssh/id_ed25519_github_auracore-sas`;
 `github.com` autentica como otra cuenta y no tiene permiso). Se empuja **solo `brand`** (`git push origin brand`):
 GitHub Actions construye y publica la imagen en GHCR (ver `ops/deploy.md`).
 

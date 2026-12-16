@@ -11,7 +11,7 @@
 - **Ramas**: `brand` = nuestros commits (aquí se trabaja) · `main` = espejo de `upstream/main` (solo `--ff-only`).
   **Árbol limpio**: lo de esta sesión está commiteado en `brand` y etiquetado **`brand-2026.12.2`**.
 - **GitHub**: `origin` = `git@github.com-auracore-sas:auracore-sas/agentes-chat.git` (alias SSH con llave
-  `~/.ssh/auracore-sas-pvalarezo`; NO usar `github.com` que autentica como `grisbi-ia`), fork público de
+  `~/.ssh/id_ed25519_github_auracore-sas`; NO usar `github.com` que autentica como `grisbi-ia`), fork público de
   `agentes-chat/agentes-chat`. `brand` empujada; `main` del fork sigue a upstream (local puede ir detrás). Push a `brand`
   ⇒ `.github/workflows/brand-image.yml` construye y publica **`ghcr.io/auracore-sas/agentes-chat:brand-<sha7>`** y
   `brand-latest` (público, gratis, ~7 min en frío). `SOURCE_URL` en Sivasa apunta al fork (AGPL §13).

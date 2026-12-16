@@ -8,7 +8,7 @@ secretos (`/opt/agentes/.env`), nunca el código ni el toolchain.
 
 | Pieza | Detalle |
 |---|---|
-| Repo local | rama `brand`, árbol limpio; `origin` = `git@github.com-auracore-sas:auracore-sas/agentes-chat.git` (alias SSH con la llave `~/.ssh/auracore-sas-pvalarezo`; **no** usar `github.com`, que autentica como otra cuenta) |
+| Repo local | rama `brand`, árbol limpio; `origin` = `git@github.com-auracore-sas:auracore-sas/agentes-chat.git` (alias SSH con la llave `~/.ssh/id_ed25519_github_auracore-sas`; **no** usar `github.com`, que autentica como otra cuenta) |
 | Docker | con buildkit (probado Docker 28); el `Dockerfile` usa `# syntax=docker/dockerfile:1.7-labs` (`COPY --parents`) |
 | Bun | **1.4.4** (`packageManager` del repo), p. ej. en `~/.local/bin/bun`; el 1.3.14 crashea workers de test (`SIGILL`) |
 | SSH | un alias por instancia en `~/.ssh/config` (p. ej. `glix-demo`) con acceso root |
