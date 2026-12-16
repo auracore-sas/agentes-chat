@@ -10,7 +10,12 @@
 
 - **Ramas**: `brand` = nuestros commits (aquí se trabaja) · `main` = espejo de `upstream/main` (solo `--ff-only`).
   **Árbol limpio**: lo de esta sesión está commiteado en `brand` y etiquetado **`brand-2026.12.2`**.
-  Actualizaciones del upstream: **sin verificar esta sesión** (`ops/update-upstream.sh --dry-run`).
+  Actualizaciones del upstream: **verificado 2026-12-15** con `ops/update-upstream.sh --dry-run`: no hay versión nueva
+  publicada (última etiqueta `v0.1.29`, la que corre Sivasa); `upstream/main` (7eeb565e6f, 16 dic) está 15.946 commits
+  por delante de nuestro espejo (`main` en 63be05b38f, 10 dic): 3.696 archivos, 28 migraciones, runner (35), `bun.lock`,
+  14 ADRs nuevos (0296–0310) y fixes de seguridad en el parser HTML; conflictos esperados en `config/schema.ts`,
+  `Sidebar.tsx`, `account.ts`, `settings-nav.test.tsx`, `WorkspacesPages.tsx`, `auth.ts`, `organizations.ts` y
+  `docs/adr/README.md`. Tras actualizar, reconstruir imagen propia y redesplegar (ops/README §3).
 - **Producción SIVASA**: VPS Hostinger `72.60.127.131` (`ssh glix-demo`), **https://sivasa.glix.work**, agentes.chat
   **0.1.29** en `/opt/agentes` con Caddy + Let's Encrypt (renueva solo). El **computador de los agentes es el propio VPS**
   (`srv1292988`, modo sistema, un usuario Linux por agente). Backups diarios 03:30 UTC con restauración probada.
