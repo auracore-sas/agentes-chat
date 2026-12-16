@@ -2479,6 +2479,23 @@ const WHOLE_TREE =
 const DRIVE = /^(?:[a-z]:(?=\/|$)|\/[a-z](?=\/?$|\/(Users|Windows|Program Files( \(x86\))?|ProgramData)(\/|$)))/i;
 
 const PRIVILEGE = /^(sudo|sudoedit|su|doas|pkexec|run0|gsudo)$/;
+/**
+ * Fork (ADR 0295): the office helpers an agent may call through `sudo`. Ops installs these two binaries and the sudoers
+ * rule that lets every agent's user run only them, never a shell (ops/office/README.md), because the toolbox runs as
+ * root's Docker and drops to the caller's user inside. `sudo` stays refused for everything else.
+ */
+const SUDO_HELPERS = new Set(["office", "informe", "/usr/local/bin/office", "/usr/local/bin/informe"]);
+/** Whether this `sudo` call only runs one of the office helpers: no other program, user, shell or edit. */
+function sudoOfficeHelper(argv: readonly string[]): boolean {
+  const [cmd = "", ...rest] = argv;
+  if (baseName(cmd) !== "sudo") return false;
+  let i = 0;
+  while (i < rest.length && rest[i]?.startsWith("-")) {
+    if (rest[i] !== "-n" && rest[i] !== "--non-interactive") return false;
+    i++;
+  }
+  return rest[i] !== undefined && SUDO_HELPERS.has(rest[i] as string);
+}
 const SYSTEM_TOOLS =
   /^(mount|umount|swapon|swapoff|modprobe|insmod|rmmod|kexec|visudo|passwd|chpasswd|useradd|userdel|usermod|groupadd|groupdel|groupmod|adduser|deluser|shutdown|reboot|halt|poweroff|telinit|csrutil|nvram|kextload|kextunload|setenforce|grub-install|update-grub)$/;
 const WIPE_TOOLS = /^(mkfs(\..+)?|mke2fs|mkswap|wipefs|fdisk|sfdisk|cfdisk|gdisk|sgdisk|parted)$/;
@@ -3455,7 +3472,7 @@ function commandProblem(s: Loose, scope: CommandScope): string | null {
   if (s.powershell !== undefined) return textProblem(s.powershell) ?? powershellProblem(s.powershell, scope);
   const [first = "", ...args] = s.argv;
   const cmd = baseName(first);
-  if (PRIVILEGE.test(cmd)) return PRIVILEGE_REASON;
+  if (PRIVILEGE.test(cmd)) return sudoOfficeHelper(s.argv) ? null : PRIVILEGE_REASON;
   if (WIPE_TOOLS.test(cmd)) return WIPE;
   if (cmd === "dd" && args.some((a) => /^of=\/dev\/(?!(null|zero|stdout|stderr|shm)(\/|$))/.test(a))) return WIPE;
   if (cmd === "diskutil" && /^(erase\w*|reformat|partitionDisk|zeroDisk|randomDisk|secureErase)$/i.test(args[0] ?? ""))
