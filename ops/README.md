@@ -39,6 +39,7 @@ Nada generado por la operación vive dentro del árbol de git, para que `git sta
 | Bundle del runner | `~/agentes-local/web/runner/agentes-runner.mjs` (`WEB_DIR` en `.env`) | Es un artefacto de build |
 | Backups | `~/agentes-local/backups/` | Del script de actualización |
 | Datos del runner | `~/.agentes-runner/` | Token y estado del computador |
+| Credenciales y accesos de soporte de los VPS | `~/agentes-local/ops/credentials.md` (600) | Ficha local: IPs, alias SSH, llaves (ruta, huella y pública) y contraseñas iniciales. **Nunca se versiona**; las llaves privadas quedan solo en `~/.ssh/` |
 
 ## Los tres tipos de cambio
 
