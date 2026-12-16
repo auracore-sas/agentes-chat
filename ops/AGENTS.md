@@ -71,11 +71,15 @@ for p in 3000 5173; do pid=$(ss -ltnpH "sport = :$p" | grep -o 'pid=[0-9]*' | cu
 
 ## 3.b Desplegar y probar
 
+El runbook completo está en **`ops/deploy.md`** (construir, desplegar, verificar, rollback, añadir una empresa).
+En corto:
+
 - **Una imagen, muchas empresas**: se construye una vez (GitHub Actions al empujar a `brand` la publica en GHCR:
   `.github/workflows/brand-image.yml`; o `docker build` en local) y se reparte con `ops/deploy.sh --tag <imagen:tag>`
   sobre el inventario `ops/instances.yml` (`name`, `host` = alias SSH, `domain`; nunca secretos). Canario con
   `--only <empresa>` antes de `--all`. El script respalda, fija `AGENTES_IMAGE`, actualiza el runner del host y espera
-  `/api/health`. El `Dockerfile` está en capas: un cambio de servidor reconstruye en segundos.
+  `/api/health`. El `Dockerfile` está en capas: un cambio de servidor reconstruye en segundos. Nunca se construye en
+  la VPS ni se clona el repo allí.
 - **Pruebas según el tamaño**: cambio pequeño = los tests de los archivos tocados, `bun run typecheck`, `bun run lint` y
   `bun run check:boundaries`; la suite completa solo al actualizar el upstream o cerrar una versión (CI la corre
   igual). Usar **Bun 1.4.4** (`packageManager` del repo): el 1.3.14 crashea workers de test con `SIGILL`.

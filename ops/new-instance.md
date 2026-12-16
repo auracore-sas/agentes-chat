@@ -339,17 +339,30 @@ que documenta `SELF_HOSTING.md` (misma imagen, `SERVER_ROLE=worker`, `RUN_MIGRAT
 
 ## 11. Actualizar una instancia existente
 
+Desde la máquina que despliega (runbook completo en `ops/deploy.md`): añadir la empresa a `ops/instances.yml` si
+aún no está y desplegar el tag que toque:
+
+```sh
+ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-<sha7> --only <empresa>
+```
+
+El script respalda (`agentes-backup.sh`), baja la imagen del registry, fija `AGENTES_IMAGE` (dejando
+`.env.bak-<fecha>`), actualiza el runner del host, recrea `agentes` y espera `/api/health`. Para hacerlo a mano en
+una VPS concreta:
+
 ```sh
 ssh root@<ip> 'cd /opt/agentes &&
   /usr/local/bin/agentes-backup.sh &&            # backup antes de nada
-  curl -fsSLO https://agentes.chat/install/docker-compose.yml &&
-  docker compose pull && docker compose up -d'   # las migraciones corren al arrancar
+  docker pull ghcr.io/auracore-sas/agentes-chat:brand-<sha7> &&
+  sed -i "s|^AGENTES_IMAGE=.*|AGENTES_IMAGE=ghcr.io/auracore-sas/agentes-chat:brand-<sha7>|" .env &&
+  docker compose up -d agentes'                  # las migraciones corren al arrancar
 ```
 
 - Las migraciones son **compatibles con el release anterior** (conviven durante el despliegue), así que no
   hay ventana de "base adelantada".
-- Para fijar una versión, `AGENTES_IMAGE=ghcr.io/agentes-chat/agentes:<tag>` en `.env`.
-- Si algo falla: `docker compose logs -f agentes` y volver a la etiqueta anterior en `.env`.
+- En producción se fija `AGENTES_IMAGE` a una etiqueta inmutable de nuestro registry (nunca `latest`, nunca la
+  imagen oficial `ghcr.io/agentes-chat/agentes`).
+- Si algo falla: `docker compose logs -f agentes` y volver a la etiqueta anterior en `.env` (o `.env.bak-<fecha>`).
 
 ---
 

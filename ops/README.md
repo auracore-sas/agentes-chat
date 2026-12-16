@@ -14,6 +14,8 @@ Todo lo demás viene de `https://github.com/agentes-chat/agentes-chat`.
 | `toolbox/` | **La fábrica**: norma para añadir herramientas a los agentes (familias, inventario, check automático, anti-patrones) |
 | `reports.md` | **Informes de los agentes**: capas (máquina / skill / carpeta de informe), `brand.yml` de la empresa, qué exige reconstruir `office:1`, plantillas adaptables y entrega a una empresa nueva |
 | `update-upstream.sh` | Traer cambios del repositorio oficial y fusionarlos en `brand` |
+| `deploy.md` | **Construir y desplegar**: imagen en GHCR (Actions o local), `ops/deploy.sh`, inventario, verificación y rollback |
+| `deploy.sh` / `instances.yml` | Desplegar un tag a una o todas las empresas del inventario (`--only`, `--all`, `--dry-run`) |
 
 ## Las dos ramas
 
@@ -22,12 +24,10 @@ Todo lo demás viene de `https://github.com/agentes-chat/agentes-chat`.
 | `main` | Espejo de `upstream/main` | Solo avanza (`--ff-only`). **Nunca** se commitea aquí |
 | `brand` | Nuestros cambios (marca blanca). Es lo que corre | Commits pequeños y aislados |
 
-Remotos: `upstream` = oficial. Cuando tengamos un fork propio (GitHub/GitLab/Gitea privado):
-
-```sh
-git remote add origin git@github.com:<org>/agentes-chat.git
-git push -u origin main brand
-```
+Remotos: `upstream` = oficial · `origin` = nuestro fork público
+`git@github.com-auracore-sas:auracore-sas/agentes-chat.git` (alias SSH con la llave `~/.ssh/auracore-sas-pvalarezo`;
+`github.com` autentica como otra cuenta y no tiene permiso). Se empuja **solo `brand`** (`git push origin brand`):
+GitHub Actions construye y publica la imagen en GHCR (ver `ops/deploy.md`).
 
 ## Qué queda fuera del repositorio
 
@@ -78,19 +78,16 @@ Se construye **una vez** y se reparte a todas las empresas; el directorio de emp
 (`name`, `host` = alias de `~/.ssh/config`, `domain`; nunca secretos, cada VPS tiene su `.env`).
 
 ```sh
-# 1. La imagen: o la construye GitHub Actions al empujar a brand (ghcr.io/auracore-sas/agentes-chat:brand-<sha>,
-#    ver .github/workflows/brand-image.yml), o en local si aún no está en el registry:
-docker build -t agentes-brand:<tag> .
-
-# 2. A las instancias (una, varias o todas): respaldo, imagen, AGENTES_IMAGE en .env, runner del host, health
-ops/deploy.sh --tag agentes-brand:<tag> --only sivasa      # primero una (canario)
-ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-<sha> --all
+git push origin brand                                      # Actions publica ghcr.io/auracore-sas/agentes-chat:brand-<sha7>
+ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-<sha7> --only sivasa   # canario
+ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-<sha7> --all           # el resto
 ```
 
-`ops/deploy.sh` para en la primera que falle y deja `.env.bak-<fecha>` en la VPS para volver atrás
-(`AGENTES_IMAGE` anterior + `docker compose up -d agentes`; las migraciones solo van hacia adelante: el respaldo
-de `agentes-backup.sh` es el rollback de verdad). El Dockerfile está en capas: un cambio de servidor reusa la
-instalación y la compilación de la web cacheadas.
+El runbook completo (construir en local, opciones del script, qué hace en cada VPS, verificación y rollback)
+está en **`ops/deploy.md`**. En corto: `ops/deploy.sh` respalda, baja o envía la imagen, fija `AGENTES_IMAGE`
+(dejando `.env.bak-<fecha>`), actualiza el runner del host, recrea `agentes` y espera `/api/health`; para en la
+primera instancia que falle. Las migraciones corren al arrancar y solo van hacia adelante: el respaldo previo es
+el rollback de verdad. El `Dockerfile` está en capas: un cambio de servidor reconstruye en ~5 s.
 
 **Pruebas según el tamaño del cambio.** Cambio pequeño: los tests de los archivos tocados, `bun run typecheck`,
 `bun run lint` y `bun run check:boundaries` (minutos). La suite completa (`bun run ci:local` o los `bun test …`
