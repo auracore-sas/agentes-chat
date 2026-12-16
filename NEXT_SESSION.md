@@ -92,10 +92,19 @@
 - **`WORKSPACE_CREATE=owner`** (ADR 0294, commit `496f3f1aa8` en `brand`): en self-host cualquier cuenta podía crear
   su propio espacio (y, siendo owner de él, invitar cuentas nuevas). La variable lo deja en el owner de la instalación
   (`admin@glix.work`): `/me` dice `canCreateWorkspace:false` y `POST /organizations` responde 403
-  `org.create_invite_only`. Default `open` (upstream intacto). **Desplegado en Sivasa** (2026-12-15 22:27 UTC):
-  `agentes-brand:2026.12.3` construida desde `brand` y fijada en `/opt/agentes/.env` con `WORKSPACE_CREATE=owner`
-  (respaldo `.env.bak-20261215-2225`); la instancia ya no corre `:latest`. Rollback: `AGENTES_IMAGE` a la oficial
-y  `docker compose up -d agentes`. Pasos en `ops/README.md` §3.
+  `org.create_invite_only`. Default `open` (upstream intacto). **Desplegado en Sivasa** (2026-12-15 22:27 UTC; imagen
+  **`agentes-brand:2026.12.4`** desde 22:45 UTC, commit `af98df0c63`): `/opt/agentes/.env` lleva
+  `AGENTES_IMAGE=agentes-brand:2026.12.4` y `WORKSPACE_CREATE=owner` (respaldos `.env.bak-20261215-2225` y `-2245`);
+  la instancia ya no corre `:latest`. Con `owner` los menús de cuenta (web `Sidebar.tsx` y móvil `AddWorkspacePage`)
+  también ocultan **"Agregar cuenta"** (`/login?add=true`) a quien tiene `canCreateWorkspace:false`; el registro
+  sigue cerrado (`POST /api/auth/sign-up/email` → 403 `SIGNUP_CLOSED`). Rollback: `AGENTES_IMAGE` a la oficial +
+  `docker compose up -d agentes`. Pasos en `ops/README.md` §3.
+- **Pendiente legal**: el usuario pidió ocultar Configurações › Sobre (`/settings/about`) a todos; **no se puede**:
+  NOTICE (AGPL §7(b)) exige que "Based on agentes.chat by AGENTESCHAT, LLC" sea hallable desde ajustes o menús por
+  todos los usuarios, y `showsAbout = selfHosted` no tiene variable que lo oculte. Alternativas: personalizar la
+  página con marca Sivasa al lado de la atribución (permitido), o licencia comercial con AGENTESCHAT. Además, al
+  correr un build modificado, `SOURCE_URL` debería apuntar a nuestro repo (hoy no está definido y `/api/instance`
+  anuncia el repo oficial).
 - **Agente `Marcus`** (informes gerenciales) creado por el usuario; skill `office-files` creada, activada en él y
   actualizada a **v3** (dos caminos: estándar y a medida; privacidad; `.xls`; marca; nunca hablar de plantillas).
 - **Informes estándar**: renderizador genérico `office report --dir` (`report.py`), `office render` (HTML→PDF),
