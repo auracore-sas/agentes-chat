@@ -73,6 +73,24 @@ Va en archivos nuevos siempre que se pueda (`packages/…` con nombre propio) y 
 para poder quitar el cambio sin deshacer la marca. Si toca lógica del servidor, se añade un ADR en
 `docs/adr/` como pide el repositorio.
 
+**Desplegar un cambio de código en una instancia.** Producción corre la imagen oficial de GHCR, así que
+lo que toca código de `brand` necesita **imagen propia** (la oficial no lo trae):
+
+```sh
+# en esta máquina, rama brand, árbol limpio
+docker build -t agentes-brand:<tag> .
+docker save agentes-brand:<tag> | ssh root@<ip> 'docker load'
+
+# en la VPS: fijar la imagen (nunca latest) y, si el cambio lo pide, su variable en .env
+ssh root@<ip> 'cd /opt/agentes \
+  && sed -i "s|^AGENTES_IMAGE=.*|AGENTES_IMAGE=agentes-brand:<tag>|" .env \
+  && grep -q "^AGENTES_IMAGE=" .env || echo "AGENTES_IMAGE=agentes-brand:<tag>" >> .env; \
+  docker compose up -d agentes'
+```
+
+Comprobar con `curl -s https://<dominio>/api/health` y `/api/instance` (versión). El bundle del runner solo
+se republica si el cambio tocó `apps/server/runner/**`. Registrar en `NEXT_SESSION.md` la etiqueta que corre.
+
 ## Actualizar
 
 ```sh
