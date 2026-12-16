@@ -1,6 +1,5 @@
 # Caja de herramientas de oficina para los agentes (ver ops/office/README.md).
 # Construir:  docker build -t office:1 .      (el directorio `toolkit/` debe estar junto a este archivo)
----
 FROM python:3.12-slim
 
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=America/Guayaquil
