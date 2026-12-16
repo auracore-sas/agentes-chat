@@ -31,6 +31,13 @@
   **`agentes-brand:2026.12.5`** (respaldo `.env.bak-20261216-0557` y backup `db-20261216T055101Z`), 28 migraciones
   aplicadas (445), runner del host actualizado a 0.13.0 y reconectado, health 200, 6 agentes / 12 canales / 112
   mensajes intactos.
+- **ADR 0295 · `sudo` para los ayudantes office (2026-12-16)**: el agente Marcus en GSF no pudo usar `sudo office`
+  porque `badActorReason` (política de comandos) rechaza todo `sudo` («more rights than the agent's own user has»);
+  el sudoers ya estaba bien. Fix en el fork: `packages/adapters/src/command-policy.ts` permite `sudo` **solo** cuando
+  el programa es `office`/`informe` (`/usr/local/bin/...`), sin `-u/-i/-s/-E`; todo lo demás sigue rechazado. Tests en
+  `bad-actor.test.ts`; imagen `brand-f2c620c` desplegada en Sivasa y GSF (runners del host actualizados 20:42/20:43).
+  Bug extra corregido en `ops/deploy.sh`: `ssh -n` en el bucle (el ssh se comía la línea siguiente de
+  `ops/instances.yml` y `--all` solo desplegaba la primera). Commit `1ec8493465`.
 - **GSF · marca y contexto actualizados (2026-12-16, Presentación Corporativa 2026)**: `/opt/office/brand/brand.yml`
   → `company: "Corporación SF"`, `legal_name: "Grupo Sarmiento Fernández"`, lema "Un mismo modo de hacer negocios.",
   `primary #262626`, `secondary #8C6A1C`, `accent #B8912F` (dorado de la presentación), logo crema (mismo cubo).
