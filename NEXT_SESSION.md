@@ -92,9 +92,10 @@
 - **`WORKSPACE_CREATE=owner`** (ADR 0294, commit `496f3f1aa8` en `brand`): en self-host cualquier cuenta podía crear
   su propio espacio (y, siendo owner de él, invitar cuentas nuevas). La variable lo deja en el owner de la instalación
   (`admin@glix.work`): `/me` dice `canCreateWorkspace:false` y `POST /organizations` responde 403
-  `org.create_invite_only`. Default `open` (upstream intacto). **Pendiente**: desplegar imagen propia en Sivasa
-  (`docker build -t agentes-brand:<tag> .` → `docker save|load` → `AGENTES_IMAGE` + `WORKSPACE_CREATE=owner` en
-  `/opt/agentes/.env`, pasos en `ops/README.md` §3); la instancia hoy corre la imagen oficial `:latest`.
+  `org.create_invite_only`. Default `open` (upstream intacto). **Desplegado en Sivasa** (2026-12-15 22:27 UTC):
+  `agentes-brand:2026.12.3` construida desde `brand` y fijada en `/opt/agentes/.env` con `WORKSPACE_CREATE=owner`
+  (respaldo `.env.bak-20261215-2225`); la instancia ya no corre `:latest`. Rollback: `AGENTES_IMAGE` a la oficial
+y  `docker compose up -d agentes`. Pasos en `ops/README.md` §3.
 - **Agente `Marcus`** (informes gerenciales) creado por el usuario; skill `office-files` creada, activada en él y
   actualizada a **v3** (dos caminos: estándar y a medida; privacidad; `.xls`; marca; nunca hablar de plantillas).
 - **Informes estándar**: renderizador genérico `office report --dir` (`report.py`), `office render` (HTML→PDF),
