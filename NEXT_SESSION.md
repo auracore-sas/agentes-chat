@@ -31,6 +31,13 @@
   **`agentes-brand:2026.12.5`** (respaldo `.env.bak-20261216-0557` y backup `db-20261216T055101Z`), 28 migraciones
   aplicadas (445), runner del host actualizado a 0.13.0 y reconectado, health 200, 6 agentes / 12 canales / 112
   mensajes intactos.
+- **Producción GSF (nuevo cliente, 2026-12-16)**: **https://agentes.powerfin.xyz** en VPS Contabo `209.145.54.251`
+  (alias `gsf`), Debian 13, 12 vCPU, 47 GiB, hostname `gsf`. Instancia `agentes.chat` lista: owner
+  `agentes@workemail.one` (workspace **GSF** creado), imagen `ghcr.io/auracore-sas/agentes-chat:brand-02fca7c`,
+  `WORKSPACE_CREATE=owner`, `SOURCE_URL` al fork, SMTP cPanel `no-reply@grisbi.com.ec`, computador = el mismo VPS
+  (`gsf` online, runner 0.13.0), backups diarios 03:30 UTC (timer `agentes-backup.timer`, restauración probada),
+  SSH solo llave. En `ops/instances.yml` como `gsf`. Ficha local: `~/agentes-local/ops/credentials.md`.
+  Contabo: panel pendiente de anotar. Falta del cliente: claves de IA, logo/acento del workspace e invitar gente.
 - **Producción SIVASA**: VPS Hostinger `72.60.127.131` (`ssh glix-demo`), **https://sivasa.glix.work**, agentes.chat
   **0.1.29** en `/opt/agentes` con Caddy + Let's Encrypt (renueva solo). El **computador de los agentes es el propio VPS**
   (`srv1292988`, modo sistema, un usuario Linux por agente). Backups diarios 03:30 UTC con restauración probada.

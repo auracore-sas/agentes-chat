@@ -7,3 +7,7 @@ instances:
   - name: sivasa
     host: glix-demo
     domain: sivasa.glix.work
+  # GSF (Grupo Sarmiento Fernandez) — holding que se maneja como un solo workspace "GSF".
+  - name: gsf
+    host: gsf
+    domain: agentes.powerfin.xyz
