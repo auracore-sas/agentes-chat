@@ -277,14 +277,17 @@ export function AddWorkspacePage() {
           chevron
           onPress={create}
         />
-        <GroupedRow
-          icon="person"
-          label={t("mobile.me.addAccount")}
-          sub={t("mobile.me.addAccountSub", { host: server === CLOUD_SERVER ? "agentes.chat" : serverHost(server) })}
-          subLines={0}
-          chevron
-          onPress={() => void addAccount(server)}
-        />
+        {/* ADR 0294: with `WORKSPACE_CREATE=owner` a member of the installation adds no account of their own here. */}
+        {me?.user.canCreateWorkspace !== false ? (
+          <GroupedRow
+            icon="person"
+            label={t("mobile.me.addAccount")}
+            sub={t("mobile.me.addAccountSub", { host: server === CLOUD_SERVER ? "agentes.chat" : serverHost(server) })}
+            subLines={0}
+            chevron
+            onPress={() => void addAccount(server)}
+          />
+        ) : null}
         <GroupedRow
           icon="server"
           label={t("mobile.me.addWorkspaceTeamShort")}

@@ -32,6 +32,11 @@ No new permission key: creating a workspace is not something a role in a workspa
 of their own must lose it too. Setting it to `owner` on an instance that already has workspaces changes nothing for
 the people in them; they just cannot make another one.
 
+**Add account goes with it.** With `owner`, the apps also hide "Add account" (`/login?add=true`, the second sign-in
+beside one's own, ADR 0183) from accounts whose `canCreateWorkspace` is false: web `Sidebar.tsx` (both account menus)
+and the phone's `AddWorkspacePage` (`WorkspacesPages.tsx`). It created no account anyway — sign-up is closed — but a
+member of the installation has nothing to add there, and only its owner signs anyone in. The owner keeps it.
+
 ## Consequences
 
 - A member of the fork's instances cannot grow the installation: no second workspace, and no invitations of their own

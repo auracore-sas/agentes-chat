@@ -2570,7 +2570,9 @@ function MenuWorkspaces() {
       {t("shell.newWorkspace")}
     </MenuItem>
   );
-  const addAccount = (
+  // `WORKSPACE_CREATE=owner` (ADR 0294): a member of the installation makes nothing of their own, so the menu offers no
+  // other sign-in either (only the installation's owner adds accounts there).
+  const addAccount = me.user.canCreateWorkspace !== false && (
     <MenuItem
       icon="plus"
       description={t("shell.addAccountHint", { host: window.location.host })}
@@ -2814,7 +2816,7 @@ function WorkspaceMenuOptions({ onDone }: { onDone: () => void }) {
       {t("shell.newWorkspace")}
     </MenuOverlayItem>
   );
-  const addAccount = (
+  const addAccount = me.user.canCreateWorkspace !== false && (
     <MenuOverlayItem
       icon="plus"
       description={t("shell.addAccountHint", { host: window.location.host })}

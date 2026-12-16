@@ -72,6 +72,8 @@ describe("finding the settings", () => {
         name: "Seus workspaces",
       });
       expect(within(mine).queryByRole("menuitem", { name: /Novo workspace/ }) !== null).toBe(offered);
+      // `WORKSPACE_CREATE=owner` (ADR 0294): no other sign-in either for whoever makes no workspace of their own.
+      expect(within(mine).queryByRole("menuitem", { name: /Adicionar outra conta/ }) !== null).toBe(offered);
       cleanup();
     }
   });
