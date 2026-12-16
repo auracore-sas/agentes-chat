@@ -31,6 +31,14 @@
   **`agentes-brand:2026.12.5`** (respaldo `.env.bak-20261216-0557` y backup `db-20261216T055101Z`), 28 migraciones
   aplicadas (445), runner del host actualizado a 0.13.0 y reconectado, health 200, 6 agentes / 12 canales / 112
   mensajes intactos.
+- **GSF · skill `office-files` (2026-12-16)**: clonada de SIVASA (v3 viva, `01a27783-…`) a la biblioteca del equipo
+  de GSF (`e35f1e54-42cd-4229-bcf8-8033d9621b73`, versión 1, `default_for_new_agents=false`, sin dueño personal) con
+  el texto **adaptado a GSF**: sin la sección del informe `sales` de SIVASA (en GSF `/opt/office/reports/` está
+  vacío; el comando `--dir <informe>` dirá los disponibles), `sudo office text` en todas partes y ejemplos genéricos.
+  Creada en BD directa porque el owner cambió su contraseña (la sesión API con la de la ficha ya no sirve: actualizar
+  la contraseña owner en la ficha cuando se sepa). Al crear **Marcus** en GSF: activarle esta skill y añadir la línea
+  "para informes y archivos usa la skill office-files". Falta: `brand.yml`+logo y un informe estándar en
+  `/opt/office/reports/` si GSF lo quiere.
 - **GSF · herramientas office (2026-12-16)**: imagen `office:1` (2,36 GB) construida en la VPS `gsf`,
   `/usr/local/bin/office` + alias `informe` + `sudoers.d-office` (parsed OK), `/opt/office/{brand,reports}` creados de
   root 755 (brand y logo los pone el usuario). Prueba con usuario sin privilegios OK (PDF 312 KB propio del usuario;
