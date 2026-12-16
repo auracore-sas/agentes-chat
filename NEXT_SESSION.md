@@ -31,6 +31,13 @@
   **`agentes-brand:2026.12.5`** (respaldo `.env.bak-20261216-0557` y backup `db-20261216T055101Z`), 28 migraciones
   aplicadas (445), runner del host actualizado a 0.13.0 y reconectado, health 200, 6 agentes / 12 canales / 112
   mensajes intactos.
+- **GSF · herramientas office (2026-12-16)**: imagen `office:1` (2,36 GB) construida en la VPS `gsf`,
+  `/usr/local/bin/office` + alias `informe` + `sudoers.d-office` (parsed OK), `/opt/office/{brand,reports}` creados de
+  root 755 (brand y logo los pone el usuario). Prueba con usuario sin privilegios OK (PDF 312 KB propio del usuario;
+  perfil de ejemplo neogas). Falta: `brand.yml`+logo de GSF, una carpeta de informe estándar para GSF en
+  `/opt/office/reports/` (la `sales` de Sivasa es específica de SIVASA), y al crear el agente Marcus subir la skill
+  `ops/office/skill/SKILL.md` y añadir la línea de instrucciones. Fix `5d8ca2798c`: `ops/office/Dockerfile` tenía una
+  línea `---` que rompía `docker build`.
 - **Producción GSF (nuevo cliente, 2026-12-16)**: **https://agentes.powerfin.xyz** en VPS Contabo `209.145.54.251`
   (alias `gsf`), Debian 13, 12 vCPU, 47 GiB, hostname `gsf`. Instancia `agentes.chat` lista: owner
   `agentes@workemail.one` (workspace **GSF** creado), imagen `ghcr.io/auracore-sas/agentes-chat:brand-02fca7c`,
