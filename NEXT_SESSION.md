@@ -10,6 +10,17 @@
 
 - **Ramas**: `brand` = nuestros commits (aquí se trabaja) · `main` = espejo de `upstream/main` (solo `--ff-only`).
   **Árbol limpio**: lo de esta sesión está commiteado en `brand` y etiquetado **`brand-2026.12.2`**.
+- **GitHub**: `origin` = `git@github.com-auracore-sas:auracore-sas/agentes-chat.git` (alias SSH con llave
+  `~/.ssh/auracore-sas-pvalarezo`; NO usar `github.com` que autentica como `grisbi-ia`), fork público de
+  `agentes-chat/agentes-chat`. `brand` empujada; `main` del fork sigue a upstream (local puede ir detrás). Push a `brand`
+  ⇒ `.github/workflows/brand-image.yml` construye y publica **`ghcr.io/auracore-sas/agentes-chat:brand-<sha7>`** y
+  `brand-latest` (público, gratis, ~7 min en frío). `SOURCE_URL` en Sivasa apunta al fork (AGPL §13).
+- **Despliegue**: `ops/instances.yml` (empresas: `name/host/domain`) + `ops/deploy.sh --tag <imagen:tag> --only <empresa>`
+  (luego `--all`): respaldo, imagen (registry = `docker pull` en la VPS; local = `docker save|ssh|load`), `AGENTES_IMAGE`,
+  runner del host, health. Estrenado en Sivasa con el tag de GHCR en **197 s** (primer pull de 3,5 GB; después deltas).
+  `Dockerfile` en capas: cambio de servidor reconstruye en **5 s** (`COPY --parents`, requiere syntax 1.7-labs).
+  Tests de cambio pequeño: tests tocados + typecheck + lint + boundaries (suite completa solo al actualizar upstream).
+- **Bun 1.4.4** estable en `~/.local/bin/bun` (el 1.3.14 de reflex crashea workers con `SIGILL`).
   **Actualizado y desplegado 2026-12-16** (`upstream/main` 7eeb565e6f mergeado en `brand`, 15.946 commits): conflictos
   resueltos en `config/schema.ts` (conviven `WORKSPACE_CREATE` y `SESSION_IDLE_DAYS`), `Sidebar.tsx` (gating sobre el
   ítem nuevo de upstream), `docs/adr/README.md` y `.env.example` regenerado; `main` ya está en 7eeb565e6f. Tests con
