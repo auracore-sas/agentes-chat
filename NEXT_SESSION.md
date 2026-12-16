@@ -9,7 +9,7 @@
 ## Ahora (lo que hay que saber sin preguntar)
 
 - **Ramas**: `brand` = nuestros commits (aquí se trabaja) · `main` = espejo de `upstream/main` (solo `--ff-only`).
-  **Árbol limpio**: lo de esta sesión está commiteado en `brand` y etiquetado **`brand-2026.12.2`**.
+  **Árbol limpio**: lo de esta sesión está commiteado en `brand` y etiquetado **`brand-2026.12.3`**.
 - **GitHub**: `origin` = `git@github.com-auracore-sas:auracore-sas/agentes-chat.git` (alias SSH con llave
   `~/.ssh/id_ed25519_github_auracore-sas`; NO usar `github.com` que autentica como `grisbi-ia`), fork público de
   `agentes-chat/agentes-chat`. `brand` empujada; `main` del fork sigue a upstream (local puede ir detrás). Push a `brand`
@@ -93,6 +93,16 @@
 
 ## Siguiente sesión — empezar aquí
 
+**GSF (cliente nuevo, https://agentes.powerfin.xyz):**
+
+- **Marcus**: confirmar que ya corre `office` tras ADR 0295 (reintento con `seguidores.xlsx`); añadir a sus
+  instrucciones «no levantar servidores web ni probar puertos en el equipo; para publicar tableros ofrecer las
+  opciones de la tarjeta»; revisar el modelo del agente/workspace (hoy DeepSeek flash: redacción pobre);
+  confirmar que tiene activada la skill `office-files`.
+- **Informe estándar de GSF**: pedir un Excel de muestra y crear `/opt/office/reports/<nombre>/` (hoy está vacío).
+- **Ficha local**: registrar la contraseña nueva del owner de GSF (la cambió; la de la ficha ya no sirve) y el panel
+  Contabo. Opcional: logo/acento de la app en Ajustes › General.
+
 1. **Generar más plantillas de reportes de SIVASA** (lo primero): pedir al usuario un Excel de muestra de cada
    informe y crear su carpeta en `/opt/office/reports/<nombre>/` (`profile.yml`, `metrics.py`, `template.html`,
    `styles.css`), probar con su QA verde y añadirlo a la skill `office-files` (v4) con sus palabras disparadoras.
@@ -142,6 +152,27 @@
   del runner (`/srv/agentes/shared-…`, group-writable por los agentes) ni en el home de un agente.
 
 ## Sesiones
+
+### 2026-12-16
+- **Infra de despliegue**: `Dockerfile` en capas (rebuild de servidor ~5 s), `ops/deploy.sh` + `ops/instances.yml`
+  (Sivasa y GSF; respaldo, `docker pull` del registry, `AGENTES_IMAGE`, runner del host, health; `ssh -n` corregido),
+  `.github/workflows/brand-image.yml` (push a `brand` → GHCR `ghcr.io/auracore-sas/agentes-chat:brand-<sha7>`),
+  `ops/deploy.md` (runbook), regla de pruebas en `ops/AGENTS.md`/`ops/README.md`, Bun 1.4.4 en `~/.local/bin`.
+- **Upstream**: `upstream/main` 7eeb565e6f mergeado en `brand` (15.946 commits, 28 migraciones, ADRs 0296–0310);
+  4 conflictos resueltos; suite completa con Bun 1.4.4 (3 fails de conformidad que también fallan en upstream limpio).
+  Desplegado en Sivasa y GSF (`brand-02fca7c`).
+- **Ficha local de credenciales** `~/agentes-local/ops/credentials.md` (600, fuera del repo); llaves renombradas a
+  `id_ed25519_<destino>` con etiquetas; llave nueva `id_ed25519_gsf`; alias `gsf`.
+- **Cliente GSF (nuevo)**: VPS Contabo Debian 13 `209.145.54.251`, `https://agentes.powerfin.xyz`; instalación en dos
+  pasadas, HTTPS Let's Encrypt, `WORKSPACE_CREATE=owner`, `SOURCE_URL`, SMTP, owner `agentes@workemail.one`,
+  computador = el mismo VPS, backups 03:30 UTC; en `ops/instances.yml`.
+- **GSF · office y marca**: imagen `office:1`, `sudoers`, `/opt/office/brand/` (Corporación SF · Grupo Sarmiento
+  Fernández · dorado `#B8912F`), skill `office-files` clonada a la biblioteca de GSF; contexto del workspace con la
+  Presentación Corporativa 2026 (20 empresas, 4 sectores, 5 países, 279.436 clientes).
+- **ADR 0295**: `sudo` permitido solo para `office`/`informe` (la política rechazaba todo `sudo`; Marcus no podía
+  analizar Excel). Desplegado en ambas (`brand-f2c620c`).
+- **Aislamiento de DMs verificado** (queja de un mensaje "de otra sesión"): todo era de la misma charla; el agente
+  había lanzado una tarea de prueba de puerto web que falló y un texto de cierre flojo de DeepSeek flash.
 
 ### 2026-12-15
 - **Gobernanza**: solo owner y rol `Admin` crean/editan agentes (decisión del usuario); `everyone` queda sin
