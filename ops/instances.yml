@@ -1,0 +1,9 @@
+# Las instancias de agentes.chat a las que esta copia despliega (ops/deploy.sh). Nada de secretos aquí: cada
+# VPS guarda los suyos en /opt/agentes/.env. `host` es el alias de ~/.ssh/config de la máquina que despliega.
+#
+#   ops/deploy.sh --tag agentes-brand:2026.12.6 --all
+#   ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-2026.12.6 --only sivasa
+instances:
+  - name: sivasa
+    host: glix-demo
+    domain: sivasa.glix.work

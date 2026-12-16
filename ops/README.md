@@ -73,23 +73,29 @@ Va en archivos nuevos siempre que se pueda (`packages/…` con nombre propio) y 
 para poder quitar el cambio sin deshacer la marca. Si toca lógica del servidor, se añade un ADR en
 `docs/adr/` como pide el repositorio.
 
-**Desplegar un cambio de código en una instancia.** Producción corre la imagen oficial de GHCR, así que
-lo que toca código de `brand` necesita **imagen propia** (la oficial no lo trae):
+**Desplegar un cambio de código.** Producción corre nuestra **imagen propia** (la oficial no trae nuestros parches).
+Se construye **una vez** y se reparte a todas las empresas; el directorio de empresas está en `ops/instances.yml`
+(`name`, `host` = alias de `~/.ssh/config`, `domain`; nunca secretos, cada VPS tiene su `.env`).
 
 ```sh
-# en esta máquina, rama brand, árbol limpio
+# 1. La imagen: o la construye GitHub Actions al empujar a brand (ghcr.io/auracore-sas/agentes-chat:brand-<sha>,
+#    ver .github/workflows/brand-image.yml), o en local si aún no está en el registry:
 docker build -t agentes-brand:<tag> .
-docker save agentes-brand:<tag> | ssh root@<ip> 'docker load'
 
-# en la VPS: fijar la imagen (nunca latest) y, si el cambio lo pide, su variable en .env
-ssh root@<ip> 'cd /opt/agentes \
-  && sed -i "s|^AGENTES_IMAGE=.*|AGENTES_IMAGE=agentes-brand:<tag>|" .env \
-  && grep -q "^AGENTES_IMAGE=" .env || echo "AGENTES_IMAGE=agentes-brand:<tag>" >> .env; \
-  docker compose up -d agentes'
+# 2. A las instancias (una, varias o todas): respaldo, imagen, AGENTES_IMAGE en .env, runner del host, health
+ops/deploy.sh --tag agentes-brand:<tag> --only sivasa      # primero una (canario)
+ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-<sha> --all
 ```
 
-Comprobar con `curl -s https://<dominio>/api/health` y `/api/instance` (versión). El bundle del runner solo
-se republica si el cambio tocó `apps/server/runner/**`. Registrar en `NEXT_SESSION.md` la etiqueta que corre.
+`ops/deploy.sh` para en la primera que falle y deja `.env.bak-<fecha>` en la VPS para volver atrás
+(`AGENTES_IMAGE` anterior + `docker compose up -d agentes`; las migraciones solo van hacia adelante: el respaldo
+de `agentes-backup.sh` es el rollback de verdad). El Dockerfile está en capas: un cambio de servidor reusa la
+instalación y la compilación de la web cacheadas.
+
+**Pruebas según el tamaño del cambio.** Cambio pequeño: los tests de los archivos tocados, `bun run typecheck`,
+`bun run lint` y `bun run check:boundaries` (minutos). La suite completa (`bun run ci:local` o los `bun test …`
+por partes) solo al actualizar el upstream o cerrar una versión; CI la corre igual. Usar **Bun 1.4.4** (el
+`packageManager` del repo): el 1.3.14 crashea workers de test con `SIGILL`.
 
 ## Actualizar
 

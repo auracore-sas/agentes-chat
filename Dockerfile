@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7-labs
 # agentes.chat image: API, WebSocket, workers and the web app in one Bun process.
 # Self-hosting runs it with docker-compose.yml; agentes.chat Cloud runs the same image.
 
@@ -12,11 +13,23 @@ FROM oven/bun:1.4.4
 WORKDIR /app
 # A named volume mounted on an empty image directory takes its owner: FILES_DIR in docker-compose.yml.
 RUN install -d -o bun -g bun /data/files /data/speech
+# Layered so a change rebuilds only what it touches (ops/README.md, "Desplegar un cambio de código"):
+# the manifests first, alone, so `bun install` stays cached while only code changes (`--parents` keeps each
+# workspace's path). The patches and bunfig.toml go with them: the install reads both.
+COPY --parents package.json bun.lock bunfig.toml apps/*/package.json packages/*/package.json ./
+COPY patches ./patches
+RUN bun install --frozen-lockfile
+# The web build reads the web app, the extension it bundles and the workspace packages. A change to the server
+# alone leaves these layers cached; the runner's bundle, below, only re-runs the bundler (seconds).
+COPY tsconfig.base.json ./
+COPY apps/web ./apps/web
+COPY apps/browser-extension ./apps/browser-extension
+COPY packages ./packages
+RUN bun run --filter '@agenteschat/web' build
+# Everything else (the server, the runner) on top, and the runner's bundle.
 COPY . .
 COPY --from=fonts /fonts /app/fonts
-RUN bun install --frozen-lockfile \
- && bun run --filter '@agenteschat/web' build \
- && bun build apps/server/runner/main.ts --target=node --banner '#!/usr/bin/env node' --outfile apps/web/dist/runner/agentes-runner.mjs
+RUN bun build apps/server/runner/main.ts --target=node --banner '#!/usr/bin/env node' --outfile apps/web/dist/runner/agentes-runner.mjs
 # The root filesystem can be read-only: the server writes only to /tmp and FILES_DIR, and the
 # base image already turns off Bun's transpiler cache (BUN_RUNTIME_TRANSPILER_CACHE_PATH=0).
 ENV NODE_ENV=production \
