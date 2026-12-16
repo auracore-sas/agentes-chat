@@ -74,7 +74,7 @@ while read -r name host domain; do
   fi
 
   if [ "$BACKUP" -eq 1 ]; then
-    out=$(ssh -o ConnectTimeout=15 "$host" 'test -x /usr/local/bin/agentes-backup.sh && /usr/local/bin/agentes-backup.sh' 2>&1) || {
+    out=$(ssh -n -o ConnectTimeout=15 "$host" 'test -x /usr/local/bin/agentes-backup.sh && /usr/local/bin/agentes-backup.sh' 2>&1) || {
       echo "  el respaldo falló; no se toca $name: $out" >&2
       exit 1
     }
@@ -83,7 +83,7 @@ while read -r name host domain; do
 
   if [ "$REMOTE" -eq 1 ]; then
     echo "  bajando $TAG en la VPS…"
-    ssh "$host" "docker pull '$TAG'" >/dev/null || { echo "  no se pudo bajar $TAG en $host" >&2; exit 1; }
+    ssh -n "$host" "docker pull '$TAG'" >/dev/null || { echo "  no se pudo bajar $TAG en $host" >&2; exit 1; }
   else
     echo "  enviando $TAG por ssh…"
     docker save "$TAG" | gzip -1 | ssh "$host" 'gunzip | docker load' >/dev/null || {
@@ -93,7 +93,7 @@ while read -r name host domain; do
   fi
 
   echo "  fijando AGENTES_IMAGE y recreando agentes…"
-  ssh "$host" "set -e
+  ssh -n "$host" "set -e
     cd /opt/agentes
     stamp=\$(date -u +%Y%m%dT%H%M%SZ)
     cp -p .env .env.bak-\$stamp
