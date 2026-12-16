@@ -10,12 +10,16 @@
 
 - **Ramas**: `brand` = nuestros commits (aquí se trabaja) · `main` = espejo de `upstream/main` (solo `--ff-only`).
   **Árbol limpio**: lo de esta sesión está commiteado en `brand` y etiquetado **`brand-2026.12.2`**.
-  Actualizaciones del upstream: **verificado 2026-12-15** con `ops/update-upstream.sh --dry-run`: no hay versión nueva
-  publicada (última etiqueta `v0.1.29`, la que corre Sivasa); `upstream/main` (7eeb565e6f, 16 dic) está 15.946 commits
-  por delante de nuestro espejo (`main` en 63be05b38f, 10 dic): 3.696 archivos, 28 migraciones, runner (35), `bun.lock`,
-  14 ADRs nuevos (0296–0310) y fixes de seguridad en el parser HTML; conflictos esperados en `config/schema.ts`,
-  `Sidebar.tsx`, `account.ts`, `settings-nav.test.tsx`, `WorkspacesPages.tsx`, `auth.ts`, `organizations.ts` y
-  `docs/adr/README.md`. Tras actualizar, reconstruir imagen propia y redesplegar (ops/README §3).
+  **Actualizado y desplegado 2026-12-16** (`upstream/main` 7eeb565e6f mergeado en `brand`, 15.946 commits): conflictos
+  resueltos en `config/schema.ts` (conviven `WORKSPACE_CREATE` y `SESSION_IDLE_DAYS`), `Sidebar.tsx` (gating sobre el
+  ítem nuevo de upstream), `docs/adr/README.md` y `.env.example` regenerado; `main` ya está en 7eeb565e6f. Tests con
+  **Bun 1.4.4** (`/tmp/bun144`; el local 1.3.14 crashea workers): engine/config/db/adapters 10.289 pass y 3 fail (sólo
+  la conformidad 9b, que **también falla en upstream/main limpio**); resto de paquetes 4.297/0; server 3.553 pass y 12
+  fail ambientales/prexistentes (DOCKER_HOST en `supervisor`, codex stub en `tasks`, `install.test` por bun en PATH,
+  `co-authors`, `native.test` por `.env` local; `questions` flaky en paralelo); web+ui 7.053/0. **En Sivasa**: imagen
+  **`agentes-brand:2026.12.5`** (respaldo `.env.bak-20261216-0557` y backup `db-20261216T055101Z`), 28 migraciones
+  aplicadas (445), runner del host actualizado a 0.13.0 y reconectado, health 200, 6 agentes / 12 canales / 112
+  mensajes intactos.
 - **Producción SIVASA**: VPS Hostinger `72.60.127.131` (`ssh glix-demo`), **https://sivasa.glix.work**, agentes.chat
   **0.1.29** en `/opt/agentes` con Caddy + Let's Encrypt (renueva solo). El **computador de los agentes es el propio VPS**
   (`srv1292988`, modo sistema, un usuario Linux por agente). Backups diarios 03:30 UTC con restauración probada.
