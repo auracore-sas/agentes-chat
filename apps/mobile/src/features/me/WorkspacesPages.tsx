@@ -299,7 +299,6 @@ export function AddWorkspacePage() {
           }}
         />
       </GroupedList>
-      <GroupedFooter>{t("mobile.me.addWorkspaceFoot")}</GroupedFooter>
     </SheetScreen>
   );
 }

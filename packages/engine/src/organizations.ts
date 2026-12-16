@@ -2183,7 +2183,6 @@ export async function inviteLink(
       .values({
         id,
         orgId,
-        role: "member",
         tokenHash: sha256(token),
         createdByUserId: actorId,
         expiresAt: new Date(now.getTime() + INVITE_LINK_TTL_DAYS * 86_400_000),
@@ -2352,7 +2351,7 @@ export async function previewInvitation(db: Database, token: string, now = new D
     return {
       orgName: link.orgName,
       email: "",
-      role: link.link.role,
+      role: "member" as const,
       kind: "link" as const,
       invitedBy: creator?.name ?? null,
       mode: await workspaceMode(db, link.link.orgId),
