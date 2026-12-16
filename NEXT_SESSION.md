@@ -31,6 +31,14 @@
   **`agentes-brand:2026.12.5`** (respaldo `.env.bak-20261216-0557` y backup `db-20261216T055101Z`), 28 migraciones
   aplicadas (445), runner del host actualizado a 0.13.0 y reconectado, health 200, 6 agentes / 12 canales / 112
   mensajes intactos.
+- **GSF · marca de los informes (2026-12-16)**: `/opt/office/brand/` instalado (root:root 0644):
+  `brand.yml` (GSF · Grupo Corporativo Sarmiento Fernández · lema "Un mismo modo de hacer negocios." ·
+  primary `#050708`, secondary `#4A3A16`, accent `#D0AA49`, prepared_by "Dirección General", USD,
+  footer "Fuente: {source_note}") y `logo.png` (variante del `gsf.png` del brochure: cursiva en crema `#EDEAE2`
+  y cubo dorado, para encabezado oscuro). Copias de origen en `~/agentes-local/ops/gsf/`. Prueba real con
+  `sudo office render` (usuario sin privilegios): PDF correcto con marca. **No hay informe estándar** aún en
+  `/opt/office/reports/` (vacío). Pendiente opcional: cargar el contexto del workspace GSF con lo del brochure
+  (17 empresas, 10 líneas, 3 países) y dar al owner su contraseña actual para la ficha.
 - **GSF · skill `office-files` (2026-12-16)**: clonada de SIVASA (v3 viva, `01a27783-…`) a la biblioteca del equipo
   de GSF (`e35f1e54-42cd-4229-bcf8-8033d9621b73`, versión 1, `default_for_new_agents=false`, sin dueño personal) con
   el texto **adaptado a GSF**: sin la sección del informe `sales` de SIVASA (en GSF `/opt/office/reports/` está
