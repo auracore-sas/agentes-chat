@@ -304,6 +304,8 @@ export function assertInviting(membership: Membership) {
  * With `needsAllowance` (`needsWorkspaceAllowance`) early access must have allowed the account, else
  * `org.create_invite_only` and nothing is made. An allowed account's first workspace is recorded on its invitation.
  * `holdForPayment`: the workspace starts on the `payment` hold (ADR 0079), with no audit row or notification.
+ * With `create: "owner"` (`WORKSPACE_CREATE=owner`, ADR 0294) only the installation's pinned owner makes workspaces,
+ * else `org.create_invite_only` and nothing is made.
  * With `onboarding` (the app's), its owner sets it up in the onboarding, already past its first step; while they
  * have one they haven't finished, that one comes back (`existing`) instead of a new one, even one waiting for its
  * first plan. `UnauthorizedError` once their account is gone.
@@ -312,7 +314,13 @@ export async function createOrganization(
   db: Database,
   userId: string,
   input: { name: string; context?: string; mode?: WorkspaceMode },
-  options: { holdForPayment?: boolean; needsAllowance?: boolean; onboarding?: boolean } = {},
+  options: {
+    holdForPayment?: boolean;
+    needsAllowance?: boolean;
+    onboarding?: boolean;
+    /** `WORKSPACE_CREATE`: `owner` = only the installation's pinned owner makes workspaces (ADR 0294). */
+    create?: WorkspaceCreate;
+  } = {},
 ) {
   if (input.mode !== undefined && !isWorkspaceMode(input.mode))
     throw new ValidationError(`mode must be one of ${WORKSPACE_MODES.join(", ")}`);
@@ -332,6 +340,8 @@ export async function createOrganization(
     if (theirs.some((o) => refusesNewWorkspace(o.standing)) || (await accountClosed(tx, userId)))
       throw new ForbiddenError("You can't create a workspace right now", "org.create_refused", cloudNotice());
     if (options.needsAllowance && !(await hasWorkspaceAllowance(tx, userId)))
+      throw new ForbiddenError("New workspaces need an invitation for now", "org.create_invite_only");
+    if (options.create === "owner" && userId !== (await pinnedOwner(tx)))
       throw new ForbiddenError("New workspaces need an invitation for now", "org.create_invite_only");
     if (options.onboarding) {
       // A second create at the same time (a double submit, another tab) waited on the lock and finds this one.
@@ -508,7 +518,7 @@ export async function installOwner(db: Database): Promise<string | null> {
  * these settings here (the server's environment still does), until no account is left and the next first account
  * is pinned.
  */
-export async function pinnedOwner(db: Database): Promise<string | null> {
+export async function pinnedOwner(db: Executor): Promise<string | null> {
   const [row] = await db
     .select({ owner: instanceTelemetry.ownerUserId })
     .from(instanceTelemetry)
@@ -586,12 +596,17 @@ export async function isSignupAllowed(db: Database, email: string, policy: Signu
   return (await signupAdmission(db, email, policy, { now })) !== null;
 }
 
-/** What decides whether making a workspace needs early access (`needsWorkspaceAllowance`). */
+/** `WORKSPACE_CREATE`: who may make a workspace (ADR 0294). */
+export type WorkspaceCreate = "open" | "owner";
+
+/** What decides whether making a workspace needs early access (`needsWorkspaceAllowance`) and who may make one. */
 export interface WorkspacePolicy {
   /** agentes.chat Cloud, whose provisioner gives every workspace a computer that costs money (ADR 0056 §10). */
   paidMachines: boolean;
   /** `ALLOW_SIGNUP`. */
   allowSignup: boolean;
+  /** `WORKSPACE_CREATE`: `owner` = only the installation's pinned owner makes workspaces (ADR 0294). Unset: `open`. */
+  create?: WorkspaceCreate;
 }
 
 /**
@@ -605,6 +620,7 @@ export async function needsWorkspaceAllowance(db: Database, userId: string, poli
 }
 
 export async function canCreateWorkspace(db: Database, userId: string, policy: WorkspacePolicy) {
+  if (policy.create === "owner" && userId !== (await pinnedOwner(db))) return false;
   return !(await needsWorkspaceAllowance(db, userId, policy)) || (await hasWorkspaceAllowance(db, userId));
 }
 

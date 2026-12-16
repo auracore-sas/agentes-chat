@@ -289,6 +289,12 @@ export const envVars = {
       "Forces sign-up open: anyone can create an account. When off (default), the **first** account can sign up (it becomes owner of the installation), and after it sign-up is by invitation only until the operator API's sign-up mode is set to open, live, with no restart (ADR 0078). Keep it off on a self-hosted instance reachable from the internet.",
     section: "Sign-in",
   },
+  WORKSPACE_CREATE: {
+    schema: z.enum(["open", "owner"]).default("open"),
+    description:
+      "Who may create a workspace. `open` (default): any account. `owner`: only the installation's first account (its pinned owner, ADR 0073); everyone else is refused (`org.create_invite_only`) and the apps hide New workspace. For a self-hosted server that belongs to one workspace (ADR 0294).",
+    section: "Sign-in",
+  },
   OWNER_CLAIM_SHA256: {
     schema: z
       .string()

@@ -16,6 +16,7 @@ export async function newWorkspace(
   const made = await createOrganization(db, userId, input, {
     holdForPayment: config.BILLING_HOLD_NEW_WORKSPACES,
     needsAllowance: await needsWorkspaceAllowance(db, userId, workspacePolicy(config)),
+    create: config.WORKSPACE_CREATE,
     onboarding: true,
   });
   if (!made.existing && config.HOST_COMPUTER_TOKEN) await addHostComputer(db, made.organization.id);
