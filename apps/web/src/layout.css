@@ -14841,3 +14841,9 @@ html:not([data-pointer]) .sidebar__section-name:focus-visible,
     padding: 0;
   }
 }
+
+/* Fork (brand): the Help tile is hidden in our white-label apps: it links to the upstream docs site. The About
+   attribution (AGPL §7(b)) keeps its own link. Remove this rule to bring the Help menu back. */
+.sidebar__help {
+  display: none;
+}
