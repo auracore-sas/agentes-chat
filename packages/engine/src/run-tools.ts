@@ -261,6 +261,8 @@ export type ArtifactLink = {
   id: string;
   version: number;
   title: string;
+  /** Only on the pending reply: an attached choice card already asks the person (ADR 0124). */
+  waitsForChoice?: true;
   /** A picture's size (`pictureSize`): its card's box before it loads. */
   width?: number;
   height?: number;
@@ -921,8 +923,8 @@ export interface PauseRequests {
     /** The person the agent said it is for; else `impliedAddressee` reads it from the run. */
     requestedForUserId?: string | null;
     why?: string;
-    /** `location`: `ask_location`, the person shares their location once (ADR 0277). */
-    kind?: "location";
+    /** Only the requester may give a location or choose who can see their skill. */
+    kind?: "location" | "skill";
   }[];
   secretRequestIds: string[];
 }
@@ -1083,9 +1085,9 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
   const reader = async (userId: string | null | undefined) =>
     userId && (await readableChannelIds(tx, run.orgId, userId, [asked.channelId])).size > 0 ? userId : null;
   for (const ask of requests.questions) {
-    // A location is the asker's alone to share (ADR 0277): never the room's, even where they can't read it.
+    // A location (ADR 0277) or a skill audience is the requester’s choice alone, even in a room they left.
     const requestedForUserId =
-      ask.kind === "location"
+      ask.kind === "location" || ask.kind === "skill"
         ? (ask.requestedForUserId ?? null)
         : ((await reader(ask.requestedForUserId)) ??
           (await impliedAddressee(tx, run, asked, ask.text)) ??
@@ -1147,6 +1149,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       threadRootId: approval.threadRootId,
       runId: run.id,
       exceptId: approval.id,
+      tool: approval.tool,
     });
     if (joined && (await linkRunActions(tx, run.orgId, run.id, joined)) > 0) out.withReceipts.push(joined);
     const messageId = joined ?? (await card(to, `Approval request: ${approval.title}`, meta)).id;

@@ -58,13 +58,10 @@ describe("swiping a message to answer it", () => {
     // The mark under the row mounts only on the first swipe.
     expect(swipe).toContain("{marked ? <ReplyMark x={x} armed={armed} /> : null}");
     const chat = chatScreenSource();
-    // A row whose words are open to select (`SelectingWords`) has no swipe nor hold while the handles move on them.
-    expect(chat).toContain(
-      "<SwipeReply enabled={canReply && !m.local && !selecting} onReply={reply} waitFor={hold.gesture}>",
-    );
-    expect(chat).toContain(
-      "const hold = useMessageHold({ context: menu, mine: m.author.id === meId, enabled: !selecting });",
-    );
+    // The swipe answers where I can write, never a message on its way; every row is held ("Select text" opens a sheet
+    // of its own, nothing in the row takes the finger).
+    expect(chat).toContain("<SwipeReply enabled={canReply && !m.local} onReply={reply} waitFor={hold.gesture}>");
+    expect(chat).toContain("const hold = useMessageHold({ context: menu, mine: m.author.id === meId });");
     // The hold is the row's own gesture, made once for the row's life; its menu's views and actions are built only
     // once a message is held (ADR 0310).
     const hold = src("features/chat/hold/useMessageHold.ts");
@@ -386,10 +383,7 @@ describe("small targets", () => {
     expect(quote).toContain("hitSlop={{ top: (TOUCH - LINE) / 2, bottom: (TOUCH - LINE) / 2 }}");
     expect(quote).toContain("const LINE = 20;");
     expect(quote).toContain("const X = 16;");
-    // Android: slop past the bar never reached the ×, so the bar is a finger's target tall and the × a square of it at
-    // the bar's end, pressed with Material's round ripple instead of a fade.
-    expect(quote).toContain("<View style={[styles.bar, ANDROID && styles.barTall, { backgroundColor: c.sunken }]}>");
-    expect(quote).toContain("barTall: { minHeight: TOUCH },");
+    // Android: the × fills a finger's square at the bar's end and sets the bar's minimum height.
     expect(quote).toContain(
       'xBox: { width: TOUCH, height: TOUCH, marginRight: -BAR_X, alignItems: "center", justifyContent: "center" },',
     );

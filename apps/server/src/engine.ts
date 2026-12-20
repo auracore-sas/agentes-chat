@@ -24,6 +24,8 @@ import {
   CodexBrain,
   type ContextDeps,
   CursorBrain,
+  callStageChanged,
+  captchaJobHandlers,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
@@ -41,6 +43,7 @@ import {
   createBrowserLive,
   createBrowserToolSource,
   createCalendarToolSource,
+  createCallVoiceToolSource,
   createChatToolSource,
   createClaudeCodeBrain,
   createCoAuthorToolSource,
@@ -88,6 +91,7 @@ import {
   createProductHelpToolSource,
   createReactToolSource,
   createReleaseAsksToolSource,
+  createRoutineScriptToolSource,
   createSandboxToolSource,
   createSayNowToolSource,
   createScheduleToolSource,
@@ -141,10 +145,12 @@ import {
   missionTurnPermissions,
   noteWakeIntent,
   notifyOwnerOnBudget,
+  notifyPlatformAiRefused,
   OpencodeBrain,
   officeLiveExporter,
   outboundFetch,
   ownMcpFields,
+  platformCapFallback,
   platformCapJudge,
   prepareAgentCode,
   probeMcpServer,
@@ -320,12 +326,17 @@ export function buildEngine(o: EngineOptions) {
       gateway,
       resolveModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),
     });
-    context.judge = withJudgeFallback(
+    // Past the platform AI, the workspace's own key refusing its small model is the cap too, and its admins hear it
+    // once a month (ADR 0079 amendment of 2026-12-16).
+    const toldRefused = new Set<string>();
+    const fallback = withJudgeFallback(
       platformCapJudge(
         db,
         createJevJudge({
           key: jevKey,
           gateway,
+          model: config.JEV_MODEL,
+          memoryModel: config.JEV_MEMORY_MODEL,
           timeoutMs: config.JEV_TIMEOUT_MS,
           visionModel: config.JEV_VISION_MODEL,
           fetch: o.jevFetch,
@@ -334,6 +345,12 @@ export function buildEngine(o: EngineOptions) {
       llmJudge,
       () => jevKey.usable(),
     );
+    context.judge = platformCapFallback(db, fallback, async (orgId, model, reason) => {
+      const month = new Date().toISOString().slice(0, 7);
+      if (toldRefused.has(`${orgId}:${month}`)) return;
+      toldRefused.add(`${orgId}:${month}`);
+      await notifyPlatformAiRefused({ db, pubsub: adapters.pubsub }, orgId, month, { model, reason });
+    });
   }
   context.intents =
     o.intents === undefined
@@ -395,6 +412,8 @@ export function buildEngine(o: EngineOptions) {
       warn: (message: string, data?: Record<string, unknown>) => o.log?.warn(message, data),
       error: (message: string, data?: Record<string, unknown>) => (o.log?.error ?? o.log?.warn)?.(message, data),
     },
+    // An agent in a call that opens or edits a live file puts it on the call's stage (ADR 0298).
+    ...(adapters.voice ? { onAgentHere: (input) => callStageChanged({ db, pubsub: adapters.pubsub }, input) } : {}),
   };
   const live = createLiveDocs(liveDeps);
   // Live files' downloads as Excel, PowerPoint, CSV and PDF, versions included (ADR 0198).
@@ -485,6 +504,11 @@ export function buildEngine(o: EngineOptions) {
     publicUrl: config.PUBLIC_URL,
     errors: o.errors,
     vault,
+    captcha:
+      adapters.captchaRegistry ??
+      (adapters.captcha
+        ? { solvers: { [adapters.captcha.id]: adapters.captcha }, providerOrder: () => [adapters.captcha?.id ?? ""] }
+        : undefined),
   });
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
@@ -526,6 +550,8 @@ export function buildEngine(o: EngineOptions) {
       createSetStatusToolSource({ pubsub: adapters.pubsub }),
       // How the person asked agents to talk to them (ADR 0147).
       createAgentStyleToolSource(),
+      // Its own voice in calls, changed when someone in the call asks (ADR 0298): only with a voice service.
+      ...(adapters.voice ? [createCallVoiceToolSource(adapters.voice)] : []),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
@@ -552,6 +578,8 @@ export function buildEngine(o: EngineOptions) {
         tools: () => tools,
         gif: createAgentGifPoster(adapters.gifs),
       }),
+      // A routine's agent writes its work as a script, proved against its own firings (ADR 0317).
+      createRoutineScriptToolSource({ tools: () => tools, judge: context.judge }),
       // A webhook routine's run reads one of its calls whole: its text shortens long calls to fit.
       createWebhookCallToolSource(),
       // Runs nobody called by name may stay quiet (reply-policy.ts): listed only for them.
@@ -808,9 +836,11 @@ export function buildEngine(o: EngineOptions) {
    * session's worktree only reads (plan) while another turn or task of the session changes its files (ADR 0215 §15,
    * one writer at a time); every other run works, whoever woke it (ADR 0109: one permission model, the agent's own).
    * Its own branches are agentes/<handle>/… (what the git proxy accepts). It carries how much the agent asks when that
-   * isn't the default (ADR 0173); a mission's turn follows the mission's own setting.
+   * isn't the default (ADR 0173); a mission's turn follows the mission's own setting. A routine's answer about its
+   * script, its firing's work done, has our tools alone (ADR 0317 §1), which the gateway keeps to reads and the script.
    */
   const turnPermissions = async (turn: BrainTurn): Promise<BrainTurnRequest["permissions"]> => {
+    if (turn.scriptAnswer) return RIGHT_HAND_TURN;
     const agent = await getAgentCached(db, turn.orgId, turn.agentId);
     const lock = await turnLock(db, agent, { ...turn, machineId: turn.session?.machineId, computer: true });
     const asks = () => approvalsLevelOf(db, turn.orgId, turn.agentId).then(asksOf);
@@ -977,7 +1007,11 @@ export function buildEngine(o: EngineOptions) {
         voice: adapters.voice,
         gateway,
         replyModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),
+        judge: context.judge,
+        whoModel: config.VOICE_WHO_MODEL ?? "reply",
         recapModel: (orgId) => resolveSummaryModel(context, orgId),
+        files: artifacts,
+        recordings: { blobs: artifacts.blobs, appUrl: config.PUBLIC_URL },
         ...(config.VOICE_REPLY_URL &&
         config.VOICE_REPLY_API_KEY &&
         config.VOICE_REPLY_MODEL &&
@@ -1098,11 +1132,54 @@ export function buildEngine(o: EngineOptions) {
       quietMs: o.routerQuietMs ?? ROUTER_QUIET_MS,
       // Jev first whenever the installation has its key, unless ROUTER_STRATEGY=llm.
       ...((config.ROUTER_STRATEGY ?? "jev") === "jev"
-        ? { jev: { key: jevKey, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
+        ? { jev: { key: jevKey, model: config.JEV_ROUTER_MODEL, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
         : {}),
     },
   };
   const handlers = createJobHandlers(jobDeps);
+  Object.assign(
+    handlers,
+    captchaJobHandlers({
+      db,
+      pubsub: adapters.pubsub,
+      hub: machineHub,
+      solvers:
+        adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
+      providerOrder: adapters.captchaRegistry?.providerOrder ?? (() => (adapters.captcha ? [adapters.captcha.id] : [])),
+      freshRead: async (row, scope) => {
+        if (!row.machineId) return { url: null };
+        const reply = await machineHub.call(row.machineId, {
+          op: "browser.act",
+          agent: scope,
+          command: "snapshot",
+          args: [],
+          timeoutSeconds: 30,
+        });
+        if (!reply.success || !reply.data || typeof reply.data !== "object") return { url: null };
+        const data = reply.data as Record<string, unknown>;
+        const url = typeof data.url === "string" ? data.url : typeof data.origin === "string" ? data.origin : null;
+        if (row.kind === "recaptcha_v3") {
+          const assessment = data.assessment;
+          if (!assessment || typeof assessment !== "object") return { url, actionMatches: false };
+          const verdict = assessment as Record<string, unknown>;
+          return {
+            url,
+            actionMatches: verdict.action === row.action,
+            ...(typeof verdict.score === "number" ? { score: verdict.score } : {}),
+          };
+        }
+        return { url };
+      },
+      report: async (provider, providerAttemptId, outcome) => {
+        const solver =
+          adapters.captchaRegistry?.solvers[provider] ??
+          (adapters.captcha?.id === provider ? adapters.captcha : undefined);
+        if (solver && "report" in solver && typeof solver.report === "function") {
+          await solver.report(providerAttemptId, outcome);
+        }
+      },
+    }),
+  );
   // An agent's reply where an integration app reads, to the app's webhook (ADR 0251), through the address-checking fetch.
   const integrationDelivery = { db, keyWrappers, fetch: o.integrationFetch ?? outboundFetch() };
   handlers[INTEGRATION_DELIVERY_JOB] = async (job) => {

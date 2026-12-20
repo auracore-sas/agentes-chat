@@ -4,11 +4,12 @@ import { join } from "node:path";
 import type { ArtifactDetail } from "@agenteschat/client";
 import { filesShown, messageAlbum } from "@agenteschat/client/lib/artifacts";
 import { pictureRatio } from "@agenteschat/client/lib/files";
-import { tileWidth } from "../../src/features/chat/attachment-size";
+import { CARD_H, CARD_W, capsDrop, PIC, picIn, picRadius } from "../../src/features/chat/attachment-size";
 import { localRatio } from "../../src/features/files/local-files";
 import {
   ALBUM_TALLEST,
   albumCounts,
+  albumEdge,
   albumItemHeight,
   albumOffsets,
   albumRoute,
@@ -456,25 +457,29 @@ describe("viewer", () => {
 
   test("photos, videos and files go up as parts Expo's fetch sends, never React Native's { uri } part", () => {
     // Expo's fetch refuses `{ uri, name, type }` ("Unsupported FormDataPart implementation"): no upload ever left.
-    const chat = chatScreenSource();
-    expect(chat).toContain("api.artifacts.upload(orgId, uploadPart(file), {");
-    expect(chat).not.toContain("as unknown as Parameters<typeof api.artifacts.upload>[1]");
+    // A message's files go up from `send-files.ts`, from the chat and from what waits for the connection alike.
+    const sending = src("features/chat/send-files.ts");
+    expect(sending).toContain("api.artifacts.upload(orgId, uploadPart(file), {");
+    for (const code of [chatScreenSource(), sending])
+      expect(code).not.toContain("as unknown as Parameters<typeof api.artifacts.upload>[1]");
     expect(src("features/drive/useDriveUpload.ts")).toContain(
       "api.artifacts.upload(orgId, uploadPart(file), folderId ? { folderId } : {})",
     );
     expect(src("features/files/upload-part.ts")).toContain("bytes: () => source.bytes()");
   });
 
-  test("what waits in the field: one height, a photo or video in its own shape, a file as a wider card", () => {
-    expect(tileWidth({ type: "image/jpeg", width: 4000, height: 3000 })).toBe(96);
-    expect(tileWidth({ type: "image/jpeg", width: 1000, height: 4000 })).toBe(54);
-    expect(tileWidth({ type: "video/mp4", width: 1920, height: 1080 })).toBe(128);
-    expect(tileWidth({ type: "image/png" })).toBe(72);
-    expect(tileWidth({ type: "application/pdf" })).toBe(176);
+  test("what waits in the field: one card for every file, its picture a square as tall as its words' three lines", () => {
+    // The web's card: 248 wide on a phone, the next one's start in sight; a 48 picture, 8 from every edge.
+    expect([CARD_W, CARD_H, PIC]).toEqual([248, 64, 48]);
+    // The picture's corner is concentric with the card's, the padding between them (17 on iOS, 20 on Android).
+    expect([picRadius(17), picRadius(20)]).toEqual([9, 12]);
+    // A photo flying in from the panel lands on the card's picture.
+    expect(picIn({ x: 16, y: 400, w: CARD_W, h: CARD_H })).toEqual({ x: 24, y: 408, w: 48, h: 48 });
+    // The name's capitals start on the picture's top: a caption's 12/16 rises 3.74, grown with the text size.
+    expect(capsDrop(12, 16)).toBeCloseTo(3.74, 2);
+    expect(capsDrop(15.6, 20.8)).toBeCloseTo(4.86, 2);
     const strip = src("features/chat/AttachmentStrip.tsx");
-    // A video at its first frame with its length; nothing drawn red, no dashed tile.
-    expect(strip).toContain("<VideoFirstFrame uri={f.uri} />");
-    expect(strip).toContain("videoClock(f.duration)");
+    // No dashed card, no red of its own: one that didn't go takes the theme's danger.
     expect(strip).not.toContain("dashed");
     expect(strip).not.toMatch(/rgba\(2\d\d, ?\d{1,2}, ?\d{1,2}/);
     // Inside the field, on a row of its own across it.
@@ -490,9 +495,12 @@ describe("viewer", () => {
       "qc.setQueryData<Message[]>(keys.messages(orgId, channelId), (list) => upsertMessage(list, local));",
     );
     expect(chat).toContain("[LOCAL_FILES]: files.map(");
-    // Then up, then sent with the same clientId; a failure turns it "Não foi enviada" and retry starts over.
+    // Then up, then sent with the same clientId; a refusal turns it "Não foi enviada", and with no connection it waits
+    // for it (the outbox), what went up kept, so a retry sends only the rest (`uploadMessageFiles`).
     expect(chat).toContain("clientId: local.clientId ?? newClientId(),");
-    expect(chat).toContain('? { ...m, local: "failed" as const, sendFailure: sendFailureOf(failed.reason) }');
+    expect(chat).toContain(
+      '? { ...m, local: "failed" as const, sendFailure: waits ? undefined : sendFailureOf(error) }',
+    );
     // (In its turn behind other files of mine still going up: what is sent goes in the order it was sent.)
     expect(chat).toContain("behindFiles(() => deliverFilesRef.current(m));");
     // No more waiting in the field while they upload.
@@ -1097,5 +1105,12 @@ describe("an album's own screen", () => {
   test("counts its pictures and videos", () => {
     expect(albumCounts(["image", "video", undefined, "image"])).toEqual({ photos: 3, videos: 1 });
     expect(albumCounts(["video", "video"])).toEqual({ photos: 0, videos: 2 });
+  });
+
+  test("fades under the bar down to where the first item rests, the status bar held", () => {
+    // The bar 106 tall with a 62-point status bar, the first item 8 under it: the band ends on the item's top edge.
+    expect(albumEdge(106, 62, 8)).toEqual({ band: 114, hold: 62 / 114 });
+    expect(albumEdge(0, 62, 8)).toBeNull();
+    expect(albumEdge(40, 62, 8)?.hold).toBe(1);
   });
 });

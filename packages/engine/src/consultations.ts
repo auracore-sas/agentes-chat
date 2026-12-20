@@ -21,6 +21,7 @@ import {
 } from "@agenteschat/db";
 import { agentsOnlyIn, waitSinceIn } from "./agent-work";
 import { currentHandles } from "./agents";
+import { planOnlyOwnerNameSql } from "./ai-accounts/reply";
 import { type AiStatusDeps, agentAiState } from "./ai-status";
 import { canTalkTo, isPrivateAgent, knowsPrivateAgent, speakerFor, viaAgent } from "./audience";
 import { messagePrincipal, runAuthorityById, runChain, runPrincipal } from "./authority";
@@ -36,13 +37,13 @@ import { publishChannelEvent, publishMessageCreated } from "./events";
 import { cutText } from "./format";
 import { JevOffError } from "./jev-key";
 import type { Judge } from "./judge";
-import { PLATFORM_CAP } from "./limits";
 import { machineOnline } from "./machines";
 import { messageLink } from "./message-links";
 import { getMessage, insertMessage, type Message, type MessageView, messageView, withMessageDetails } from "./messages";
 import type { Notice } from "./notices";
 import { notifyAgentUnreached } from "./notification-producers";
 import { runReadOutsideById } from "./outside";
+import { isPlatformCapError } from "./platform-cap";
 import { actingRoutineOfCall, personBehindCall, routineCreatorOf } from "./requester";
 import { isRoutineRoomKey } from "./routine-brief";
 import { personQuestionOf } from "./run-hold";
@@ -59,6 +60,7 @@ import {
   NO_AI,
   noAiWhySql,
   outageParkedSql,
+  PLAN_NOT_SHARED,
   type RunStatus,
   replyThreadOf,
   runErrorDetail,
@@ -148,6 +150,32 @@ export type ConsultationCloseReason =
   | "waited_work";
 
 const refuse = (content: string): ToolOutput => ({ content, isError: true });
+
+/**
+ * An agent whose plan doesn't answer the person behind the call, and whose plan's owner didn't let it this time (the
+ * card `insertPlanAsk` posted was refused or ran out), in words the asking agent passes on.
+ */
+const planNotSharedText = (handle: string, owner: string | null) =>
+  owner
+    ? `@${handle} thinks with ${owner}'s AI plan, which answers only ${owner}, and ${owner} didn't let it answer this time. ${owner} or an admin can turn on "Answers other people" on @${handle}'s page.`
+    : `@${handle} thinks with an AI plan that doesn't answer the person you are helping, and its owner didn't let it answer this time. The plan's owner or an admin can change whom it answers.`;
+
+/**
+ * A consulted run's error the asking agent reads as a sentence, never as its code. A function: an import cycle
+ * leaves `PLAN_NOT_SHARED` unset while this module loads.
+ */
+const runErrorWhy = (): Record<string, (handle: string, owner: string | null) => string> => ({
+  [PLAN_NOT_SHARED]: planNotSharedText,
+});
+
+/** An agent's handle, and whom its plan answers alone (`planOnlyOwnerNameSql`). */
+async function handleAndOwner(db: Executor, orgId: string, agentId: string) {
+  const [row] = await db
+    .select({ handle: agents.handle, owner: planOnlyOwnerNameSql("agents") })
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
+  return row ?? null;
+}
 
 /** No one pauses on this consultation: its answer comes as a notice. */
 export const isAsyncConsultation = (c: Pick<AgentConsultationRow, "waitId">) => c.waitId.startsWith(ASYNC_WAIT);
@@ -1634,6 +1662,10 @@ async function endedWhy(
   const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, runId));
   const why = error ?? run?.error ?? undefined;
   const by = canceledBy(why);
+  const errorWhy = runErrorWhy();
+  const said = why && Object.hasOwn(errorWhy, why) ? errorWhy[why] : undefined;
+  const agent = said && run ? await handleAndOwner(db, run.orgId, run.agentId) : null;
+  if (said && agent) return { why: said(agent.handle, agent.owner), reason: "run_failed" };
   if (!by) return { why: why?.slice(0, 500) ?? status, reason: "run_failed" };
   const [person] = await db.select({ name: users.name }).from(users).where(eq(users.id, by));
   // Stopped to read a message the person sent it: no stop on purpose, it goes on from that message.
@@ -2052,7 +2084,7 @@ async function resultFor(db: Executor, asker: AgentRun, row: AgentConsultationRo
  */
 const judgeCannotAnswer = (error: unknown, runId: string) =>
   error instanceof JevOffError ||
-  (error instanceof Error && error.message === PLATFORM_CAP) ||
+  isPlatformCapError(error) ||
   error instanceof OrgPausedError ||
   error instanceof OrgDeletingError ||
   error instanceof AgentHeldError ||
@@ -3604,7 +3636,8 @@ const TRACE_FOLD_MS = 24 * 60 * 60_000;
 
 /**
  * Where the person behind a hand-off asked: the asking run's conversation, or up its chain from where a run answers
- * hand-offs (`answersHandOffs`), as handed work reports there (`consultationOrigin`).
+ * hand-offs (`answersHandOffs`), as handed work reports there (`consultationOrigin`). A task's conversation with
+ * nothing up its chain (a person wrote there, a follow-up woke its agent) is itself where they asked.
  */
 async function handOffAskedIn(db: Executor, orgId: string, askerRunId: string) {
   const [asker] = await db
@@ -3613,9 +3646,9 @@ async function handOffAskedIn(db: Executor, orgId: string, askerRunId: string) {
     .innerJoin(channels, eq(channels.id, agentRuns.channelId))
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, askerRunId)));
   if (!asker) return null;
-  return answersHandOffs(asker)
-    ? ((await consultationOrigin(db, orgId, askerRunId))?.channelId ?? null)
-    : asker.channelId;
+  if (!answersHandOffs(asker)) return asker.channelId;
+  const origin = (await consultationOrigin(db, orgId, askerRunId))?.channelId;
+  return origin ?? (asker.kind === "task" ? asker.channelId : null);
 }
 
 /**

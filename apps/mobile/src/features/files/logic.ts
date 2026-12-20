@@ -11,6 +11,7 @@ import {
   previewType,
 } from "@agenteschat/client/lib/files";
 import { filePath } from "@agenteschat/client/lib/message-links";
+import { cutRoom, type NameShape } from "@agenteschat/ui/file-name";
 import { type LiveScreen, liveRoute, opensLive, type PhoneLiveKind } from "../live-files/routes";
 import { albumHeight } from "./mosaic";
 
@@ -155,6 +156,45 @@ export { extensionOf, isCodeName, stillAt, videoClock } from "@agenteschat/clien
 
 /** The tile's label: "MD", "PDF", "JPEG" (4 letters at most); "" → the caller shows an icon. */
 export const extLabel = (ext: string) => ext.slice(0, 4).toUpperCase();
+
+/** A break the eye doesn't see: where a name without spaces may part (`nameText`). */
+const BREAK = "\u200b";
+/** A join the eye doesn't see: a line never parts there. */
+const JOIN = "\u2060";
+
+/**
+ * A name's shape (the kit's `nameShape`, `cutShape`, as the web's card draws it) as one string for a `Text`: its head
+ * may wrap where the web's does (after a space or a "-", and after a "_" or a "." too), with one more break before its
+ * tail, and the tail never parts (its spaces and hyphens the kinds that don't break, and a join after a cut's "…",
+ * after which a line may otherwise part), so the extension stays with the last word, or with a cut name's end.
+ */
+export function nameText(shape: NameShape): string {
+  const head = shape.head.replace(/([_.])/gu, `$1${BREAK}`);
+  const tail = shape.tail.replace(/ /g, "\u00a0").replace(/-/g, "\u2011").replace(/…/g, `…${JOIN}`);
+  return head && !head.endsWith(BREAK) ? `${head}${BREAK}${tail}` : `${head}${tail}`;
+}
+
+/**
+ * Where the search for a name's longest cut that fits stands (`FileNameText`), in the letters a cut keeps
+ * (`cutShape`): the longest known to fit and the shortest known not to.
+ */
+export interface CutSearch {
+  fit: number;
+  over: number;
+}
+
+/**
+ * The search once the whole name didn't fit: only the "…" and the extension known to fit (all a cut can be), the
+ * whole name known not to.
+ */
+export const cutSearch = (name: string): CutSearch => ({ fit: 0, over: cutRoom(name) + 1 });
+
+/** The cut to measure next, halving what is left as the web's card does (`fitName`); null once `fit` is the answer. */
+export const nextCut = ({ fit, over }: CutSearch): number | null => (over - fit > 1 ? (fit + over) >> 1 : null);
+
+/** What a cut measured says. */
+export const measuredCut = (search: CutSearch, keep: number, fits: boolean): CutSearch =>
+  fits ? { ...search, fit: keep } : { ...search, over: keep };
 
 /** UTF-8 bytes of a text (the size of a document artifact, which has no stored size here). */
 export function utf8Bytes(text: string): number {
@@ -670,6 +710,18 @@ export function albumOffsets(heights: readonly number[], gap: number) {
 export function albumCounts(views: readonly (MediaView | undefined)[]) {
   const videos = views.filter((v) => v === "video").length;
   return { photos: views.length - videos, videos };
+}
+
+/**
+ * The soft edge under an album's clear bar (iOS): from the screen's top down to where its first item rests, `gap` under
+ * the bar (`bar`, the status bar's height included), the page's color held strong under the status bar (`hold`, a share
+ * of the band). Nothing at rest lies under it; an item scrolled up blurs and fades under the bar's title and buttons, as
+ * under the system's own edge. None before the bar is measured.
+ */
+export function albumEdge(bar: number, statusBar: number, gap: number) {
+  if (bar <= 0) return null;
+  const band = bar + gap;
+  return { band, hold: Math.min(1, Math.max(0, statusBar / band)) };
 }
 
 /** Names that are never a picture or a video: they open the file screen without asking for the details first. */
