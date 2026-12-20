@@ -33,7 +33,14 @@
   Verificado `sudo -u ag-… sudo -n /usr/local/bin/office --help` en ambas VPS; datos intactos (Sivasa 6 agentes/16 canales/
   188 mensajes; GSF 2 agentes/25 canales/398 mensajes/1 rutina). Help menu nuevo: sin “Send feedback” porque
   `FEEDBACK_RELAY=false` y no hay `FEEDBACK_EMAIL`; “Contact us” usa `SUPPORT_EMAIL` (definido en ambas). No se sincronizó
-  `docker-compose.yml` de upstream (backup PITR/WAL-G queda opcional, las VPS usan `/usr/local/bin/agentes-backup.sh`).
+  `docker-compose.yml` de upstream (Sivasa DEMO sin PITR; GSF activado con R2, ver siguiente bullet).
+- **GSF · backups continuos PITR activados (2026-12-20)**: bucket Cloudflare R2 `agentes-backups-gsf` (claves
+  locales en `~/agentes-local/ops/backup-s3-gsf.env`, 600), `POSTGRES_ARCHIVE_MODE=on`, `BACKUP_MODE=pitr`,
+  `COMPOSE_PROFILES=https,backup`, `AGENTES_BACKUP_IMAGE=ghcr.io/auracore-sas/agentes-chat-backup:brand-b57effe`
+  (la `ghcr.io/agentes-chat/backup:latest` oficial no traía PITR el 2026-12-20; `.github/workflows/brand-backup-image.yml`
+  publica la imagen del fork en cada push a `brand`). Base `base_00000001000000000000001F` y WAL subiendo;
+  `backup.sh status/verify` OK, spool vacío. Runbook y script: `ops/backup-pitr.md`, `ops/backup-pitr.sh`
+  (`--only gsf --s3-env …`; valida que la imagen soporte PITR antes de recrear Postgres). Sivasa (DEMO) no se tocó.
 - **Bun 1.4.4** estable en `~/.local/bin/bun` (el 1.3.14 de reflex crashea workers con `SIGILL`).
   **Actualizado y desplegado 2026-12-16** (`upstream/main` 7eeb565e6f mergeado en `brand`, 15.946 commits): conflictos
   resueltos en `config/schema.ts` (conviven `WORKSPACE_CREATE` y `SESSION_IDLE_DAYS`), `Sidebar.tsx` (gating sobre el
@@ -172,6 +179,9 @@
   `brand-da352cb` desplegada en Sivasa y GSF con `ops/deploy.sh --all` (health 200, 14 migraciones nuevas → 459,
   runners del host actualizados); conflictos en Dockerfile, command-policy (ADR 0295), Sidebar y settings-nav (ADR 0294);
   tests tocados + boundaries + lint OK (2 errores de typecheck preexistentes del runner).
+- **GSF · PITR (WAL-G) activado**: bucket R2 propio, compose de upstream con `walspool`/`archive_mode`, imagen
+  `agentes-chat-backup:brand-b57effe` del fork (workflow nuevo `brand-backup-image.yml`), runbook y script
+  `ops/backup-pitr.{md,sh}`; `backup.sh status/verify` OK; Sivasa DEMO sin PITR.
 
 ### 2026-12-16
 - **Infra de despliegue**: `Dockerfile` en capas (rebuild de servidor ~5 s), `ops/deploy.sh` + `ops/instances.yml`
