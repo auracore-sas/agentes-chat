@@ -41,6 +41,10 @@
   la contraseña de sudo porque el sudoers solo permite `office`/`informe`); **Rechazar** («Ahora no») deja la fila
   `refused` sin `executed_at` y el comando no corre; `sudo office --help` corre **sin tarjeta** (ADR 0295) y muestra
   el usage (exit 1 por usage). Confirmado en BD (`approved|7`, `refused|1`).
+- **Help oculto en la marca (2026-12-20)**: a pedido del usuario se oculta el botón «?» (CSS
+  `.sidebar__help{display:none}` en `apps/web/src/layout.css`) y el grupo Help de «Ir a» (`CommandMenu.tsx` ya no usa
+  `useHelpItems`); About/atribución AGPL intactos. Commit `7b7db27bab`; imagen `brand-7b7db27` desplegada en Sivasa y
+  GSF (health 200). App móvil/escritorio sin tocar (si se usan, aún muestran Help).
 - **GSF · backups continuos PITR activados (2026-12-20)**: bucket Cloudflare R2 `agentes-backups-gsf` (claves
   locales en `~/agentes-local/ops/backup-s3-gsf.env`, 600), `POSTGRES_ARCHIVE_MODE=on`, `BACKUP_MODE=pitr`,
   `COMPOSE_PROFILES=https,backup`, `AGENTES_BACKUP_IMAGE=ghcr.io/auracore-sas/agentes-chat-backup:brand-b57effe`
@@ -195,6 +199,8 @@
   (restaurado hasta 03:24:03Z, counts idénticos a producción, producción intacta); Sivasa DEMO sin PITR.
 - **UI verificada en GSF**: Help menu (contáctanos/correo, docs, changelog, sin feedback) y flujo de aprobaciones
   (tarjeta → aprobar ejecuta / rechazar no ejecuta; `sudo office` sin tarjeta por ADR 0295) probados por el usuario.
+- **Help oculto en la marca**: `.sidebar__help{display:none}` + sin grupo Help en «Ir a» (`7b7db27bab`),
+  desplegado en ambas (`brand-7b7db27`).
 
 ### 2026-12-16
 - **Infra de despliegue**: `Dockerfile` en capas (rebuild de servidor ~5 s), `ops/deploy.sh` + `ops/instances.yml`
