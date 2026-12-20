@@ -41,6 +41,12 @@
   la contraseña de sudo porque el sudoers solo permite `office`/`informe`); **Rechazar** («Ahora no») deja la fila
   `refused` sin `executed_at` y el comando no corre; `sudo office --help` corre **sin tarjeta** (ADR 0295) y muestra
   el usage (exit 1 por usage). Confirmado en BD (`approved|7`, `refused|1`).
+- **GSF · pendientes previos cerrados (2026-12-20)**: reintento de Marcus con `seguidores.xlsx` verificado en la
+  conversación (leyó el archivo y entregó el PDF comparativo y el cuadro); instrucción anti-puertos presente en las
+  instrucciones de Marcus (la rutina activa de GSF es «Correos que piden respuesta» de glix, sin rutina de puertos);
+  `office-files` activa en Marcus; ficha local actualizada con la contraseña nueva del owner (nota vieja borrada) y
+  sin `PENDIENTE`; panel Contabo no se anota porque lo administra el cliente y el acceso es SSH root con llave
+  (verificado `ssh gsf whoami` → root).
 - **Help oculto en la marca (2026-12-20)**: a pedido del usuario se oculta el botón «?» (CSS
   `.sidebar__help{display:none}` en `apps/web/src/layout.css`) y el grupo Help de «Ir a» (`CommandMenu.tsx` ya no usa
   `useHelpItems`); About/atribución AGPL intactos. Commit `7b7db27bab`; imagen `brand-7b7db27` desplegada en Sivasa y
@@ -102,7 +108,8 @@
   `WORKSPACE_CREATE=owner`, `SOURCE_URL` al fork, SMTP cPanel `no-reply@grisbi.com.ec`, computador = el mismo VPS
   (`gsf` online, runner 0.13.0), backups diarios 03:30 UTC (timer `agentes-backup.timer`, restauración probada),
   SSH solo llave. En `ops/instances.yml` como `gsf`. Ficha local: `~/agentes-local/ops/credentials.md`.
-  Contabo: panel pendiente de anotar. Falta del cliente: claves de IA, logo/acento del workspace e invitar gente.
+  Panel Contabo: lo administra el cliente; no se anota (acceso por SSH root con llave). Ficha local: contraseña del
+  owner actualizada (2026-12-20). Falta del cliente: claves de IA, logo/acento del workspace e invitar gente.
 - **Producción SIVASA**: VPS Hostinger `72.60.127.131` (`ssh glix-demo`), **https://sivasa.glix.work**, agentes.chat
   **0.1.29** en `/opt/agentes` con Caddy + Let's Encrypt (renueva solo). El **computador de los agentes es el propio VPS**
   (`srv1292988`, modo sistema, un usuario Linux por agente). Backups diarios 03:30 UTC con restauración probada.
@@ -130,13 +137,14 @@
 
 **GSF (cliente nuevo, https://agentes.powerfin.xyz):**
 
-- **Marcus**: confirmar que ya corre `office` tras ADR 0295 (reintento con `seguidores.xlsx`); añadir a sus
-  instrucciones «no levantar servidores web ni probar puertos en el equipo; para publicar tableros ofrecer las
-  opciones de la tarjeta»; revisar el modelo del agente/workspace (hoy DeepSeek flash: redacción pobre);
-  confirmar que tiene activada la skill `office-files`.
-- **Informe estándar de GSF**: pedir un Excel de muestra y crear `/opt/office/reports/<nombre>/` (hoy está vacío).
-- **Ficha local**: registrar la contraseña nueva del owner de GSF (la cambió; la de la ficha ya no sirve) y el panel
-  Contabo. Opcional: logo/acento de la app en Ajustes › General.
+- **Cerrado 2026-12-20**: reintento de Marcus con `seguidores.xlsx` OK (lo leyó y entregó PDF/cuadro el 16-dic);
+  instrucción «no levantar servidores web ni probar puertos en el equipo; para publicar tableros ofrecer las
+  opciones de la tarjeta» ya está en las instrucciones de Marcus; skill `office-files` activada en Marcus;
+  contraseña nueva del owner de GSF anotada en la ficha local; panel Contabo lo administra el cliente (no se anota:
+  el acceso es por SSH `root` con llave `id_ed25519_gsf`).
+- **Pendiente real de GSF**: revisar el modelo del agente/workspace (hoy DeepSeek flash: redacción pobre) y crear el
+  informe estándar de GSF (pedir un Excel de muestra y `/opt/office/reports/<nombre>/`; hoy está vacío). Opcional:
+  logo/acento de la app en Ajustes › General.
 
 1. **Generar más plantillas de reportes de SIVASA** (lo primero): pedir al usuario un Excel de muestra de cada
    informe y crear su carpeta en `/opt/office/reports/<nombre>/` (`profile.yml`, `metrics.py`, `template.html`,
@@ -201,6 +209,8 @@
   (tarjeta → aprobar ejecuta / rechazar no ejecuta; `sudo office` sin tarjeta por ADR 0295) probados por el usuario.
 - **Help oculto en la marca**: `.sidebar__help{display:none}` + sin grupo Help en «Ir a» (`7b7db27bab`),
   desplegado en ambas (`brand-7b7db27`).
+- **Pendientes previos de GSF cerrados**: seguidores.xlsx OK, anti-puertos en instrucciones, skill activa, ficha del
+  owner actualizada; panel Contabo no se anota (cliente lo administra; SSH root con llave).
 
 ### 2026-12-16
 - **Infra de despliegue**: `Dockerfile` en capas (rebuild de servidor ~5 s), `ops/deploy.sh` + `ops/instances.yml`
