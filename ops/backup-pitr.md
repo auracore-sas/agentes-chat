@@ -111,6 +111,46 @@ Se puede conservar `/usr/local/bin/agentes-backup.sh` (timer diario) para archiv
 —lo que el servicio `backup` no cubre—. Si se conserva, ajustar el script para que no duplique el `pg_dump`
 o dejarlo (los dumps son pequeños y baratos). Lo importante es que la base tenga PITR + copia externa.
 
+## Drill de restauración sin tocar producción
+
+Para comprobar el respaldo sin parar la instancia, se restaura a un proyecto Docker temporal y aislado (volúmenes
+`pitrdrill_*`, sin tocar `agentes_pgdata`). Probado en GSF el 2026-12-20.
+
+```sh
+# En la VPS, como root
+mkdir -p /root/pitr-drill && cd /root/pitr-drill
+cp /opt/agentes/docker-compose.yml .
+grep -E '^(S3_ENDPOINT|S3_REGION|S3_PROVIDER|S3_ACCESS_KEY_ID|S3_SECRET_ACCESS_KEY|S3_BACKUP_BUCKET|AGENTES_BACKUP_IMAGE)=' /opt/agentes/.env > .env
+cat >> .env <<'EOF'
+POSTGRES_PASSWORD=drillpass
+BACKUP_MODE=pitr
+BACKUP_RETENTION_DAYS=7
+BACKUP_PGDATA_MODE=ro
+COMPOSE_PROFILES=backup
+EOF
+chmod 600 .env
+
+# Inicializar el volumen temporal y pararlo (como en un servidor nuevo)
+docker compose -p pitrdrill up -d --wait postgres
+docker compose -p pitrdrill stop postgres
+
+# Restaurar desde el bucket a ese volumen temporal
+BACKUP_PGDATA_MODE=rw docker compose -p pitrdrill run --rm --no-deps -T backup restore --latest
+
+# Arrancar el postgres temporal y comprobar
+docker compose -p pitrdrill up -d --wait postgres
+echo "select (select count(*) from organizations), (select count(*) from users), (select count(*) from agents), (select count(*) from channels), (select count(*) from messages), (select count(*) from skills), (select count(*) from routines), (select count(*) from drizzle.__drizzle_migrations);" \
+  | docker compose -p pitrdrill exec -T postgres sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -At'
+
+# Limpiar SOLO lo temporal
+docker compose -p pitrdrill down -v --remove-orphans
+rm -rf /root/pitr-drill
+```
+
+Resultado del drill en GSF (2026-12-20): base `base_00000001000000000000001F` + WAL hasta `03:24:03Z`; el
+restaurado coincidió con producción: 1 org, 5 usuarios, 2 agentes, 25 canales, 398 mensajes, 2 skills, 1 rutina,
+459 migraciones. Producción siguió healthy y con su spool vacío.
+
 ## Rollback
 
 ```sh
