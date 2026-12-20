@@ -135,6 +135,12 @@
 
 ## Siguiente sesión — empezar aquí
 
+**README principal del fork (pendiente del usuario):**
+- El usuario prepara los datos/marca. Luego redactar un bloque al inicio de `README.md` con la info propia
+  (nombre del fork/empresa, contacto, enlaces a `ops/`), **conservando** `LICENSE`/`NOTICE`, el badge AGPL y la
+  atribución «Based on agentes.chat by AGENTESCHAT, LLC» en el About. Nada de datos personales/credenciales
+  (repo público, `check:boundaries`); puede pedir resolver conflicto en el próximo `ops/update-upstream.sh`.
+
 **GSF (cliente nuevo, https://agentes.powerfin.xyz):**
 
 - **Cerrado 2026-12-20**: reintento de Marcus con `seguidores.xlsx` OK (lo leyó y entregó PDF/cuadro el 16-dic);
@@ -211,6 +217,9 @@
   desplegado en ambas (`brand-7b7db27`).
 - **Pendientes previos de GSF cerrados**: seguidores.xlsx OK, anti-puertos en instrucciones, skill activa, ficha del
   owner actualizada; panel Contabo no se anota (cliente lo administra; SSH root con llave).
+- **README del fork**: consultado si se puede personalizar bajo AGPL-3.0-only (sí, conservando LICENSE/NOTICE,
+  la atribución del About y la nota de fork de agentes.chat); queda pendiente que el usuario prepare los datos/marca
+  para redactar el bloque al inicio del `README.md`.
 
 ### 2026-12-16
 - **Infra de despliegue**: `Dockerfile` en capas (rebuild de servidor ~5 s), `ops/deploy.sh` + `ops/instances.yml`
