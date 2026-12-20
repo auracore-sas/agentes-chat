@@ -113,8 +113,15 @@ say "fusionando variables de backup en /opt/agentes/.env"
   cat >> .env
   chmod 600 .env"
 
-say "bajando imagen de backup y levantando (recrea Postgres una vez, unos segundos de corte)"
-ssh -n "$host" "set -eu; cd /opt/agentes; docker compose pull backup; docker compose up -d"
+say "bajando imagen de backup y verificando que soporta PITR"
+ssh -n "$host" "set -eu; cd /opt/agentes; docker compose pull backup
+  if ! docker compose run --rm --no-deps --entrypoint sh backup -c 'grep -q BACKUP_MODE=pitr /usr/local/bin/backup.sh'; then
+    echo 'la imagen de backup no soporta PITR: fija AGENTES_BACKUP_IMAGE=ghcr.io/auracore-sas/agentes-chat-backup:brand-<sha7> (o similar) en el archivo --s3-env y reintenta; no se tocó Postgres' >&2
+    exit 1
+  fi"
+
+say "levantando (recrea Postgres una vez, unos segundos de corte)"
+ssh -n "$host" "set -eu; cd /opt/agentes; docker compose up -d"
 
 say "esperando /api/health"
 body=""

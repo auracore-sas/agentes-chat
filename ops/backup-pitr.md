@@ -48,6 +48,12 @@ S3_BACKUP_BUCKET=agentes-backups-<cliente>
 4. Opcional recomendado: **cifrado** con clave pública OpenPGP (`BACKUP_PGP_PUBLIC_KEY`), manteniendo la
    privada **fuera** del servidor y del bucket. Sin la privada no se puede restaurar. Procedimiento de
    generación en `SELF_HOSTING.md` §Backups.
+5. **Imagen de backup con PITR**: la oficial `ghcr.io/agentes-chat/backup:latest` puede ir por detrás del
+   código (el 2026-12-20 no traía PITR/WAL-G). Usar la imagen del fork publicada por
+   `.github/workflows/brand-backup-image.yml`:
+   `AGENTES_BACKUP_IMAGE=ghcr.io/auracore-sas/agentes-chat-backup:brand-<sha7>` en el archivo
+   `--s3-env` (o en `/opt/agentes/.env`). El script verifica que la imagen tenga `BACKUP_MODE=pitr`
+   antes de recrear Postgres.
 
 ## Activación (script)
 
@@ -119,6 +125,9 @@ ya aplicadas no se revierten; el `pgdata` es el mismo volumen.
 
 ## Instancias existentes y futuros clientes
 
-- **Sivasa y GSF**: activar con el script cuando el bucket esté listo (credenciales en la ficha local).
+- **GSF**: activado 2026-12-20 (bucket R2 `agentes-backups-gsf`; `AGENTES_BACKUP_IMAGE` a la imagen del
+  fork; `backup.sh status` con `last_base_backup` y `last_wal_pushed`, spool vacío).
+- **Sivasa**: instancia DEMO; no se activa PITR hasta que el cliente confirme (si se activa, crear su bucket
+  propio y seguir este mismo runbook).
 - **Cliente nuevo**: en `ops/new-instance.md` y en el alta, crear su bucket S3 privado desde el inicio y
   activar PITR antes de entregar; el backup diario local queda como respaldo complementario.
