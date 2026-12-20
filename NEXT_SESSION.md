@@ -32,8 +32,15 @@
   preexistentes de `apps/server/runner/{chrome-for-testing,cli-copies}.ts` (archivos sin cambios vs upstream).
   Verificado `sudo -u ag-… sudo -n /usr/local/bin/office --help` en ambas VPS; datos intactos (Sivasa 6 agentes/16 canales/
   188 mensajes; GSF 2 agentes/25 canales/398 mensajes/1 rutina). Help menu nuevo: sin “Send feedback” porque
-  `FEEDBACK_RELAY=false` y no hay `FEEDBACK_EMAIL`; “Contact us” usa `SUPPORT_EMAIL` (definido en ambas). No se sincronizó
-  `docker-compose.yml` de upstream (Sivasa DEMO sin PITR; GSF activado con R2, ver siguiente bullet).
+  `FEEDBACK_RELAY=false` y no hay `FEEDBACK_EMAIL`; “Contact us” usa `SUPPORT_EMAIL` (definido en ambas). Sivasa no
+  sincronizó `docker-compose.yml` (DEMO, sin PITR); GSF sí (ver siguiente bullet).
+- **Help menu y aprobaciones verificados en UI (GSF, 2026-12-20)**: el botón «?» abre Contáctanos
+  (`mailto:agentes@workemail.one`), Centro de ayuda (`https://agentes.chat/es/docs`), Novedades
+  (`https://agentes.chat/es/changelog`) y **no** muestra “Enviar comentarios”. Flujo de aprobaciones en DM real con
+  Marcus: `sudo true` por `run_code` → tarjeta «Run bash code», **Aprobar** ejecuta (`approved`, ejecutado y falla en
+  la contraseña de sudo porque el sudoers solo permite `office`/`informe`); **Rechazar** («Ahora no») deja la fila
+  `refused` sin `executed_at` y el comando no corre; `sudo office --help` corre **sin tarjeta** (ADR 0295) y muestra
+  el usage (exit 1 por usage). Confirmado en BD (`approved|7`, `refused|1`).
 - **GSF · backups continuos PITR activados (2026-12-20)**: bucket Cloudflare R2 `agentes-backups-gsf` (claves
   locales en `~/agentes-local/ops/backup-s3-gsf.env`, 600), `POSTGRES_ARCHIVE_MODE=on`, `BACKUP_MODE=pitr`,
   `COMPOSE_PROFILES=https,backup`, `AGENTES_BACKUP_IMAGE=ghcr.io/auracore-sas/agentes-chat-backup:brand-b57effe`
@@ -186,6 +193,8 @@
   `agentes-chat-backup:brand-b57effe` del fork (workflow nuevo `brand-backup-image.yml`), runbook y script
   `ops/backup-pitr.{md,sh}`; `backup.sh status/verify` OK; drill de restauración en proyecto temporal aislado OK
   (restaurado hasta 03:24:03Z, counts idénticos a producción, producción intacta); Sivasa DEMO sin PITR.
+- **UI verificada en GSF**: Help menu (contáctanos/correo, docs, changelog, sin feedback) y flujo de aprobaciones
+  (tarjeta → aprobar ejecuta / rechazar no ejecuta; `sudo office` sin tarjeta por ADR 0295) probados por el usuario.
 
 ### 2026-12-16
 - **Infra de despliegue**: `Dockerfile` en capas (rebuild de servidor ~5 s), `ops/deploy.sh` + `ops/instances.yml`
