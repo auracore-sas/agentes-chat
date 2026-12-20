@@ -4,7 +4,7 @@
 > **Sesiones** (las 5 más recientes; las viejas se borran). El plan completo está en `ROADMAP.md`; el contrato
 > operativo en `ops/AGENTS.md`; el manual humano en `ops/README.md`.
 >
-> Última actualización: **2026-12-15**
+> Última actualización: **2026-12-20**
 
 ## Ahora (lo que hay que saber sin preguntar)
 
@@ -20,6 +20,20 @@
   runner del host, health. Estrenado en Sivasa con el tag de GHCR en **197 s** (primer pull de 3,5 GB; después deltas).
   `Dockerfile` en capas: cambio de servidor reconstruye en **5 s** (`COPY --parents`, requiere syntax 1.7-labs).
   Tests de cambio pequeño: tests tocados + typecheck + lint + boundaries (suite completa solo al actualizar upstream).
+- **Upstream actualizado y desplegado 2026-12-20**: `upstream/main` 6581ab672a (**v0.1.34**, 518 commits) mergeado en
+  `brand` (commit **`da352cb3b0`**), imagen **`ghcr.io/auracore-sas/agentes-chat:brand-da352cb`** en **Sivasa y GSF**
+  (health 200, versión 0.1.34, runners del host actualizados, backups previos automáticos). Conflictos resueltos:
+  `Dockerfile` (capas del fork + `git` para wiki sync + poda de devDependencies), `command-policy.ts` (**ADR 0295**
+  portado sobre la política nueva de `sudo` por `approvals_level` de upstream, para que `sudo office` de Marcus siga
+  sin tarjeta), `Sidebar.tsx`/`settings-nav.test.tsx` (**ADR 0294** sobre el Sidebar reescrito). `packages/ui/src/icons/source.ts`
+  regenerado y formateado; `.env.example` regenerado. 14 migraciones nuevas aplicadas (459 en `drizzle.__drizzle_migrations`).
+  Tests con Bun 1.4.4: `bad-actor` 530/530 (incluye `sudo office`), engine (98/98), web sidebar/settings/help/perfil
+  (33/33 y 84/84); `check:boundaries` OK; `lint` OK (12 warnings preexistentes); `typecheck` falla solo en 2 errores
+  preexistentes de `apps/server/runner/{chrome-for-testing,cli-copies}.ts` (archivos sin cambios vs upstream).
+  Verificado `sudo -u ag-… sudo -n /usr/local/bin/office --help` en ambas VPS; datos intactos (Sivasa 6 agentes/16 canales/
+  188 mensajes; GSF 2 agentes/25 canales/398 mensajes/1 rutina). Help menu nuevo: sin “Send feedback” porque
+  `FEEDBACK_RELAY=false` y no hay `FEEDBACK_EMAIL`; “Contact us” usa `SUPPORT_EMAIL` (definido en ambas). No se sincronizó
+  `docker-compose.yml` de upstream (backup PITR/WAL-G queda opcional, las VPS usan `/usr/local/bin/agentes-backup.sh`).
 - **Bun 1.4.4** estable en `~/.local/bin/bun` (el 1.3.14 de reflex crashea workers con `SIGILL`).
   **Actualizado y desplegado 2026-12-16** (`upstream/main` 7eeb565e6f mergeado en `brand`, 15.946 commits): conflictos
   resueltos en `config/schema.ts` (conviven `WORKSPACE_CREATE` y `SESSION_IDLE_DAYS`), `Sidebar.tsx` (gating sobre el
@@ -152,6 +166,12 @@
   del runner (`/srv/agentes/shared-…`, group-writable por los agentes) ni en el home de un agente.
 
 ## Sesiones
+
+### 2026-12-20
+- **Upstream v0.1.34**: `upstream/main` 6581ab672a (518 commits) mergeado en `brand` (`da352cb3b0`), imagen
+  `brand-da352cb` desplegada en Sivasa y GSF con `ops/deploy.sh --all` (health 200, 14 migraciones nuevas → 459,
+  runners del host actualizados); conflictos en Dockerfile, command-policy (ADR 0295), Sidebar y settings-nav (ADR 0294);
+  tests tocados + boundaries + lint OK (2 errores de typecheck preexistentes del runner).
 
 ### 2026-12-16
 - **Infra de despliegue**: `Dockerfile` en capas (rebuild de servidor ~5 s), `ops/deploy.sh` + `ops/instances.yml`
