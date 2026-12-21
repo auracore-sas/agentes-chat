@@ -4,10 +4,20 @@
 > **Sesiones** (las 5 más recientes; las viejas se borran). El plan completo está en `ROADMAP.md`; el contrato
 > operativo en `ops/AGENTS.md`; el manual humano en `ops/README.md`.
 >
-> Última actualización: **2026-12-20**
+> Última actualización: **2026-12-21**
 
 ## Ahora (lo que hay que saber sin preguntar)
 
+- **Comercial SIVASA (2026-12-21, sin cambios de código)**: propuesta de arrendamiento de AGENTES
+  (agentes.chat gestionado, VPS dedicado por cliente) documentada FUERA del repo en
+  `~/agentes-local/commercial/` (`pricing-agentes-chat.md`, `cotizacion-cliente.md`,
+  `guion-vendedor.md`, `gerente-sivasa-veredicto.md` y `sivasa/` con brochure PDF/DOCX/HTML +
+  carta formal DOCX/PDF). Precios vigentes: Semilla $59 (piloto), Inicio $129, **Empresa $199**,
+  Empresa Plus $329, Corporativo $590 (+IVA 15 %); implementación $80/$100/$150/$200/$250;
+  SIVASA $179 lanzamiento (lista $199, menos que su Powerfin ERP de $200) con anual 12×10 $1.790
+  y opción conjunta Powerfin+Agentes $349; IA comunicada en tokens (8/40/80/140/280 M);
+  **MIS = en construcción · próximo a implementar; Gestor de Tareas y CRM = próxima fase**.
+- **Ramas**: `brand` = nuestros commits (aquí se trabaja) · `main` = espejo de `upstream/main` (solo `--ff-only`).
 - **Ramas**: `brand` = nuestros commits (aquí se trabaja) · `main` = espejo de `upstream/main` (solo `--ff-only`).
   **Árbol limpio**: lo de esta sesión está commiteado en `brand` y etiquetado **`brand-2026.12.3`**.
 - **GitHub**: `origin` = `git@github.com-auracore-sas:auracore-sas/agentes-chat.git` (alias SSH con llave
@@ -202,6 +212,25 @@
 
 ## Sesiones
 
+### 2026-12-21
+- **Propuesta comercial SIVASA (solo documentos, sin código)**: pricing de AGENTES gestionado
+  (`~/agentes-local/commercial/`): escalera $59/$129/**$199**/$329/$590 (+IVA), implementación
+  $80/$100/$150/$200/$250, SIVASA **$179 lanzamiento** (lista $199, por debajo de su Powerfin de
+  $200), anual 12×10 $1.790 y **opción conjunta Powerfin + Agentes $349 + IVA**; IA comunicada en
+  **tokens** (8/40/80/140/280 M; 80 M ≈ 5.000 tareas), no en dólares; margen Empresa 44 %.
+- **Documentos**: brochure de 4 páginas (HTML→PDF con Chrome y DOCX editable) + carta formal con
+  la plantilla de Auracore (cabecera/pie por md5 intactos, 9,5 pt para caber en 4 páginas), en
+  `~/Documents/work/sivasa/` y copia en `~/agentes-local/commercial/sivasa/`. Incluye MIS,
+  Gestor de Tareas y CRM **con su estado real** (en construcción / próxima fase), app Android y
+  iOS próximamente, IA sin tarjeta con factura con RUC (IVA crédito tributario y deducible), DEMO
+  → servidor dedicado, y sin mención de «software libre / AGPL» en material comercial.
+- **Competencia analizada** (en `pricing-agentes-chat.md`): LAKIMI (€299 por 5 usuarios, beta),
+  SquadOS (R$99–142, 15k créditos), Cloud oficial y asientos ChatGPT/Claude/Copilot; conclusión:
+  no cobrar por asiento (§5.2) y vender por el canal Powerfin.
+- **Pendiente**: enviar el brochure/cotización a SIVASA y, si aceptan, migrar su DEMO a VPS
+  dedicado; definir `OPERATOR_API_TOKEN` para facturar consumo; anexo de datos y certificado de
+  restore.
+
 ### 2026-12-20
 - **Upstream v0.1.34**: `upstream/main` 6581ab672a (518 commits) mergeado en `brand` (`da352cb3b0`), imagen
   `brand-da352cb` desplegada en Sivasa y GSF con `ops/deploy.sh --all` (health 200, 14 migraciones nuevas → 459,
@@ -293,7 +322,3 @@
 - **Instancia**: `FILES_DIR` a disco, feedback y telemetría apagados, runner reinstalado como computador host.
 - **Investigación** (para decidir): búsqueda y particiones de `messages`, retención, adjuntos/miniaturas, rendimiento
   medido, año 3; comparativas con alook, orbit, QM, Trina AX, TaroBird, AstrBot y Octop.
-
-### 2026-12-10
-- Instancia local levantada desde cero, runner conectado, prueba real de un agente (DeepSeek) ejecutando código en la
-  laptop; instalador oficial abortado por el puerto 3000 y limpiado por completo.
