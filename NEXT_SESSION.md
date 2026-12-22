@@ -4,10 +4,22 @@
 > **Sesiones** (las 5 más recientes; las viejas se borran). El plan completo está en `ROADMAP.md`; el contrato
 > operativo en `ops/AGENTS.md`; el manual humano en `ops/README.md`.
 >
-> Última actualización: **2026-12-21**
+> Última actualización: **2026-12-22**
 
 ## Ahora (lo que hay que saber sin preguntar)
 
+- **Upstream actualizado y desplegado 2026-12-22**: `upstream/main` 5f86523703 (102 commits; el servidor sigue en
+  **0.1.34**, aún sin tag 0.1.35) mergeado en `brand` (`d498dca9df`) **sin conflictos**. Se regeneraron
+  `.env.example` (nuevas `APPS_MCP_CALLS_PER_10_MIN`, `SURFACES`) e iconos; `bun install` añadió
+  `@sapphi-red/web-noise-suppressor@0.4.2`; 13 archivos del runner recompilados. Imagen
+  **`ghcr.io/auracore-sas/agentes-chat:brand-d498dca`** desplegada en **Sivasa y GSF** (health 200, `version 0.1.34`,
+  runner del host actualizado, backups previos automáticos); **6 migraciones nuevas → 465** en ambas. Datos intactos
+  (Sivasa 6 agentes/18 canales/213 mensajes; GSF 2/27/586; ambos runners activos). Features del fork preservadas:
+  Help oculto, `WORKSPACE_CREATE=owner`, `sudo office` (ADR 0295), ADRs 0294/0295 sin colisión. Pruebas: backend
+  14.986 pass (3 fallos ambientales conocidos: `co-authors`, `supervisor`/DOCKER_HOST, `tasks`/stub codex), web+ui
+  7.448 pass + 4 flaky que pasan aislados; `lint` 12 warnings preexistentes; `typecheck` solo los 2 errores
+  preexistentes del runner; `check:boundaries` y `check:migrations` OK. Las llaves SSH de las VPS son ahora
+  `~/.ssh/hostinger` (Sivasa, alias `glix-demo`) y `~/.ssh/agentes-gsf` (GSF), entrando como `root`.
 - **Comercial SIVASA (2026-12-21, sin cambios de código)**: propuesta de arrendamiento de AGENTES
   (agentes.chat gestionado, VPS dedicado por cliente) documentada FUERA del repo en
   `~/agentes-local/commercial/` (`pricing-agentes-chat.md`, `cotizacion-cliente.md`,
@@ -212,6 +224,22 @@
 
 ## Sesiones
 
+### 2026-12-22
+- **Upstream**: `upstream/main` 6581ab672a → 5f86523703 (102 commits, 77 fix / 13 feat; servidor sigue en 0.1.34)
+  mergeado en `brand` (`d498dca9df`) **limpio, sin conflictos**; 1042 archivos, 6 migraciones nuevas (0479, 0480, 0481,
+  0484, 0486, 0491), 13 archivos del runner, `bun.lock` con `@sapphi-red/web-noise-suppressor@0.4.2`, env nuevas
+  `APPS_MCP_CALLS_PER_10_MIN` y `SURFACES`. Features del fork verificadas intactas (Help oculto, WORKSPACE_CREATE,
+  sudo office, ADRs 0294/0295 sin colisión con los números de upstream).
+- **Verificación**: backend 14.986 pass (13 fallos de la corrida paralela; aislados pasan salvo los 3 ambientales ya
+  conocidos), web+ui 7.448 pass/8 skip (4 flaky que pasan aislados), boundaries/migrations OK, lint 12 warnings
+  preexistentes, typecheck solo los 2 errores preexistentes del runner.
+- **Despliegue**: imagen GHCR `brand-d498dca` publicada (verificada con header `Accept`; el 404 anterior del sondeo
+  era un falso negativo) y desplegada en **Sivasa y GSF** con `ops/deploy.sh` (respaldo, pull, runner del host,
+  health 200, **465 migraciones** en ambas; datos intactos). Bloqueo temporal de SSH resuelto cambiando las llaves de
+  los servidores a `~/.ssh/hostinger` (Sivasa) y `~/.ssh/agentes-gsf` (GSF), acceso como `root`.
+- **Pendiente**: etiquetar `brand-2026.12.4`; verificar las features nuevas de upstream en UI si el usuario quiere
+  (varias superficies, T3 Code/Orca, Approvals movido a Advanced, Contact us, Gemini usage).
+
 ### 2026-12-21
 - **Propuesta comercial SIVASA (solo documentos, sin código)**: pricing de AGENTES gestionado
   (`~/agentes-local/commercial/`): escalera $59/$129/**$199**/$329/$590 (+IVA), implementación
@@ -313,12 +341,3 @@
   wrapper ↔ inventario, versiones pinneadas, duplicados y skills; skill del agente `office-files`.
 - **Comparativa rakazo**: sin linaje con este código; Apache-2.0 frente a AGPL+CLA; multi-VPS por empresa; renombrar la app
   nativa exige APK propio y el dominio `agentes.sh` choca con TRADEMARKS.md. Conclusiones guardadas en memoria, no en el repo.
-
-### 2026-12-11
-- **Reset completo**: borrados el clon anterior, la base, el runner y los restos del instalador oficial (contenedores,
-  volúmenes, redes e imagen de 2,9 GB). Clon nuevo en `63be05b3` (10-dic 22:14).
-- **Estructura de operación**: `upstream` / `main` espejo / `brand`; `ops/update-upstream.sh` (fusiona, instala si cambia
-  el lockfile, regenera tokens e iconos y **recompila el runner**), `ops/README.md`, `ops/AGENTS.md`, `ROADMAP.md`.
-- **Instancia**: `FILES_DIR` a disco, feedback y telemetría apagados, runner reinstalado como computador host.
-- **Investigación** (para decidir): búsqueda y particiones de `messages`, retención, adjuntos/miniaturas, rendimiento
-  medido, año 3; comparativas con alook, orbit, QM, Trina AX, TaroBird, AstrBot y Octop.
