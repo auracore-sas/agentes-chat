@@ -30,6 +30,7 @@ import {
   setMemberRoles,
   signatureOf,
   speakerFor,
+  splitLastQuestion,
   type ToolDefinition,
   teammatesFor,
   UNREQUESTED_OPEN_PER_SLOT,
@@ -182,6 +183,17 @@ describe("asking means waiting (§1)", () => {
     expect(endsAsking("Shall I open the PR? 🙂")).toBe(true);
     expect(endsAsking("Feito: abri o PR #12.")).toBe(false);
     expect(endsAsking("Rodei isto:\n```\nwhy?\n```\nTudo certo.")).toBe(false);
+  });
+
+  test("a reply's closing question is lifted from it whole: its last sentence, without the emphasis around it", () => {
+    expect(splitLastQuestion("Conferi tudo.\n\nValores batem. **Posso enviar assim?**")).toEqual({
+      lead: "Conferi tudo.\n\nValores batem.",
+      question: "Posso enviar assim?",
+    });
+    expect(splitLastQuestion("Posso enviar?")).toEqual({ lead: "", question: "Posso enviar?" });
+    expect(splitLastQuestion("Feito: abri o PR #12.")).toBeNull();
+    // A question before a closing code block has no sentence of its own to lift.
+    expect(splitLastQuestion("Rodo isto?\n```\nbun test\n```")).toBeNull();
   });
 
   test("the controller ends the turn there: a judged promise never pushes it to go ahead", async () => {
@@ -648,6 +660,24 @@ describe("one item is worked once, noise waits for a digest, repeats stop (§4�
     expect(digests[0]?.body).toContain("×3");
     expect(digests[0]?.body).toStartWith("3 alertas pareciam conhecidos ou inofensivos");
     expect(await postAutonomyDigests(f, new Date(Date.now() + 2 * DIGEST_AFTER_MS))).toBe(0);
+  });
+
+  test("several agents holding the same items in one conversation post one digest; other items still get theirs", async () => {
+    f = await setup();
+    const ada = await agentOf("Ada", "ada");
+    const bia = await agentOf("Bia", "bia");
+    const caio = await agentOf("Caio", "caio");
+    const m = await alert(f.agent.id, "Sentry: ResizeObserver loop limit exceeded @ada @bia");
+    const held = (await brakeWakes({ db: f.db, judge: fakeJudge(0.9) }, m, [ada.id, bia.id])).held;
+    expect([held.get(ada.id), held.get(bia.id)]).toEqual(["digest", "digest"]);
+    await brakeWakes({ db: f.db, judge: fakeJudge(0.9) }, await alert(f.agent.id, "Fila lenta @caio"), [caio.id]);
+    expect(await postAutonomyDigests(f, new Date(Date.now() + DIGEST_AFTER_MS + 1000))).toBe(2);
+    const digests = (await f.db.select().from(messages)).filter(
+      (x) => (x.meta as { bodyCode?: string }).bodyCode === "autonomy_digest",
+    );
+    expect(digests.filter((d) => d.body.includes("ResizeObserver"))).toHaveLength(1);
+    expect(digests.filter((d) => d.authorAgentId === caio.id)).toHaveLength(1);
+    expect((await signalsOf("digest")).every((r) => r.doneAt)).toBe(true);
   });
 
   test("news an agent posts (a deploy note) is held without work and never counted as an alert in the digest", async () => {

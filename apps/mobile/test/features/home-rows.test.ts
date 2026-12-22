@@ -67,6 +67,29 @@ const agentDm = (): ConversationRow => ({
 });
 
 describe("a conversation's row says it from plain values, worked out once per screen", () => {
+  test("the conversations list identifies a thread preview without moving the DM entry", async () => {
+    const ctx = await context();
+    const read = (threadId?: string) => {
+      const [row] = buildConversations({
+        channels: [],
+        threads: [],
+        dms: [
+          {
+            channelId: "c-ada",
+            with: { type: "agent", id: ada.id, name: "Ada", handle: "ada" },
+            lastMessage: { id: "msg", body: "Done", threadId, createdAt: at(5), authorType: "agent" },
+            unread: 1,
+          },
+        ],
+      });
+      if (!row) throw new Error("missing DM");
+      expect(row.key).toBe("d:c-ada");
+      return rowFacts(row, undefined, ctx);
+    };
+    expect(read("root").line).toMatchObject({ kind: "last", text: "Thread · Done" });
+    expect(read().line).toMatchObject({ kind: "last", text: "Done" });
+  });
+
   test("a screen formats a stable row once and refreshes it on a new clock or directory", async () => {
     const reader = createRowReader();
     let calls = 0;
@@ -142,6 +165,25 @@ describe("a conversation's row says it from plain values, worked out once per sc
     expect(facts.line).toEqual({ kind: "call", text: "In a call in #standup" });
     expect(facts.label).toBe("In a call in #standup");
     expect(src("chats/ConversationRowView.tsx")).toContain('l.kind === "call"');
+  });
+
+  test("a channel with a call going on says so on its row, with how many are in it", async () => {
+    const ctx = await context({ callIn: (id) => (id === "c-vendas" ? 3 : 0) });
+    const facts = rowFacts(channel(), undefined, ctx);
+    expect(facts.line).toEqual({ kind: "call", text: "3 in the call" });
+    expect(rowFacts(channel(), undefined, await context()).line.kind).toBe("last");
+  });
+
+  test("the call strip over the field is a card of the field's width, round, never a flat white slab", () => {
+    const strip = src("calls/entry.tsx");
+    expect(strip).toContain("borderRadius: STRIP_RADIUS");
+    expect(strip).toContain("<ComposerBackdrop radius={STRIP_RADIUS} />");
+    expect(strip).not.toContain("borderTopWidth");
+  });
+
+  test("a recording toast that names someone leads with their face", () => {
+    expect(src("calls/RecordingMark.tsx")).toContain("face: <Face who={{ type: by.kind, id: by.id }}");
+    expect(readFileSync(join(import.meta.dir, "../../src/ui/Toast.tsx"), "utf8")).toContain("item.face ? (");
   });
 
   test("a channel's agents at work wear their aura in its face, each its own", async () => {

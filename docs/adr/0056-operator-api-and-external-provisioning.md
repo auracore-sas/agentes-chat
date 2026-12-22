@@ -73,7 +73,7 @@ The reads live in `packages/engine/src/operator.ts` and pick every field by name
 | `account.failure` | a turn on a computer's AI account fails for a provider's or sign-in reason, at most once per account and cause every 10 minutes (ADR 0150 §5) | `accountId`, `machineId`, `kind`, `authMethod`, `cause`, `code`, `httpStatus`, `runnerVersion`, `protocol` |
 | `desktop.started` | an agent's desktop started on a computer (a person opening it, the agent's own use or its browser), or its start failed; the runner's start line in numbers (ADR 0058 §11) | `machineId`, `agentId`, `ms` (in all), `steps` (`room`, `prepared`, `screen`, `look` beside the screen, `session`, each in ms) or `error` (the code it failed with) |
 | `machine.wake_wanted` | something wants the workspace's computer while it is in standby: a run (`run`), a person opening its view (`view`) or a request to it (`call`), at most once per computer every 10 seconds (ADR 0161) | `machineId`, `why` |
-| `surface.cap_reached` | the outside chat surface bridge refused calls past a cap across all senders (claims or posts), at most once per cap an hour (ADR 0187) | `cap` |
+| `surface.cap_reached` | the outside chat surface bridge refused calls past a cap across all senders (claims or posts), at most once per cap an hour (ADR 0187), per surface (ADR 0322) | `cap`, `surface` |
 | `run.hop_limit` | the depth backstop (`AGENT_MAX_HOPS`) stopped an agent's hand-off: the per-stretch limits stop agents long before, so some path lost its stretch (ADR 0089) | `messageId`, `hop` |
 | `task.finished` | a task on a computer ends (done, failed, canceled, or interrupted for good) | `taskId`, `agentId`, `executor`, `status` |
 | `desktop_control.ended` | a screened segment of a person's control of an agent's screen ends, having read something (ADR 0076; only with `SESSION_SCREENING`); `userId` is who was in control | `agentId`, `segmentId`, `startedAt`, `endedAt`, `screens` (how many) |
@@ -611,3 +611,9 @@ The reveal door read one field of one record a call. Investigating a problem in 
 - **Self-hosted servers** get the same reads with their own reveal token: nothing here is Cloud-only.
 
 The reads are in `packages/engine/src/operator-content-reads.ts`, the routes in `apps/server/src/operator/reveal.ts`, the tests in `apps/server/test/operator-content-reads.test.ts`.
+
+## Addendum (2026-12-21): background tasks
+
+Whether a task on a computer crashed took a database shell too. `GET /orgs/{orgId}/tasks?agentId&from&limit&cursor` answers it: the workspace's background tasks, newest first, in keyset pages of up to 200. Each: `id, agentId, machineId, runId, missionId`, the conversation it reports to (`channelId, threadRootId`), `executor` (`claude`, `codex`, `shell`), `status` as stored, `exitCode`, `signal` (a signal's name only), `seconds` (what its computer said, else from its times), `session` (`resumed`: it went on with a session an earlier task of its agent had under the same id, or resumed one after an interruption; `cold`: a new one; null: no session), `resumedFromId, resumeCount`, `resultChars` (how long its result is) and its created, started and ended times.
+
+Never its title, command, prompt, output lines, files or result: those are what the agent and the people wrote, read only through the reveal door.

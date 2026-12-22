@@ -50,6 +50,7 @@ import { CLI_PINS } from "@agenteschat/providers/cli-pins";
 import { proxyForMachine } from "./agent-proxies";
 import { getAgentCached } from "./agents";
 import { UUID } from "./authority";
+import { noteCaptchaSent } from "./browser/captcha-jobs";
 import { TtlCache } from "./cache";
 import { CLI_OF_KIND, storeCliFetch } from "./cli-fetch";
 import { noticeComputerBack, queueDownChecks } from "./computer-down";
@@ -315,22 +316,57 @@ export async function callWhenBack<T>(
 export const PERSON_WAKE_WAIT_MS = 45_000;
 
 /**
- * Whether a person's request may go to the computer now: online, or in standby and woken for it within
- * `PERSON_WAKE_WAIT_MS` (people never see it sleep, ADR 0161). Once per request; jobs never wait.
+ * How long a person's request waits for a computer away for our own work (a restart, an update, a move) or just gone
+ * (its runner dialing again): under Cloudflare's 100 s for an origin's answer, leaving room for the request itself.
+ */
+export const PERSON_BACK_WAIT_MS = 60_000;
+
+/** Away for what we do to it, or just gone (`shownReconnecting`): it comes back by itself. */
+const comingBack = (status: Pick<MachineStatus, "online" | "lastSeenAt" | "maintenance">) =>
+  !status.online && (status.maintenance?.away === true || Date.now() < reconnectEnds(status));
+
+/**
+ * Whether a person's request may go to the computer now: online; in standby and woken for it within
+ * `PERSON_WAKE_WAIT_MS` (people never see it sleep, ADR 0161); or back within `PERSON_BACK_WAIT_MS` from our own
+ * restart or update or a blip, which people see as "Reconnecting", never offline. Once per request; jobs never wait.
  */
 export async function awakeForPerson(
   machines: Pick<MachineCaller, "status" | "wake">,
-  status: Pick<MachineStatus, "id" | "online" | "standby"> | null | undefined,
+  status: Pick<MachineStatus, "id" | "online" | "standby" | "lastSeenAt" | "maintenance"> | null | undefined,
 ): Promise<boolean> {
   if (!status) return false;
   if (status.online) return true;
-  if (!status.standby) return false;
-  const back = await computerBackSoon(machines, status.id, {
-    justGone: false,
-    wakeWaitMs: PERSON_WAKE_WAIT_MS,
-    why: "call",
-  });
-  return back === true;
+  if (status.standby) {
+    const back = await computerBackSoon(machines, status.id, {
+      justGone: false,
+      wakeWaitMs: PERSON_WAKE_WAIT_MS,
+      why: "call",
+    });
+    return back === true;
+  }
+  const until = Date.now() + PERSON_BACK_WAIT_MS;
+  let now: typeof status | null = status;
+  while (now && comingBack(now) && Date.now() < until) {
+    await sleep(Math.min(1_000, until - Date.now()));
+    now = await machines.status(status.id).catch(() => null);
+    if (now?.online) return true;
+  }
+  return false;
+}
+
+/**
+ * The computer as `awakeForPerson` leaves it for a person's request, or `MachineOfflineError` saying why it is away
+ * (what we do to it) or that it is off.
+ */
+export async function requireAwakeForPerson(
+  machines: Pick<MachineCaller, "status" | "wake">,
+  machine: { id: string; name: string; kind?: string | null },
+): Promise<MachineStatus> {
+  const status = await machines.status(machine.id);
+  if (!status || !(await awakeForPerson(machines, status))) {
+    throw new MachineOfflineError(machine.name, machine.kind, status?.maintenance);
+  }
+  return status.online ? status : ((await machines.status(machine.id)) ?? status);
 }
 
 interface Pending {
@@ -1881,7 +1917,12 @@ export function createMachineHub(deps: MachineHubDeps) {
       else if (frame.type === "browser.pointer") browserHooks.pointer?.(conn.machineId, frame);
       else if (frame.type === "desktop.pointer") browserHooks.desktopPointer?.(conn.machineId, frame);
       else if (frame.type === "stream.starting") browserHooks.streamStarting?.(conn.machineId, frame.streamId);
-      else if (frame.type === "desktop.started") {
+      else if (frame.type === "browser.captcha.sent") {
+        if (conn.orgId && UUID.test(frame.attemptId)) {
+          const at = { orgId: conn.orgId, machineId: conn.machineId, attemptId: frame.attemptId };
+          await noteCaptchaSent({ db, pubsub }, at).catch(() => undefined);
+        }
+      } else if (frame.type === "desktop.started") {
         const { type: _, ...start } = frame;
         await recordDesktopStarted(db, { orgId: conn.orgId, machineId: conn.machineId, ...start }).catch(
           () => undefined,
