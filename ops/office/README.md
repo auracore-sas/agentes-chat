@@ -13,7 +13,7 @@ usuario sin privilegios, con los archivos resultantes suyos (no de root).
 | Área | Herramientas |
 |---|---|
 | Informes y PDF | `weasyprint`, `jinja2`, `matplotlib` + el generador de informes gerenciales (`/opt/toolkit`), `pypdf`, `pdfplumber` |
-| Office | **LibreOffice** headless (Writer, Calc, Impress), **pandoc**, `python-docx`, `python-pptx`, `openpyxl`, `xlsxwriter` |
+| Office | **LibreOffice** headless (Writer, Calc, Impress), **pandoc**, **OfficeCLI** (`1.0.166`, edición fina de `.docx/.xlsx/.pptx`), `python-docx`, `python-pptx`, `openpyxl`, `xlsxwriter` |
 | Datos | `pandas`, `numpy`, **DuckDB** (SQL sobre Excel/CSV), `convert` a CSV por hoja |
 | PDF | `qpdf` (unir, separar, rotar), `ghostscript` (comprimir), `poppler-utils` (texto, imágenes, metadatos) |
 | Escaneos | `ocrmypdf` + `tesseract` con **español** e inglés, `unpaper` |
@@ -40,6 +40,7 @@ sudo office render   <pagina.html> [--out salida.pdf]                # cualquier
 sudo office pdf merge <salida.pdf> <pdfs...>                          # unir
 sudo office pdf split <entrada.pdf> 1-3 <salida.pdf>                  # separar
 sudo office ocr      <escaneado.pdf>                                  # OCR español+inglés → ocr-<nombre>
+sudo office edit     <verbo> <archivo> ...                            # OfficeCLI: .docx/.xlsx/.pptx (alias: editar)
 ```
 
 Los nombres canónicos son en inglés (norma en `ops/toolbox/README.md` §13); los alias en español hacen lo mismo
@@ -113,6 +114,7 @@ inventes cifras: si el comando falla, reporta el error tal cual.
 | Tarea | Cómo |
 |---|---|
 | Añadir una librería de Python | Añadirla al `pip install` del `Dockerfile` y `docker build -t office:1 .` |
+| Actualizar OfficeCLI | Subir `OFFICECLI_VERSION` en el `Dockerfile` (asset `officecli-linux-x64` + `SHA256SUMS`), actualizar `package` en `ops/toolbox/inventory.yml` y reconstruir; nunca se instala desde la skill (`curl \| bash` prohibido) |
 | Añadir un comando | Un `case` nuevo en `ops/office/office` (validar los argumentos, nunca pasar `docker` suelto) |
 | Actualizar el generador de informes | Recopiar `toolkit/` y reconstruir |
 | Ver qué quedó instalado | `docker run --rm office:1 bash -c 'command -v libreoffice pandoc qpdf ocrmypdf'` |

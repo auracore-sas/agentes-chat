@@ -9,7 +9,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
-_Nada pendiente._
+### Añadido
+- **OfficeCLI `1.0.166` en la caja `office:1`** (`office-document-edit` en el inventario): `sudo office edit <verbo>`
+  crea, lee y edita `.docx`, `.xlsx` y `.pptx` (OfficeCLI, Apache-2.0) sin instalar nada en el host ni en el home de
+  los agentes; binario pinneado con `SHA256SUMS` en el build y `OFFICECLI_NO_AUTO_RESIDENT=1` para que cada
+  invocación en contenedor `--rm` escriba a disco. Skill `office-files` actualizada en la repo y en Sivasa (v4) y
+  GSF (v3) con la sección de comandos y ejemplos.
 
 ## [2026.12.2] - 2026-12-15
 

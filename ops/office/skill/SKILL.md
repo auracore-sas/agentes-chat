@@ -1,6 +1,6 @@
 ---
 name: office-files
-description: Use when a task involves an Excel, CSV, Word, PowerPoint, PDF, a scanned document or asks for a managerial report (informe gerencial): the `office` command builds the file (report to PDF, HTML to PDF, SQL over a sheet, convert, OCR, merge or split PDF, export CSV). También para "informe gerencial", "reporte", "informe de ventas", "oficina", "acta", "factura escaneada", "unir PDF", "pasar a PDF", "HTML a PDF", "arreglar Excel".
+description: Use when a task involves an Excel, CSV, Word, PowerPoint, PDF, a scanned document or asks for a managerial report (informe gerencial): the `office` command builds the file (report to PDF, HTML to PDF, SQL over a sheet, convert, OCR, merge or split PDF, export CSV, edit Word/Excel/PowerPoint documents). También para "informe gerencial", "reporte", "informe de ventas", "oficina", "acta", "factura escaneada", "unir PDF", "pasar a PDF", "HTML a PDF", "arreglar Excel", "editar Word", "editar Excel", "editar PowerPoint", "documento de Word", "presentación".
 ---
 
 # Trabajo de oficina con archivos
@@ -40,6 +40,7 @@ alias y funcionan igual (`office informe` = `office report`).
 | `sudo office pdf merge <salida.pdf> <a.pdf> <b.pdf>` | Unir PDF |
 | `sudo office pdf split <entrada.pdf> 1-3 <salida.pdf>` | Separar un rango de páginas |
 | `sudo office ocr <escaneo.pdf>` | OCR español+inglés → `ocr-<nombre>.pdf` |
+| `sudo office edit <verbo> <archivo> ...` (alias `editar`) | OfficeCLI: crear, leer y editar `.docx`, `.xlsx` y `.pptx` (ver más abajo) |
 
 ## Informes: dos caminos
 
@@ -75,6 +76,46 @@ corte que no existe, otro origen de datos), **arma el informe tú**:
 **Nunca le hables de "plantillas" a la persona**: si pide un cambio para una vez, hazlo tú y entrega el
 archivo de esa respuesta. Si dice "que quede así siempre", propón guardarlo como estándar para que lo
 apruebe un administrador. No toques `/opt/office` (es solo lectura para ti).
+
+## Editar documentos Word, Excel y PowerPoint (`.docx`, `.xlsx`, `.pptx`)
+
+`office edit` es **OfficeCLI**: trabaja sobre el documento por dentro (párrafos, estilos, celdas, tablas,
+hojas, diapositivas) en vez de reescribir el archivo entero. El verbo va primero y el archivo después:
+`sudo office edit <verbo> <archivo> ...`. Si dudas de una propiedad o valor, **pregunta el esquema**
+antes de inventarlo: `sudo office edit help docx paragraph`, `sudo office edit help xlsx cell`…
+
+| Verbo | Qué hace |
+|---|---|
+| `view`, `get`, `query` | Leer: ver el documento, un nodo por ruta, o buscar con selectores CSS-like |
+| `add`, `set`, `remove`, `move`, `swap` | Modificar elementos (párrafos, tablas, celdas, filas, diapositivas…) |
+| `open`, `close`, `save` | Sesión residente (opcional) para varias ediciones seguidas |
+| `raw`, `raw-set`, `validate` | XML crudo, último recurso; validar el OpenXML |
+| `help` | Esquema de formatos, elementos y propiedades (usa `--json` si lo prefieres) |
+
+```sh
+cd ~/documentos
+sudo office edit help docx paragraph --json                                  # esquema de párrafos
+sudo office edit view acta.docx                                              # ver el documento
+sudo office edit get acta.docx '/body/p[1]'                                  # leer un nodo
+sudo office edit set acta.docx '/body/p[1]' --prop align=center             # modificar una propiedad
+sudo office edit add acta.docx /body --type paragraph                        # añadir un párrafo vacío
+sudo office edit add acta.docx '/body/p[1]' --type run --prop text="Hola"   # texto (run) dentro del párrafo
+sudo office edit create memo.docx                                            # crear un documento
+sudo office edit save acta.docx                                              # asegurar cambios en disco
+```
+
+Reglas para este comando:
+
+- **Nunca instales `officecli` ni ejecutes su instalador** (`curl … | bash`): la herramienta ya está en la
+  caja y el agente no tiene permisos. Usa siempre `sudo office edit`.
+- **El texto va en un `run`** dentro del párrafo: `add … --type paragraph` crea el párrafo y
+  `add … '/body/p[N]' --type run --prop text="…"` le pone el texto (el párrafo no tiene propiedad `text`).
+- El nombre del verbo y de la propiedad van en inglés (el esquema lo dice); los valores de texto van tal
+  cual los pide la persona.
+- Después de editar, comprueba que el archivo abre (`ls -l`, `sudo office text <pdf>` si convertiste, o
+  `sudo office edit view <archivo>`).
+- Para un `.docx`/`.pptx` nuevo y sencillo puedes escribir el HTML/Markdown y convertirlo; usa
+  `office edit` cuando haya que tocar un documento existente o respetar su estructura interna.
 
 ## Ejemplos
 

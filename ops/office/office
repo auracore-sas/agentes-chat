@@ -18,6 +18,7 @@ run_in() {
   [ -d /opt/office/reports ] && mnts+=(-v /opt/office/reports:/opt/reports:ro)
   docker run --rm --network none --user "$uid:$gid" \
     -e HOME=/tmp -e MPLCONFIGDIR=/tmp/mpl -e TZ=America/Guayaquil \
+    -e OFFICECLI_NO_AUTO_RESIDENT=1 -e OFFICECLI_RESIDENT_FLUSH=each \
     -v "$PWD:/work" -w /work --tmpfs /tmp "${mnts[@]}" "$IMAGE" "$@"
 }
 
@@ -107,6 +108,7 @@ print(sys.argv[2])
       *) echo "usage: office pdf merge <out.pdf> <files...> | office pdf split <in.pdf> <range> <out.pdf>"; exit 1 ;;
     esac ;;
   ocr) run_in ocrmypdf -l spa+eng --skip-text --output-type pdf "$1" "ocr-$1" && echo "ocr-$1" ;;
+  edit|editar) run_in officecli "$@" ;;
   csv)
     run_in python3 -c '
 import sys, pathlib, pandas as pd
@@ -135,5 +137,5 @@ for col in df.columns:          # "$9.77" and "1.234,56" become numbers
 con = duckdb.connect(); con.register("t", df)
 print(con.execute(sys.argv[2]).df().to_string(index=False))
 ' "$1" "$2" ;;
-  *) echo "usage: office {report|metrics|audit|convert|text|render|pdf|ocr|csv|sql} ... (Spanish aliases: informe, metricas, auditar, convertir, texto)" >&2; exit 1 ;;
+  *) echo "usage: office {report|metrics|audit|convert|text|render|pdf|ocr|csv|sql|edit} ... (Spanish aliases: informe, metricas, auditar, convertir, texto, editar)" >&2; exit 1 ;;
 esac

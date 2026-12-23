@@ -85,6 +85,14 @@
   skill: office-files
   since: 2026-12
 
+- capability: office-document-edit
+  family: office
+  command: office edit
+  package: officecli==1.0.166
+  example: "office edit set acta.docx '/body/p[1]' --prop align=center"
+  skill: office-files
+  since: 2026-12
+
 - capability: scanned-ocr
   family: office
   command: office ocr

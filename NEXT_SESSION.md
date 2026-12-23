@@ -8,6 +8,16 @@
 
 ## Ahora (lo que hay que saber sin preguntar)
 
+- **Caja office con OfficeCLI (2026-12-23)**: `office:1` reconstruida en Sivasa y GSF con **OfficeCLI 1.0.166**
+  (pinneado + `SHA256SUMS` en el `Dockerfile`, `sudo office edit <verbo>` en el wrapper, `OFFICECLI_NO_AUTO_RESIDENT=1`
+  para flush en contenedor `--rm`); capability `office-document-edit` en `ops/toolbox/inventory.yml`; skill
+  `office-files` actualizada en repo y en las instancias (Sivasa v4, GSF v3) conservando sus textos propios; probado
+  como usuario agente (crear `.docx`, párrafo+run, validar, convertir a PDF, dueño correcto). Prueba: `sudo office edit
+  --version`. **Revisión de versiones (solo informe, sin aplicar)**: 11 de 16 paquetes pip tienen versión nueva
+  (mayores: pandas 3.1.2, duckdb 2.0.1, Pillow 13.0.0, pypdf 7.4.2, ocrmypdf 17.15.1; menores: numpy 2.5.5,
+  matplotlib 3.11.2, xlsxwriter 3.3.7, PyYAML 6.0.5, pdfplumber 0.11.11, tabulate 0.10.0); imagen base
+  `python:3.12-slim` sin pin de digest; apt en Debian trixie (LibreOffice 26.8.3.1, pandoc 3.1.11.1, qpdf 12.2.0,
+  tesseract 5.5.0, ghostscript 10.05.1). Decidir si se actualizan (requieren pruebas) o se dejan como están.
 - **Pruebas de UI pendientes (usuario, 2026-12-24)**: el usuario iba a probar en la app las novedades de
   `brand-764c493` (subida de archivos/lista de nombres, «No leídos ↓» e hilos, Storage por agente, agentes autónomos
   sin tope de turnos, modelos Opus/Sonnet 5.6, llamadas, dispositivos/browsers, delegación Orca/T3) y confirmar los
@@ -239,6 +249,15 @@
 ## Sesiones
 
 ### 2026-12-23
+- **OfficeCLI en la caja**: binario `1.0.166` (Apache-2.0, release pinneado y checksum verificado en el build) dentro
+  de `office:1`; wrapper `sudo office edit|editar <verbo>`; inventario con `office-document-edit`; README de la caja
+  y skill `ops/office/skill/SKILL.md` actualizados; `ops/toolbox/check.sh` OK. Imagen reconstruida en Sivasa y GSF
+  (2.38 GB), probada con usuarios agente (crear/editar `.docx`, validar, convertir a PDF; archivos del agente). No se
+  instaló nada en el host ni en homes de agentes. Skill `office-files` subida a v4 (Sivasa) y v3 (GSF) conservando
+  sus personalizaciones (auditada y con snapshot de Undo).
+- **Revisión de versiones (pendiente de decisión)**: 11/16 paquetes pip con versión nueva (ver bullet en «Ahora»);
+  todas las versiones actuales de la imagen documentadas; no se aplicó ninguna actualización para no romper `report.py`
+  sin pruebas.
 - **Documentación del proceso**: `ops/AGENTS.md` §4.b (receta paso a paso actualizar+desplegar con plantilla de monitor
   `setsid`+log+`.exit` y verificaciones por hito) y §5.b (recursos/monitoreo/preflight/GHCR `Accept`); puntero en el
   bloque del fork de `AGENTS.md`. Commit `c14f0ad240`.

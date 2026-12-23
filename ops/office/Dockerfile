@@ -24,6 +24,16 @@ RUN pip install --no-cache-dir \
       python-docx==1.2.0 python-pptx==1.0.2 pypdf==6.1.3 pdfplumber==0.11.7 \
       duckdb==1.4.2 Pillow==12.3.0 ocrmypdf==16.10.2 tabulate==0.9.0
 
+# OfficeCLI: .docx/.xlsx/.pptx create/read/edit. Pinned release, checksum verified at build; single static binary,
+# no network at runtime. Upgrade = bump OFFICECLI_VERSION (ops/toolbox/inventory.yml + skill in the same commit).
+ARG OFFICECLI_VERSION=1.0.166
+RUN curl -fsSL -o /tmp/officecli-linux-x64 "https://github.com/iOfficeAI/OfficeCLI/releases/download/v${OFFICECLI_VERSION}/officecli-linux-x64" \
+ && curl -fsSL -o /tmp/SHA256SUMS "https://github.com/iOfficeAI/OfficeCLI/releases/download/v${OFFICECLI_VERSION}/SHA256SUMS" \
+ && (cd /tmp && awk '$2=="officecli-linux-x64"{print $1"  officecli-linux-x64"}' SHA256SUMS | sha256sum -c -) \
+ && install -m 0755 /tmp/officecli-linux-x64 /usr/local/bin/officecli \
+ && rm -f /tmp/officecli-linux-x64 /tmp/SHA256SUMS \
+ && officecli --version
+
 # El generador de informes gerenciales (skill `informe-gerencial` del operador).
 COPY toolkit /opt/toolkit
 # Los agentes son usuarios distintos: la herramienta debe poder leerse con cualquier UID.
