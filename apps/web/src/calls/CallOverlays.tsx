@@ -25,7 +25,7 @@ import { lookOf } from "@/lib/look";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { useCallShown, useCallState, useCalls } from "./CallProvider";
 import { CallClock, CallControls, CallDrop } from "./CallStage";
-import { CallTile, useCallName } from "./CallTile";
+import { CallTile, tileFitStyle, useCallName } from "./CallTile";
 import { useConversationName, useIsDm, useOpenCall } from "./conversation";
 import { usePopOut } from "./pop-out";
 import { RecordingBadge } from "./recording";
@@ -54,11 +54,7 @@ function MiniTiles({
     gap: MINI_GAP,
   });
   return (
-    <div
-      className="call-mini__tiles"
-      data-call-tiles
-      style={{ gridTemplateColumns: `repeat(${fit.columns}, ${fit.width}px)`, gridAutoRows: `${fit.height}px` }}
-    >
+    <div className="call-mini__tiles" data-call-tiles style={tileFitStyle(fit, MINI_GAP)}>
       {shown.map((m) => (
         <CallTile key={m.identity} member={m} me={m.identity === me} plain={plain} />
       ))}
@@ -72,8 +68,10 @@ function MiniTiles({
  */
 function MiniBar() {
   const { t } = useTranslation();
-  const s = useCallState((x) => x);
-  const place = useConversationName()(s.channelId);
+  const channelId = useCallState((x) => x.channelId);
+  const status = useCallState((x) => x.status);
+  const startedAt = useCallState((x) => x.startedAt);
+  const place = useConversationName()(channelId);
   return (
     <CallControls
       compact
@@ -81,18 +79,31 @@ function MiniBar() {
         <span className="call-mini__who">
           <b>{place}</b>
           <span className="call-mini__time">
-            {s.status === "connected" ? (
-              <CallClock since={s.startedAt} />
-            ) : s.status === "reconnecting" || s.status === "lost" ? (
+            {status === "connected" ? (
+              <CallClock since={startedAt} />
+            ) : status === "reconnecting" || status === "lost" ? (
               <CallDrop inline />
             ) : (
               <span className="call-clock">{t("call.connecting")}</span>
             )}
-            <RecordingBadge channelId={s.channelId} size="sm" />
+            {/* Its dot alone: the word and its time would wrap to a third line the bar has no room for. */}
+            <RecordingBadge channelId={channelId} size="dot" />
           </span>
         </span>
       }
     />
+  );
+}
+
+/** Nobody hears my microphone: the words alone, with Back to the call for the microphones to pick from. */
+function MiniMicTrouble() {
+  const { t } = useTranslation();
+  const trouble = useCallState((x) => (x.status === "connected" ? x.micTrouble : null));
+  if (!trouble) return null;
+  return (
+    <div className="call-mini__trouble">
+      <p role="alert">{t(`call.micTrouble.${trouble}`)}</p>
+    </div>
   );
 }
 
@@ -236,6 +247,7 @@ function FloatingMini({ onPopOut }: { onPopOut?: () => void }) {
     >
       <MiniTiles size={shown} count={fitted.shown} plain />
       <MiniCorner onPopOut={onPopOut} back={back} />
+      <MiniMicTrouble />
       <MiniBar />
       <span
         className="call-mini__grip"
@@ -272,6 +284,7 @@ function PoppedOut({ win }: { win: Window }) {
     <div className="call-mini call-mini--window">
       <MiniTiles size={size} plain />
       <MiniCorner back={back} />
+      <MiniMicTrouble />
       <MiniBar />
     </div>,
     win.document.body,
@@ -286,10 +299,11 @@ function PoppedOut({ win }: { win: Window }) {
 function MiniCall() {
   const { t } = useTranslation();
   const calls = useCalls();
-  const s = useCallState((x) => x);
-  const inCall = Boolean(calls && s.callId && s.channelId);
+  const callId = useCallState((x) => x.callId);
+  const channelId = useCallState((x) => x.channelId);
+  const inCall = Boolean(calls && callId && channelId);
   const pop = usePopOut(inCall);
-  const shownHere = useCallShown(s.channelId);
+  const shownHere = useCallShown(channelId);
   const size = useWindowSize(pop.floating);
   if (!calls || !inCall) return null;
   if (pop.win) return <PoppedOut win={pop.win} />;
@@ -298,6 +312,7 @@ function MiniCall() {
       <div className="call-mini call-mini--window call-mini--float">
         <MiniTiles size={size} plain />
         <MiniCorner back={{ label: t("call.backToApp"), run: pop.close }} />
+        <MiniMicTrouble />
         <MiniBar />
       </div>
     );

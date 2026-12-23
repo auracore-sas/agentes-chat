@@ -47,6 +47,7 @@ import { callScreenIdle } from "./calls/tools";
 import { CHANNEL_DELETE_JOB, purgeChannel } from "./channel-deletion";
 import { announceJoins, CHANNEL_JOINED_JOB } from "./channel-joins";
 import { tellChannelLead } from "./channel-lead";
+import { CLI_RELEASES_JOB, type CliReleaseDeps, checkCliReleases } from "./cli-releases";
 import { CODING_POLL, pollCodingTask } from "./coding/tasks";
 import { COMPUTER_DOWN_JOB, noticeComputerDown } from "./computer-down";
 import { crowdedAgents, publishQueueChanged } from "./computer-queue";
@@ -99,6 +100,7 @@ import {
   relayQueuedFeedback,
   sendQueuedFeedback,
 } from "./feedback";
+import { FILE_HASH_JOB, hashStoredFile } from "./file-uploads";
 import { fireFirstDeliveries } from "./first-delivery";
 import { FOLLOW_UP_JOB, wakeFollowUp } from "./follow-through";
 import { cutText } from "./format";
@@ -176,7 +178,6 @@ import type { SkillDeps } from "./skills";
 import { FIRST_DELIVERY_JOB, SURFACE_PLAN_JOB, TEAM_HELLO_JOB } from "./standing";
 import { ROUTE_RELEASED_JOB } from "./steering";
 import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from "./storage";
-import { postStretchCard, STRETCH_JOB, type StretchHold } from "./stretch";
 import { forgetReplyWords } from "./support-requests";
 import {
   fallBack,
@@ -274,6 +275,8 @@ export interface JobDeps extends RunExecutorDeps {
   mail?: MailAdapters | null;
   /** Websites' icons (ADR 0278 §9): the sites a new message names; absent: none are fetched. */
   siteIcons?: SiteIcons;
+  /** The coding CLIs follow their vendors' releases (job `clis.releases`, ADR 0327); absent: never read. */
+  cliReleases?: Omit<CliReleaseDeps, "db" | "pubsub">;
   /** What a deleted workspace leaves in the server's log (job `org.delete`). */
   log?: {
     info(message: string, data?: Record<string, unknown>): void;
@@ -799,7 +802,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         // started their runs in the same statement as the message (postPersonMessage).
         const [outside, refused] = await Promise.all([outsideAgents(message), refusedReach(message)]);
         if (message.mentionedAgentIds.length > 0) {
-          // No cap on hand-offs between agents: the stretch's limits hold a run agents start (`startOrJoinRun`).
+          // No cap on hand-offs between agents but the silent depth backstop (`maxHops`) and the budgets.
           const handed = await delegatedAgents(message, outside, { wakeAll: Boolean(actingRoutine) });
           // An agent the run already asked or handed this to (ask_agent, tell_agent) has it: the mention doesn't wake it
           // again, or it would answer the person here too, besides the agent that asked.
@@ -966,10 +969,6 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       const p = job.payload as { replyId: string; triggerId: string; agentId: string; look: number };
       await reportMentionReplies(deps.db, orgOf(job), p, { maxHops: deps.maxHops });
     },
-    // A stretch's limit held a wake-up: its pause card, with Continuar (ADR 0089).
-    [STRETCH_JOB]: async (job) => {
-      await postStretchCard({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), job.payload as unknown as StretchHold);
-    },
     // A vote's time came: it closes and the agent hears the result (ADR 0113).
     [POLL_CLOSE_JOB]: async (job) => {
       if (!deps.artifacts) throw new Error("Files are unavailable");
@@ -1130,6 +1129,9 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [CALL_SWEEP_JOB]: async () => {
       if (deps.calls) await sweepCalls(deps.calls);
     },
+    [CLI_RELEASES_JOB]: async () => {
+      if (deps.cliReleases) await checkCliReleases({ db: deps.db, pubsub: deps.pubsub, ...deps.cliReleases });
+    },
     [CALL_SAY_JOB]: async (job) => {
       if (!deps.calls) return;
       const { callId, agentId, runId, status, personId, text } = job.payload;
@@ -1169,6 +1171,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [VOICE_JOB]: async (job, ctx) => {
       if (!deps.voice) throw new PermanentJobError("no voice engine configured");
       await transcribeVoiceClip(deps.voice, String(job.payload.clipId), { finalAttempt: ctx.finalAttempt });
+    },
+    [FILE_HASH_JOB]: async (job) => {
+      if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
+      await hashStoredFile(deps.artifacts, String(job.payload.artifactId), Number(job.payload.version));
     },
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");

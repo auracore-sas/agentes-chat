@@ -165,6 +165,7 @@ import {
   workContinuable,
   workFailuresShown,
   workIsOver,
+  worksBelow,
 } from "@agenteschat/client/lib/long-work";
 import { messageToolOff, supersededBrainNotices } from "@agenteschat/client/lib/machine-outages";
 import { hasWideBlock } from "@agenteschat/client/lib/markdown";
@@ -423,7 +424,7 @@ import { LiveQuoteBar, LiveRefLine } from "@/components/live/TalkBits";
 import { useFileTalk } from "@/components/live/talk";
 import { AwayPill, WaitingCard } from "@/components/MachineOutages";
 import { useMediaTabs } from "@/components/MediaPicker";
-import { MemberPickerRows, memberOf, type PickKey, useMemberRows } from "@/components/MemberPicker";
+import { MemberPickerRows, memberOf, type PickKey, RightHandPickRow, useMemberRows } from "@/components/MemberPicker";
 import { MessageFeedback } from "@/components/MessageFeedback";
 import { MessageMoreMenu, PersonMessageActions, ReplyButton, useMessageMenu } from "@/components/MessageMore";
 import { MessageReceipts, SeenMark } from "@/components/MessageReceipts";
@@ -511,6 +512,7 @@ import { ApprovalSource, WaitingLine } from "@/components/WaitingLine";
 import { PushAskContext, PushAskInline, usePushAsk } from "@/components/WebPush";
 import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark, WorkingStack } from "@/components/WorkingLine";
+import { ReplyWidgets } from "@/components/widgets/ReplyWidgets";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
 import { MAX_ATTACHMENTS, type PendingFile, useComposerFiles } from "@/hooks/useComposerFiles";
@@ -2970,6 +2972,8 @@ function ChannelView({
                   run: () => void thisMac.openMicrophoneSettings().catch(() => {}),
                 });
               else toast.show(t("voice.blockedWeb"), "error");
+            } else if (notice === "asking") {
+              toast.show(t("voice.asking"));
             } else {
               toast.show(t(`voice.${notice}`), "error");
             }
@@ -3733,6 +3737,7 @@ function ChannelView({
                                 onSeeAsk={seeAsk}
                                 consultBlocks={consultGroups.nearEnd}
                                 handoffsInView={handoffsInView}
+                                messages={consultRows}
                               />
                             )}
                           </section>
@@ -3783,6 +3788,7 @@ function ChannelView({
                             onSeeWaiting={seeWaiting}
                             consultBlocks={consultGroups.nearEnd}
                             handoffsInView={handoffsInView}
+                            messages={consultRows}
                             member={isMember}
                           />
                           {/* Requests from elsewhere have no row to leave a stub in. They share the local dock. */}
@@ -3839,7 +3845,7 @@ function ChannelView({
                               {actions.quote && (
                                 <QuoteSelection
                                   scope={scroller}
-                                  onQuote={(text, messageId) => actions.quote?.(text, { kind: "message", messageId })}
+                                  onQuote={(text, source) => actions.quote?.(text, source)}
                                 />
                               )}
                               <div data-docked-field="">
@@ -4872,9 +4878,9 @@ function ChoiceReply({ body, meta }: { body: string; meta: Record<string, unknow
 }
 
 /**
- * Under a stopped answer: "Parado por você · Continuar", or "No limite de passos · Continuar" under the
- * reply of a run that reached its step limit, or just Continuar under the end of a long work its AI provider failed. Continuar starts a new run of the same agent from where it
- * stopped; it goes away for everyone once someone pressed it.
+ * Under a stopped answer: "Parado por você · Continuar", or just Continuar under the end of a long work its AI
+ * provider failed. Continuar starts a new run of the same agent from where it stopped; it goes away for everyone once
+ * someone pressed it.
  */
 function StoppedLine({
   runId,
@@ -4891,11 +4897,8 @@ function StoppedLine({
   byAgentId?: string | null;
   /** Nobody stopped it: why (`run.agent_archived`…), said in the person's language. */
   code?: string | null;
-  /**
-   * The run ended at its step limit, or because it got stuck (`meta.stepLimit`), or its long work failed on its AI
-   * provider (`meta.workEnd`, whose text already says so): nobody stopped it.
-   */
-  limit?: "steps" | "stuck" | "failed";
+  /** Its long work failed on its AI provider (`meta.workEnd`, whose text already says so): nobody stopped it. */
+  limit?: "failed";
   /** Who may continue: the same people who may stop it. */
   owner: { agentId: string; channelId: string; threadId: string; triggerMessageId?: string | null } | null;
   /** The stopped reply, once it is saved (its meta says when it was continued). */
@@ -4910,17 +4913,11 @@ function StoppedLine({
   const stop = useStopNotice(runId);
   // The agent works here again, or wrote after the stop: it went on, so the stop is over and offers nothing.
   const movedOn = useStopMovedOn(runId);
-  // Its words when no person stopped it: the step limit, stuck, or its cause (an archived agent, a closed workspace);
-  // long work its provider cut off says it in its text.
-  const fallback = limit
-    ? limit === "failed"
-      ? null
-      : t(limit === "stuck" ? "run.stuck" : "run.stepLimit")
-    : !byUserId && !stop
-      ? (runErrorText(t, code) ?? t("run.stopped"))
-      : null;
+  // Its words when no person stopped it: its cause (an archived agent, a closed workspace); long work its provider cut
+  // off says it in its text.
+  const fallback = limit ? null : !byUserId && !stop ? (runErrorText(t, code) ?? t("run.stopped")) : null;
   const said = Boolean(stop || byUserId || fallback);
-  // Only a run a person stopped, one at its step limit, or long work its provider cut off, picks up again.
+  // Only a run a person stopped, or long work its provider cut off, picks up again.
   const can = Boolean(
     runId && (byUserId || stop || limit) && owner && !continued && !movedOn && canStop(owner, message),
   );
@@ -5100,6 +5097,8 @@ interface WorkHere {
   consultBlocks: ReadonlySet<string>;
   /** Hand-offs whose line under the reply that handed them is on screen: it says them, with its own Ver. */
   handoffsInView: ReadonlySet<string>;
+  /** The conversation's messages: the long works among them whose card is further up (`worksBelow`). */
+  messages: readonly MessageType[];
 }
 
 /**
@@ -5107,16 +5106,22 @@ interface WorkHere {
  * then agents at work), and apart from them the people typing or recording, for the line above the composer. A person
  * stays there `TYPING_LINGER_MS` past their last frame. Ticks each second while someone is.
  */
-function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks, handoffsInView }: WorkHere) {
+function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks, handoffsInView, messages }: WorkHere) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const all = useStreams((s) => runsInChannel(s, channelId).filter((r) => visible?.current(r) ?? true), sameRuns);
   const runs = all.filter((r) => r.status !== "failed");
+  // Long work whose card what came after pushed up (ADR 0121): the last row speaks for it too.
+  const aside = useStreams((s) => s.aside);
+  const works = useMemo(
+    () => worksBelow(t, messages, threadId, all, (id) => aside?.[id]),
+    [t, messages, threadId, all, aside],
+  );
   const typing = useLive((s) => s.typing[channelId]);
   // Ticks while someone is on it (a question out counts: seen on the last render).
   const asking = useRef(false);
-  const now = useSecond(runs.length > 0 || Boolean(typing) || asking.current);
+  const now = useSecond(runs.length > 0 || works.length > 0 || Boolean(typing) || asking.current);
   // An agent asking another one: "Dev está perguntando ao Infra… 0:12" (its run pauses meanwhile).
   const heard = useLive(
     (s) => consultsIn(s.consults, channelId, now).filter((c) => visible?.current(c) ?? true),
@@ -5149,9 +5154,9 @@ function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks,
   const ids = typingIn({ [channelId]: typing ?? {} }, channelId, now - TYPING_LINGER_MS, me.user.id, threadId);
   const agentName = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
   const personName = (id: string) => dir.memberById.get(id)?.name;
-  const entries = barEntries(runs, [], agentName, personName, consults);
+  const entries = barEntries([...works, ...runs], [], agentName, personName, consults);
   const people = barEntries([], ids, agentName, personName);
-  return { runs, entries, people, now };
+  return { runs, works, entries, people, now };
 }
 
 /**
@@ -5255,16 +5260,17 @@ function ActivityBar({
  * across its words. No stop (the composer's is there) and no trail of what it did: its reply's block shows that once
  * it posts. With several at work the line says them all and each face wears its own aura, all in the same tile. Only
  * agents: people typing are the line above the composer (`ActivityBar`). A question or hand-off out keeps its own
- * phrase, time and "Ver".
+ * phrase, time and "Ver". Long work whose card is further up has its "Ver" too, to that card (`worksBelow`).
  */
 function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) => void }) {
   const { t, i18n } = useTranslation();
   const look = useContext(MessageLookContext);
-  const { runs, entries, now } = useWorkHere(here);
+  const { runs, works, entries, now } = useWorkHere(here);
   const agents = entries.filter((e) => e.type === "agent");
   const lead = agents[0];
   // The time, the step and the app are one agent's: with several, the line can't say whose.
-  const solo = agents.length === 1 && lead ? runs.find((r) => r.agentId === lead.id) : undefined;
+  const work = agents.length === 1 && lead ? works.find((r) => r.agentId === lead.id) : undefined;
+  const solo = work ?? (agents.length === 1 && lead ? runs.find((r) => r.agentId === lead.id) : undefined);
   const step = solo && lead && !lead.consult ? barStep(t, solo, i18n.language, now) : null;
   const app = solo && step !== null ? barApp(solo, now) : null;
   // One agent's question or hand-off still out (ADR 0095 addendum): the consulted agent's state, its time, and "Ver",
@@ -5272,12 +5278,16 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
   const consult = agents.length === 1 && lead?.consult?.status === "asking" ? lead.consult : undefined;
   const consultAsk = consult?.yours ? askOf(here.pendingAsks, consult.to, consult.toRun) : null;
   const consultTime = barConsultTime(i18n.language, consult, now);
-  const openTalk = useChannelActions()?.openConsultation;
+  const actions = useChannelActions();
+  const openTalk = actions?.openConsultation;
   const seeConsult = consultAsk
     ? () => onSeeAsk(consultAsk.ask.id)
     : consult?.id && openTalk
       ? () => openTalk(consult.id as string)
       : undefined;
+  // Long work: its card up there, with its task, its latest steps and its Stop.
+  const seeWork = work && step !== null && actions?.jumpTo ? () => actions.jumpTo?.(work.anchorId) : undefined;
+  const see = seeConsult ?? seeWork;
   const consultTip =
     consult?.kind === "note" && lead
       ? t("chat.consult.handedOff", { to: consult.toName, from: lead.name, context: agentGrammar(lead.name).context })
@@ -5287,7 +5297,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
   const openBrowser = browsing ? () => requestBrowserCard({ agentId: browsing.agentId }) : undefined;
   // Its last code and that code's output, from its first command until its reply: "See code" stays between two
   // commands (and the code stays open, showing the last one), or the row would change under the pointer each time.
-  const code = solo && step !== null ? lastCodeCall(solo) : undefined;
+  const code = solo && !work && step !== null ? lastCodeCall(solo) : undefined;
   const [codeOpenFor, setCodeOpenFor] = useState<string | null>(null);
   const codeOpen = Boolean(code) && codeOpenFor === solo?.runId;
   if (entries.length === 0) return null;
@@ -5373,12 +5383,12 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
               onClick={openBrowser}
             />
           )}
-          {seeConsult && (
+          {see && (
             <>
               <span className="ac-typing__sep" aria-hidden="true" />
-              <button type="button" className="ac-typing__see" onClick={seeConsult}>
+              <Button variant="bare" className="ac-typing__see" onClick={see}>
                 {t("run.strip.see")}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -5528,9 +5538,6 @@ export const TimelineMessage = memo(function TimelineMessage({
         : null,
     [foldsTalk, m, body, dir.agentByHandle],
   );
-  // The reply of a run that reached its step limit, or that stopped because it got stuck: Continuar under it too.
-  const ended = stopped.canceled ? undefined : (m.meta?.stepLimit as { stuck?: unknown } | undefined);
-  const atLimit = ended ? (ended.stuck === true ? "stuck" : "steps") : undefined;
   // A long work's end after its AI provider failed: Continuar under it as well.
   const providerCut = m.author.type === "agent" && Boolean(workContinuable(m.meta));
 
@@ -6114,13 +6121,13 @@ export const TimelineMessage = memo(function TimelineMessage({
               {m.author.type === "agent" && meta.speedFallback === true && <SpeedFallbackLine agent={agent} />}
               {m.author.type === "agent" && standIn && <ModelStandInLine text={standIn} agent={agent} meta={meta} />}
               {spilled && <SpilledLine text={spilled} />}
-              {(stopped.canceled || atLimit || providerCut) && (
+              {(stopped.canceled || providerCut) && (
                 <StoppedLine
                   runId={m.agentRunId}
                   byUserId={stopped.byUserId}
                   byAgentId={stopped.byAgentId}
                   code={stopped.code}
-                  limit={providerCut ? "failed" : atLimit}
+                  limit={providerCut ? "failed" : undefined}
                   owner={
                     m.author.type === "agent" && m.author.id
                       ? { agentId: m.author.id, channelId: m.channelId, threadId: m.threadId ?? m.id }
@@ -6206,6 +6213,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {issueWork && (
                 <IssueWorkCard work={issueWork} authorId={m.author.type === "person" ? (m.author.id ?? null) : null} />
               )}
+              {m.author.type === "agent" && !m.local && <ReplyWidgets meta={m.meta} />}
               {!captioned && attachments}
               {/* What waits for a person's click comes last, after the words. */}
               {approvalId && (
@@ -7021,6 +7029,7 @@ function AddMembersDialog({
                 : t("channelMembers.addEveryone", { org: org.name, channel: channel.name })}
             </p>
           )}
+          <RightHandPickRow query={q} />
           <MemberPickerRows
             rows={rows}
             selected={selected}

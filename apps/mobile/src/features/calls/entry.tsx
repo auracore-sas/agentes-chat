@@ -1,12 +1,12 @@
 import { keys, useChannels, useDms } from "@agenteschat/client";
 import { inCallWords } from "@agenteschat/client/lib/call-card";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useRealtime } from "@/providers/realtime";
-import { Button, FacePile, type HeaderMenuItem, liquidHere, Text, TOOL_H, useTheme, useToast } from "@/ui";
+import { Button, FacePile, type HeaderMenuItem, LineIcon, liquidHere, Text, TOOL_H, useTheme, useToast } from "@/ui";
 import { ComposerBackdrop } from "@/ui/Composer";
 import { composerGlass } from "@/ui/field-surface";
 import { router } from "@/ui/navigation";
@@ -14,11 +14,21 @@ import { controlRadius } from "@/ui/radius";
 import { SPACE } from "@/ui/rhythm";
 import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
-import { inCall, liveCallIn, offersCall, ringEventOf, stripFaces } from "./logic";
+import { useSurface } from "../shared/parts";
+import {
+  homeCalls,
+  inCall,
+  inElsewhere,
+  JOIN_LIMIT_MS,
+  liveCallIn,
+  offersCall,
+  ringEventOf,
+  stripFaces,
+} from "./logic";
 import { callKeys, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
-import { callNow, joinCall, useCallSession } from "./session";
+import { callLeft, callNow, joinCall, useCallSession } from "./session";
 import type { CallView } from "./types";
 
 /** Where a call happens, in words: a channel's name, or who a DM is with. */
@@ -45,7 +55,8 @@ export function useInCallText(kind: "person" | "agent", id: string): string | nu
 
 /**
  * Starts the conversation's call or joins the one live there, then opens it. A server or workspace without calls
- * answers `call.unavailable`: said in the person's words, nothing else changes.
+ * answers `call.unavailable`: said in the person's words, nothing else changes. `again`: from the screen of a call that
+ * didn't connect, which the new one takes the place of.
  */
 export function useStartCall() {
   const calls = useCalls();
@@ -57,7 +68,7 @@ export function useStartCall() {
   const { t, i18n } = useTranslation();
   const [pending, setPending] = useState(false);
   const start = useCallback(
-    async (channelId: string) => {
+    async (channelId: string, again = false) => {
       const here = callNow();
       if (here && here.channelId === channelId && here.status !== "ended") {
         router.push(`/call/${here.callId}`);
@@ -66,10 +77,16 @@ export function useStartCall() {
       if (pending || !meId) return;
       setPending(true);
       try {
-        const answer = await calls.start(orgId, channelId, `phone-${Date.now().toString(36)}`);
+        await callLeft();
+        const answer = await answerWithin(
+          calls.start(orgId, channelId, `phone-${Date.now().toString(36)}`),
+          JOIN_LIMIT_MS,
+        );
         qc.setQueryData(callKeys.call(orgId, answer.call.id), answer.call);
         void qc.invalidateQueries({ queryKey: callKeys.live(orgId) });
-        router.push(`/call/${answer.call.id}`);
+        const screen = `/call/${answer.call.id}` as const;
+        if (again) router.replace(screen);
+        else router.push(screen);
         await joinCall({
           calls,
           orgId,
@@ -105,7 +122,8 @@ export function useJoinCall() {
       if (pending || !meId) return;
       setPending(true);
       try {
-        const answer = await calls.token(orgId, callId);
+        await callLeft();
+        const answer = await answerWithin(calls.token(orgId, callId), JOIN_LIMIT_MS);
         await joinCall({ calls, orgId, callId, channelId, meId, join: answer, realtime: connection });
       } catch (error) {
         toast({ title: errorText(t, error, i18n.language), icon: "x" });
@@ -157,9 +175,11 @@ export function useCallStrip(channelId: string, enabled: boolean) {
   const session = useCallSession();
   const live = liveCallIn(useLiveCalls(enabled && available).data, channelId);
   const { start, pending } = useStartCall();
+  const meId = useMeId() ?? "";
   return useMemo(() => {
     if (!enabled || !available || !live) return null;
     const mine = session?.callId === live.id && session.status !== "ended";
+    const elsewhere = !mine && inElsewhere(live, meId, null);
     const count = live.participants.filter(inCall).length;
     return (
       <View style={[styles.strip, glass ? null : { backgroundColor: colors.raised, borderColor: colors.line }]}>
@@ -168,7 +188,7 @@ export function useCallStrip(channelId: string, enabled: boolean) {
           <View style={styles.stripLine}>
             {isCapturing(liveRecordingOf(live)) ? <RecordingDotSaid /> : null}
             <Text variant="subhead" numberOfLines={2} style={styles.stripText}>
-              {t("mobile.phoneCall.liveHere", { count })}
+              {elsewhere ? t("mobile.phoneCall.inElsewhere") : t("mobile.phoneCall.liveHere", { count })}
             </Text>
           </View>
           <StripFaces call={live} />
@@ -176,13 +196,81 @@ export function useCallStrip(channelId: string, enabled: boolean) {
         <Button
           variant="primary"
           size="sm"
-          label={t(mine ? "mobile.phoneCall.returnToCall" : "mobile.phoneCall.joinCall")}
+          label={t(
+            mine
+              ? "mobile.phoneCall.returnToCall"
+              : elsewhere
+                ? "mobile.phoneCall.joinHere"
+                : "mobile.phoneCall.joinCall",
+          )}
           loading={pending}
           onPress={() => void start(channelId)}
         />
       </View>
     );
-  }, [enabled, available, live, session, colors, glass, t, pending, start, channelId]);
+  }, [enabled, available, live, session, colors, glass, t, pending, start, channelId, meId]);
+}
+
+/**
+ * On top of the home, while a call goes on in a conversation this person reads and this phone isn't in it: where, who
+ * is in it, and Join. One they are in on another device (a computer) says so first, with Join on this phone.
+ */
+export function LiveCallNotices() {
+  const available = useCallsAvailable();
+  const session = useCallSession();
+  const meId = useMeId() ?? "";
+  const live = useLiveCalls(available).data;
+  const here = session && session.status !== "ended" ? session.callId : null;
+  const shown = homeCalls(live, meId, here);
+  if (!available || shown.length === 0) return null;
+  return (
+    <View style={styles.homeList}>
+      {shown.map(({ call, elsewhere }) => (
+        <LiveCallNotice key={call.id} call={call} elsewhere={elsewhere} />
+      ))}
+    </View>
+  );
+}
+
+function LiveCallNotice({ call, elsewhere }: { call: CallView; elsewhere: boolean }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const surface = useSurface();
+  const place = useCallPlace(call.channelId);
+  const { start, pending } = useStartCall();
+  const count = call.participants.filter(inCall).length;
+  const title = elsewhere ? t("mobile.phoneCall.inElsewhereHome") : t("mobile.phoneCall.liveIn", { count });
+  return (
+    <View style={[styles.homeCard, surface]}>
+      <View
+        style={styles.homeLine}
+        accessible
+        accessibilityRole="summary"
+        accessibilityLabel={[title, place].filter(Boolean).join(", ")}
+      >
+        <LineIcon name="call" variant="callout" size={16} color={colors.ok} />
+        <View style={styles.homeWords}>
+          <Text variant="callout" tone="ink" style={styles.homeTitle}>
+            {title}
+          </Text>
+          {place ? (
+            <Text variant="footnote" tone="muted">
+              {place}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      <StripFaces call={call} />
+      <Button
+        variant="primary"
+        size="sm"
+        wide
+        label={t(elsewhere ? "mobile.phoneCall.joinHere" : "mobile.phoneCall.joinCall")}
+        loading={pending}
+        onPress={() => void start(call.channelId)}
+      />
+    </View>
+  );
 }
 
 const FACE = 24;
@@ -247,4 +335,10 @@ const styles = StyleSheet.create({
   stripWords: { flex: 1, minWidth: 0, gap: SPACE[2] },
   stripLine: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   stripText: { flex: 1, minWidth: 0 },
+  // As the home's other notices (an invitation, a computer being set up): a card under the title, a full-width action.
+  homeList: { paddingHorizontal: SPACE[4], paddingTop: SPACE[1], paddingBottom: SPACE[2], gap: SPACE[2] },
+  homeCard: { borderRadius: 20, paddingHorizontal: SPACE[4], paddingVertical: SPACE[3], gap: SPACE[3] },
+  homeLine: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
+  homeWords: { flex: 1, minWidth: 0, gap: SPACE[1] },
+  homeTitle: { fontWeight: "600" },
 });

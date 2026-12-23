@@ -568,6 +568,7 @@ const PLAIN_LINE = new Set([
   // A name an agent was asked aloud to invite: only the voice service meets these, and the agent says the line.
   "call.invitee_ambiguous",
   "call.invitee_not_found",
+  "call.already_in",
   // Recording a call: the recorder and the voice service meet the token, upload, size and agent-computer codes on
   // their own routes; `recording.already` is adopted by the app as the live recording; a stopped one is gone from the
   // bar.
@@ -647,6 +648,8 @@ const PLAIN_LINE = new Set([
   "host.own",
   "host.too_many",
   "host.needs_https",
+  // Only the operator API moves a coding CLI's release (ADR 0327): no person in the apps meets its refusal.
+  "unconfirmed",
   // Only an agent names a project by a name that isn't one, and the pickers offer only projects that exist.
   "issue_project.unknown",
   "issue_project.not_found",

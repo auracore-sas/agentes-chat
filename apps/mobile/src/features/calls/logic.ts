@@ -3,6 +3,7 @@ import { parseFaceEvent } from "@agenteschat/client/lib/call-faces";
 import { capTiles, raisedHands } from "@agenteschat/client/lib/call-grid";
 import { agentKeepsCallAwake } from "@agenteschat/client/lib/call-idle";
 import { activityOf, type CallMarks, isAtWork, marksOf, NO_MARKS } from "@agenteschat/client/lib/call-room";
+import { nearBottom } from "@agenteschat/client/lib/chat";
 import { workAuraColors } from "@agenteschat/ui/agent/aura";
 import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import { isCameraReaction } from "@agenteschat/ui/camera/catalog";
@@ -36,8 +37,6 @@ export const IDLE_PROMPT_MS = 4 * 60_000;
 export const IDLE_LEAVE_MS = 5 * 60_000;
 /** The server hears this device's activity at most this often. */
 export const ACTIVITY_EVERY_MS = 30_000;
-/** Caption lines kept: the call's recent lines, scrolled back in their box; older ones are in the recap. */
-export const CAPTION_LINES = 50;
 
 export const personIdentity = (userId: string) => `u:${userId}`;
 export const agentIdentity = (agentId: string) => `a:${agentId}`;
@@ -50,6 +49,13 @@ export function identityOf(identity: string): { kind: "person" | "agent"; id: st
 }
 
 export type IdlePhase = "awake" | "prompt" | "leave";
+
+/**
+ * How long joining may take before it fails, with a way to try again: the server's answer, then from the microphone to
+ * the media connected. The requests have no deadline of their own, and a network that lets no media through would
+ * leave the person in a silent call.
+ */
+export const JOIN_LIMIT_MS = 30_000;
 
 /** How this phone's call ended. `moved`: the person joined from another device, which took the seat. */
 export type CallEnd = "left" | "idle" | "ended" | "failed" | "moved" | "removed";
@@ -259,6 +265,28 @@ export function stripFaces(call: CallView): { shown: { kind: "person" | "agent";
   return { shown: all.slice(0, STRIP_FACES), more: Math.max(0, all.length - STRIP_FACES) };
 }
 
+/** I am in this call from another device (a computer, another phone): this phone isn't in it. */
+export const inElsewhere = (call: CallView, meId: string, hereCallId: string | null) =>
+  call.id !== hereCallId && call.participants.some((p) => p.kind === "person" && p.id === meId && inCall(p));
+
+/**
+ * The home's live calls: the ones I'm in on another device first, then the other channels' calls with someone in; never
+ * this phone's, nor a DM's I'm not in (it rang me).
+ */
+export const HOME_CALLS = 3;
+export function homeCalls(
+  calls: readonly CallView[] | undefined,
+  meId: string,
+  hereCallId: string | null,
+): { call: CallView; elsewhere: boolean }[] {
+  const live = (calls ?? []).filter((c) => c.state === "live" && c.id !== hereCallId && c.participants.some(inCall));
+  return live
+    .map((call) => ({ call, elsewhere: inElsewhere(call, meId, hereCallId) }))
+    .filter((c) => c.elsewhere || c.call.kind !== "dm")
+    .sort((a, b) => Number(b.elsewhere) - Number(a.elsewhere))
+    .slice(0, HOME_CALLS);
+}
+
 /** The live call in a conversation, if any. */
 export const liveCallIn = (calls: readonly CallView[] | undefined, channelId: string) =>
   calls?.find((c) => c.channelId === channelId && c.state === "live") ?? null;
@@ -376,15 +404,19 @@ export function captionOf(text: string): Caption | null {
   };
 }
 
-export interface CaptionLine extends Caption {
-  at: number;
-}
+/** The captions' box is about four lines tall: only at its very end does it follow the newest. */
+const CAPTIONS_END = 8;
 
-/** The captions after `caption` arrives: a line replaced by its own id, the newest `CAPTION_LINES` kept. */
-export function captionsAfter(lines: readonly CaptionLine[], caption: Caption, now: number): CaptionLine[] {
-  const next = lines.filter((l) => l.id !== caption.id);
-  if (caption.text.trim()) next.push({ ...caption, at: now });
-  return next.slice(-CAPTION_LINES);
+/**
+ * Whether the captions follow the newest line after a scroll: from its very end, until the person scrolls up. On the
+ * way down to a new line it still does, or a line growing meanwhile would stop it halfway.
+ */
+export function captionsFollow(
+  was: { follows: boolean; top: number },
+  box: { scrollHeight: number; scrollTop: number; clientHeight: number },
+): { follows: boolean; top: number } {
+  const top = box.scrollTop;
+  return { follows: nearBottom(box, CAPTIONS_END) || (was.follows && top >= was.top), top };
 }
 
 /** A call's running time as a clock: "4:07", "1:02:09". */

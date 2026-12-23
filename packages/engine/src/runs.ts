@@ -1,5 +1,5 @@
 import { providerAppealUrl } from "@agenteschat/adapters";
-import { and, type Executor, eq, notInArray, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, isNull, notInArray, type SQL, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { PROVIDERS, type ProviderCause, ProviderError, providerCause } from "@agenteschat/providers";
@@ -392,7 +392,7 @@ const PLAN_BRAINS: ReadonlySet<ComputerBrainKind> = new Set(["claude_code", "cod
 
 /** `cause@Provider: detail`, after a stored `provider_error:` or `gave_up:`. Older rows hold only the detail. */
 const PROVIDER_FAILURE =
-  /^(no_credit|invalid_key|no_access|plan_no_access|model_unavailable|rate_limit|down|timeout|unreachable|said|ours)@(.*?): ([\s\S]*)$/;
+  /^(no_credit|invalid_key|no_access|plan_no_access|model_unavailable|rate_limit|down|timeout|unreachable|too_many_tools|said|ours)@(.*?): ([\s\S]*)$/;
 
 /** A provider failure as a run stores it (`runErrorDetail` reads it back). */
 export function providerFailureText(kind: "provider_error" | "gave_up", error: ProviderError) {
@@ -639,18 +639,13 @@ export const canceledBySql = (error: SQL) =>
     then split_part(substring(${error} from ${sql.raw(String(CANCELED_BY.length + 1))}), '|', 1) end)`;
 
 /**
- * Whether Continuar can go on from how a run ended (`continueRun`): a person stopped it, its reply says it reached its
- * step limit or was stuck (`meta.stepLimit`), or its AI provider cut its background work off. A work that ended any
- * other way is followed up instead (`endWork`).
+ * Whether Continuar can go on from how a run ended (`continueRun`): a person stopped it, or its AI provider cut its
+ * background work off. A work that ended any other way is followed up instead (`endWork`).
  */
-export function continuableEnd(
-  run: Pick<AgentRun, "status" | "error" | "workId" | "transcript">,
-  reply: { meta: Record<string, unknown> } | null | undefined,
-) {
+export function continuableEnd(run: Pick<AgentRun, "status" | "error" | "workId" | "transcript">) {
   if (!run.transcript) return false;
   if (run.status === "canceled") return canceledBy(run.error) !== null;
-  if (run.status === "failed") return Boolean(run.workId) && providerFailure(run.error) !== null;
-  return run.status === "done" && Boolean(reply?.meta.stepLimit);
+  return run.status === "failed" && Boolean(run.workId) && providerFailure(run.error) !== null;
 }
 
 export const isTerminal = (status: RunStatus) => RUN_TRANSITIONS[status].length === 0;
@@ -743,6 +738,17 @@ export async function transitionRun(
         : undefined,
     );
     await releaseProfileTurns(db, row.id);
+    // Canceling a model choice ends only the launch still waiting for it. Remote work lives past the run.
+    const pending = (row.transcript as { pending?: { calls?: { codingLaunch?: unknown }[] } } | null)?.pending;
+    if (pending?.calls?.some((call) => call.codingLaunch)) {
+      const tasks = schema.codingTasks;
+      await db
+        .update(tasks)
+        .set({ state: "stopped", updatedAt: now, revision: sql`${tasks.revision} + 1` })
+        .where(
+          and(eq(tasks.orgId, row.orgId), eq(tasks.runId, row.id), eq(tasks.state, "waiting"), isNull(tasks.session)),
+        );
+    }
     // Failed or stopped, its requests no longer hold the agent's later actions on their cards (ADR 0182). A run that
     // ends done settled its own on resuming (and woke the line there): no query on every reply.
     if (to !== "done") await wakeLineOfRun(db, row.id);
