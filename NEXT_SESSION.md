@@ -8,6 +8,11 @@
 
 ## Ahora (lo que hay que saber sin preguntar)
 
+- **Pruebas de UI pendientes (usuario, 2026-12-24)**: el usuario iba a probar en la app las novedades de
+  `brand-764c493` (subida de archivos/lista de nombres, «No leídos ↓» e hilos, Storage por agente, agentes autónomos
+  sin tope de turnos, modelos Opus/Sonnet 5.6, llamadas, dispositivos/browsers, delegación Orca/T3) y confirmar los
+  invariantes del fork (Help oculto, `WORKSPACE_CREATE=owner`, `sudo office` sin tarjeta). Si reporta algo, revisar
+  logs/tests del archivo correspondiente antes de tocar código.
 - **Upstream actualizado y desplegado 2026-12-23**: `upstream/main` 5f86523703 → 5000128fc9 (171 commits; servidor sigue
   en **0.1.34**) mergeado en `brand` (`764c493d8b`) **sin conflictos**; `bun.lock` sin cambios; 11 migraciones nuevas
   (0492–0512 → **476** en ambas); 54 archivos del runner recompilados; env nuevas `CLI_CHANNEL`, `CLI_RELEASES`,
@@ -234,6 +239,12 @@
 ## Sesiones
 
 ### 2026-12-23
+- **Documentación del proceso**: `ops/AGENTS.md` §4.b (receta paso a paso actualizar+desplegar con plantilla de monitor
+  `setsid`+log+`.exit` y verificaciones por hito) y §5.b (recursos/monitoreo/preflight/GHCR `Accept`); puntero en el
+  bloque del fork de `AGENTS.md`. Commit `c14f0ad240`.
+- **Pendiente**: pruebas manuales de UI por el usuario de las novedades de `brand-764c493` (lista entregada en la
+  sesión: archivos hasta 10 GB y lista de nombres, «No leídos ↓»/hilos, Storage, agentes autónomos, Claude 5.6, llamadas,
+  dispositivos/browsers, Orca/T3) y confirmación de invariantes del fork.
 - **Upstream**: `upstream/main` 5f86523703 → 5000128fc9 (171 commits, 37 feat / 81 fix; servidor 0.1.34) mergeado en
   `brand` (`764c493d8b`) limpio; 11 migraciones (476 en ambas); 54 archivos del runner; `bun.lock` igual; 6 env nuevas.
   Merge-tree limpio y features del fork intactas (Help oculto, WORKSPACE_CREATE, sudo office, ADRs 0294/0295).
