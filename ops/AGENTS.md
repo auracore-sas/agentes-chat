@@ -119,6 +119,32 @@ computador (`journalctl --user -u agentes-runner`).
 Para cambios de código del propio producto: `bun test <archivo tocado>`, `bun run typecheck`, `bun run lint`,
 `bun run check:boundaries`. Un cambio de UI necesita su gemelo en la app del teléfono.
 
+## 5.b Trabajos largos: monitoreo y recursos (lección 2026-12-22/23)
+
+Dos incidentes en las actualizaciones de upstream: una suite local mal lanzada tardó más de una hora y otra tumbó el
+computador del usuario. Reglas para no repetirlo:
+
+- **La suite completa NO es un paso local en paralelo.** Son ~15.000 tests de backend y ~7.400 de web+ui; el trabajo
+total equivale a los 6 shards de CI en 6 runners. En esta máquina (8 cores, 15 GB) correrla en paralelo con el resto
+colapsó el equipo. Gate local = tests enfocados (fork + archivos solapados con upstream) + `boundaries` + `migrations`
++ `lint` + `typecheck` (≈10 min). La suite completa se deja a **GitHub Actions** (`workflow_dispatch` de `ci.yml` sobre
+`brand`, requiere `gh auth login` del usuario) o, si es imprescindible local, **un shard a la vez** con `nice -n 10` y
+`--parallel=1`, sin otra tarea pesada encima y avisando al usuario.
+- **Nada de `sleep` largos ni trabajos colgados de la sesión:** lanzar con
+  `setsid sh -c 'cmd > /tmp/x.log 2>&1; echo $? > /tmp/x.exit' </dev/null >/dev/null 2>&1 &` y monitorear con un bucle
+  corto (`for i in $(seq 1 N); do [ -f /tmp/x.exit ] && break; sleep 3; done`) en llamadas de ≤60–90 s que muestran
+  tail del log. Retornar en cuanto exista `.exit`; si un paso tarda más de ~2 min sobre lo esperado, avisar al usuario
+  con el estado y el tail, no seguir esperando en silencio.
+- **Preflight antes de desplegar:** `git status` limpio en `brand`, `ssh -o BatchMode=yes <host> whoami` para **cada**
+  instancia de `ops/instances.yml` (llaves actuales: `~/.ssh/hostinger` para Sivasa/`glix-demo` y
+  `~/.ssh/agentes-gsf` para GSF, entrando como `root`). Así el deploy no falla a mitad.
+- **Imagen en GHCR:** comprobar el tag con el header `Accept` de manifests
+  (`application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json,
+  application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json`); sin él GHCR
+  devuelve **404 falso** aunque el tag exista. `ops/update-upstream.sh` y el build de `brand-image.yml` tardan ~10 s y
+  ~7 min respectivamente; el pull de la imagen en la VPS ~3–4 min (5,3 GB). Si `gh` no tiene sesión, pedir acceso al
+  usuario de inmediato en vez de sondear a ciegas.
+
 ## 6. Limitaciones conocidas de este equipo
 
 - `bun install` reporta **2 paquetes fallidos**: el patch de `react-native-screens` (solo app Expo). No impide

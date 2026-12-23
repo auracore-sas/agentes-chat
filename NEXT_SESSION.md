@@ -4,10 +4,19 @@
 > **Sesiones** (las 5 más recientes; las viejas se borran). El plan completo está en `ROADMAP.md`; el contrato
 > operativo en `ops/AGENTS.md`; el manual humano en `ops/README.md`.
 >
-> Última actualización: **2026-12-22**
+> Última actualización: **2026-12-23**
 
 ## Ahora (lo que hay que saber sin preguntar)
 
+- **Upstream actualizado y desplegado 2026-12-23**: `upstream/main` 5f86523703 → 5000128fc9 (171 commits; servidor sigue
+  en **0.1.34**) mergeado en `brand` (`764c493d8b`) **sin conflictos**; `bun.lock` sin cambios; 11 migraciones nuevas
+  (0492–0512 → **476** en ambas); 54 archivos del runner recompilados; env nuevas `CLI_CHANNEL`, `CLI_RELEASES`,
+  `CONNECTOR_META_ADS_APPROVED`, `MAX_FILE_MB`, `MODEL_FEEDS`, `SHUTDOWN_RUN_DRAIN_MS`. Imagen
+  **`ghcr.io/auracore-sas/agentes-chat:brand-764c493`** desplegada en **Sivasa y GSF** (health 200, `version 0.1.34`,
+  runner del host actualizado, backups previos; datos: Sivasa 6/18/221, GSF 2/28/690). Gate local: boundaries/migrations
+  OK, lint 5 warnings, typecheck solo errores en archivos idénticos a `upstream/main`, 568 tests enfocados 0 fail.
+  **Proceso**: la suite local completa se omitió porque en paralelo tumbó el computador del usuario; reglas nuevas en
+  `ops/AGENTS.md` §5.b (trabajos largos desacoplados + monitor, suite completa solo en CI, preflight SSH).
 - **Upstream actualizado y desplegado 2026-12-22**: `upstream/main` 5f86523703 (102 commits; el servidor sigue en
   **0.1.34**, aún sin tag 0.1.35) mergeado en `brand` (`d498dca9df`) **sin conflictos**. Se regeneraron
   `.env.example` (nuevas `APPS_MCP_CALLS_PER_10_MIN`, `SURFACES`) e iconos; `bun install` añadió
@@ -224,6 +233,18 @@
 
 ## Sesiones
 
+### 2026-12-23
+- **Upstream**: `upstream/main` 5f86523703 → 5000128fc9 (171 commits, 37 feat / 81 fix; servidor 0.1.34) mergeado en
+  `brand` (`764c493d8b`) limpio; 11 migraciones (476 en ambas); 54 archivos del runner; `bun.lock` igual; 6 env nuevas.
+  Merge-tree limpio y features del fork intactas (Help oculto, WORKSPACE_CREATE, sudo office, ADRs 0294/0295).
+- **Incidente de recursos**: corrí la suite completa de backend en 6 shards (3 a la vez × 2 workers) en paralelo con el
+  resto y consumió toda la RAM/CPU de la laptop del usuario (tuvo que apagarla a la fuerza). Lección documentada en
+  `ops/AGENTS.md` §5.b: gate local con tests enfocados + checks; suite completa solo en GitHub Actions o de a un shard
+  con `nice`; trabajos largos desacoplados con `setsid` + log + `.exit` y monitor de 3–5 s en llamadas de ≤90 s.
+- **Despliegue**: imagen `brand-764c493` (publicada sola mientras la laptop estaba apagada; sondeo GHCR con header
+  `Accept`), canario Sivasa (~4 min por pull de 5,27 GB) y GSF (~4 min), health 200, 476 migraciones, runners activos,
+  datos intactos. `NEXT_SESSION.md` y `ops/AGENTS.md` §5.b actualizados; tag `brand-2026.12.5`.
+
 ### 2026-12-22
 - **Upstream**: `upstream/main` 6581ab672a → 5f86523703 (102 commits, 77 fix / 13 feat; servidor sigue en 0.1.34)
   mergeado en `brand` (`d498dca9df`) **limpio, sin conflictos**; 1042 archivos, 6 migraciones nuevas (0479, 0480, 0481,
@@ -299,45 +320,3 @@
 - **Aislamiento de DMs verificado** (queja de un mensaje "de otra sesión"): todo era de la misma charla; el agente
   había lanzado una tarea de prueba de puerto web que falló y un texto de cierre flojo de DeepSeek flash.
 
-### 2026-12-15
-- **Gobernanza**: solo owner y rol `Admin` crean/editan agentes (decisión del usuario); `everyone` queda sin
-  `create_agents`/`manage_agents`.
-- **`WORKSPACE_CREATE=owner`** (ADR 0294, commit `496f3f1aa8` en `brand`): en self-host cualquier cuenta podía crear
-  su propio espacio (y, siendo owner de él, invitar cuentas nuevas). La variable lo deja en el owner de la instalación
-  (`admin@glix.work`): `/me` dice `canCreateWorkspace:false` y `POST /organizations` responde 403
-  `org.create_invite_only`. Default `open` (upstream intacto). **Desplegado en Sivasa** (2026-12-15 22:27 UTC; imagen
-  **`agentes-brand:2026.12.4`** desde 22:45 UTC, commit `af98df0c63`): `/opt/agentes/.env` lleva
-  `AGENTES_IMAGE=agentes-brand:2026.12.4` y `WORKSPACE_CREATE=owner` (respaldos `.env.bak-20261215-2225` y `-2245`);
-  la instancia ya no corre `:latest`. Con `owner` los menús de cuenta (web `Sidebar.tsx` y móvil `AddWorkspacePage`)
-  también ocultan **"Agregar cuenta"** (`/login?add=true`) a quien tiene `canCreateWorkspace:false`; el registro
-  sigue cerrado (`POST /api/auth/sign-up/email` → 403 `SIGNUP_CLOSED`). Rollback: `AGENTES_IMAGE` a la oficial +
-  `docker compose up -d agentes`. Pasos en `ops/README.md` §3.
-- **Pendiente legal**: el usuario pidió ocultar Configurações › Sobre (`/settings/about`) a todos; **no se puede**:
-  NOTICE (AGPL §7(b)) exige que "Based on agentes.chat by AGENTESCHAT, LLC" sea hallable desde ajustes o menús por
-  todos los usuarios, y `showsAbout = selfHosted` no tiene variable que lo oculte. Alternativas: personalizar la
-  página con marca Sivasa al lado de la atribución (permitido), o licencia comercial con AGENTESCHAT. Además, al
-  correr un build modificado, `SOURCE_URL` debería apuntar a nuestro repo (hoy no está definido y `/api/instance`
-  anuncia el repo oficial).
-- **Agente `Marcus`** (informes gerenciales) creado por el usuario; skill `office-files` creada, activada en él y
-  actualizada a **v3** (dos caminos: estándar y a medida; privacidad; `.xls`; marca; nunca hablar de plantillas).
-- **Informes estándar**: renderizador genérico `office report --dir` (`report.py`), `office render` (HTML→PDF),
-  marca de SIVASA (`/opt/office/brand`: logo, lema y acento de sivasa.com.ec) e informe **`sales`** de 6 páginas con
-  QA verde (~4–7 s con el export de Powerfin ERP de noviembre 2026). Estándares de `root` y en backup diario.
-- **Normalización**: `ops/reports.md` (diseño), nombres de archivo/directorio en inglés, "Powerfin ERP" en vez de
-  JasperReports; documentación del backup con `/opt/office`.
-- **Norma de idioma** añadida al bloque de fork de `AGENTS.md` tras un desliz de nombre (`ops/informes.md` →
-  `ops/reports.md`) y guardada en memoria.
-
-### 2026-12-13
-- **Instancia de producción**: VPS limpio de Hostinger. Instalador oficial en dos pasadas (`--network domain`, `--computer yes`,
-  `--requirements none`), túnel SSH para crear el owner, HTTPS con Let's Encrypt y el propio VPS como computador de los agentes.
-- **Marca de nivel A** sin compilar: nombre, acento, logo, feedback/telemetría apagados, `PRIVACY_URL`/`TERMS_URL`/`SUPPORT_EMAIL`.
-  Cada cambio se aplica en ~4 s de corte.
-- **Correo**: SMTP contra el cPanel propio, con el español de la URL (`%40`, `%3B`), y un bloqueo de cPHulk resuelto con el usuario.
-- **Backups**: script + timer diario, y **restauración probada** sobre una base desechable.
-- **Runbook** `ops/new-instance.md` (13 secciones) y **caja de herramientas** `office:1` (LibreOffice, pandoc, OCR, DuckDB,
-  WeasyPrint) con wrapper + sudo acotado, probada como usuario sin privilegios.
-- **Norma de la fábrica** `ops/toolbox/`: familias por confianza, inventario como fuente única, `check.sh` que verifica
-  wrapper ↔ inventario, versiones pinneadas, duplicados y skills; skill del agente `office-files`.
-- **Comparativa rakazo**: sin linaje con este código; Apache-2.0 frente a AGPL+CLA; multi-VPS por empresa; renombrar la app
-  nativa exige APK propio y el dominio `agentes.sh` choca con TRADEMARKS.md. Conclusiones guardadas en memoria, no en el repo.
