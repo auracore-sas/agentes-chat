@@ -37,6 +37,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **`ffmpeg`/`ffprobe` en el host** (paquete `apt` en GSF y Sivasa, excepción documentada en ADR 0329) para que
   la herramienta interna `review_media` funcione.
 
+- **Ajustes `media`/`office` (2026-12-23, toolbox `2026.12.3`)**: `media video slideshow` con `--audio` y sin
+  `--seconds` reparte la duración del audio entre las imágenes (nuevo `--fit-audio/--ajustar-audio`); con `--seconds`
+  explícito más corto que la voz, la última imagen se extiende (no se corta la voz). `media transcribe` acepta
+  `--model` (solo `small` horneado; otro responde claro) y `--contexto/--initial-prompt`, y avisa por stderr que se
+  revisen cifras/años. `office ocr` amplía ×2 las imágenes chicas antes del OCR y ya no imprime el traceback cosmético
+  de `pikepdf`; `office edit validate` muestra los 4 errores heredados `w:charset` como **aviso** con código 0.
+  Skills: `office-files` v8 (GSF)/v7 (Sivasa), `multimedia` v3 (solo Glix en GSF); `status.sh` y `check.sh` en
+  `2026.12.3`.
+
 ## [2026.12.2] - 2026-12-15
 
 ### Añadido

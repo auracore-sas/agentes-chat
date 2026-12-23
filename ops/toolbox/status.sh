@@ -69,15 +69,15 @@ if only:
 if not instances:
     sys.exit("no instances selected (see ops/instances.yml)")
 
-REMOTE = r'''set +e
-echo "wrapper.office=$(sha256sum /usr/local/bin/office 2>/dev/null | awk '{print $1}')"
-echo "dockerfile.office=$(sha256sum /opt/office/Dockerfile 2>/dev/null | awk '{print $1}')"
+REMOTE = f'''set +e
+echo "wrapper.office=$(sha256sum /usr/local/bin/office 2>/dev/null | awk '{{print $1}}')"
+echo "dockerfile.office=$(sha256sum /opt/office/Dockerfile 2>/dev/null | awk '{{print $1}}')"
 office version 2>/dev/null | sed 's/^/office./'
-echo "wrapper.media=$(sha256sum /usr/local/bin/media 2>/dev/null | awk '{print $1}')"
-echo "dockerfile.media=$(sha256sum /opt/media/Dockerfile 2>/dev/null | awk '{print $1}')"
+echo "wrapper.media=$(sha256sum /usr/local/bin/media 2>/dev/null | awk '{{print $1}}')"
+echo "dockerfile.media=$(sha256sum /opt/media/Dockerfile 2>/dev/null | awk '{{print $1}}')"
 media version 2>/dev/null | sed 's/^/media./'
-docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "select 'skill.office-files=' || version || '|' || (body like '%sudo office edit%') || '|' || (body like '%sudo office version%') from skills where name='office-files' limit 1" 2>/dev/null
-docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "select 'skill.multimedia=' || version || '|' || (body like '%sudo media%') || '|' || (body like '%toolbox=2026.12.2%') from skills where name='multimedia' limit 1" 2>/dev/null
+docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "select 'skill.office-files=' || version || '|' || (body like '%sudo office edit%') || '|' || (body like '%sudo office version%') || '|' || (body like '%toolbox={repo_version}%') from skills where name='office-files' limit 1" 2>/dev/null
+docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "select 'skill.multimedia=' || version || '|' || (body like '%sudo media%') || '|' || (body like '%toolbox={repo_version}%') from skills where name='multimedia' limit 1" 2>/dev/null
 '''
 
 # Skills expected per instance: office-files everywhere; multimedia only where it was enabled (gsf, for Glix).
@@ -131,17 +131,24 @@ for name, host in instances:
     office = data.get("skill.office-files", "")
     office_label, office_ok = "?", False
     if "|" in office:
-        v, edit, ver = office.split("|")[:3]
-        office_ok = edit in ("t", "true") and ver in ("t", "true")
-        office_label = f"office-files v{v}" + ("" if office_ok else " (incomplete)")
+        parts_o = office.split("|")
+        v = parts_o[0]
+        edit = parts_o[1] if len(parts_o) > 1 else ""
+        ver = parts_o[2] if len(parts_o) > 2 else ""
+        cur = parts_o[3] if len(parts_o) > 3 else ""
+        office_ok = edit in ("t", "true") and ver in ("t", "true") and cur in ("t", "true")
+        office_label = f"office-files v{v}" + ("" if office_ok else " (incomplete/outdated)")
     if not office_ok:
         problems.append(f"{name}: office-files skill missing/outdated ({office_label})")
     multi = data.get("skill.multimedia", "")
     multi_label, multi_ok, want_multi = "no", True, name in EXPECT_MULTIMEDIA
     if "|" in multi:
-        v, hasmedia, hasver = multi.split("|")[:3]
+        parts_m = multi.split("|")
+        v = parts_m[0]
+        hasmedia = parts_m[1] if len(parts_m) > 1 else ""
+        hasver = parts_m[2] if len(parts_m) > 2 else ""
         ok = hasmedia in ("t", "true") and hasver in ("t", "true")
-        multi_label = f"multimedia v{v}" + ("" if ok else " (incomplete)")
+        multi_label = f"multimedia v{v}" + ("" if ok else " (incomplete/outdated)")
         multi_ok = ok
     elif want_multi:
         multi_ok = False

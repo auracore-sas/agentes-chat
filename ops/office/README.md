@@ -119,7 +119,7 @@ inventes cifras: si el comando falla, reporta el error tal cual.
 | Añadir un comando | Un `case` nuevo en `ops/office/office` (validar los argumentos, nunca pasar `docker` suelto) |
 | Actualizar el generador de informes | Recopiar `toolkit/` y reconstruir |
 | Ver qué quedó instalado | `sudo office version` (versión y librerías) o `docker run --rm office:1 bash -c 'command -v libreoffice pandoc qpdf ocrmypdf'` |
-| OCR desde imagen | `sudo office ocr foto.png` usa `--image-dpi 150` por defecto; devuelve 0 si el PDF de salida quedó válido aunque `ocrmypdf` imprima el aviso de `pikepdf` |
+| OCR desde imagen | `sudo office ocr foto.png` amplía ×2 las imágenes pequeñas, usa `--image-dpi 150` por defecto y devuelve 0 si el PDF quedó válido (el aviso de `pikepdf` ya no se muestra) |
 | Ver si las VPS están al día | Desde el repo: `ops/toolbox/status.sh` (compara wrapper, Dockerfile, versión, OfficeCLI, pins y skill contra las instancias) |
 | Espacio | La imagen ocupa 2,36 GB; con la de agentes, el VPS queda al 9 % de 193 GB |
 

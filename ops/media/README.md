@@ -20,10 +20,10 @@ sudo media info <archivo> [--json]
 sudo media audio cut <in> --from 00:12 --to 00:35 [--out]      (alias: audio recortar; --de/--a)
 sudo media audio compress <in> [--bitrate 96k] [--mono] [--out] (alias: audio comprimir)
 sudo media extract-audio <video> [--format mp3|wav] [--out]     (alias: extraer-audio)
-sudo media video slideshow <img...> --audio voz.mp3 [--seconds 5] [--width 1280 --height 720] [--out]
-                                                                (alias: video de-imagenes; --por-imagen/--ancho/--alto)
+sudo media video slideshow <img...> --audio voz.mp3 [--seconds N] [--fit-audio] [--width 1280 --height 720] [--out]
+                                                                (alias: video de-imagenes; --por-imagen/--ajustar-audio/--ancho/--alto)
 sudo media video compress <in> [--height 720] [--max-mb 10] [--crf 23] [--out]  (alias: video comprimir)
-sudo media transcribe <audio|video> [--language es]             (alias: transcripcion)
+sudo media transcribe <audio|video> [--language es] [--model small] [--contexto "…"]  (alias: transcripcion)
 sudo media subtitles <video> --srt <file.srt> [--soft] [--out]  (alias: subtitular)
 sudo media voice "texto" --out voz.wav [--mp3]                  (alias: voz)
 sudo media thumbnail <video> [--at 00:03] [--out]               (alias: miniatura; --en)

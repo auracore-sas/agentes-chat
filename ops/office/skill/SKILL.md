@@ -25,7 +25,7 @@ alias y funcionan igual (`office informe` = `office report`).
 6. **Datos personales**: no imprimas correo, teléfono ni dirección de clientes en un informe salvo que
    te lo pidan expresamente.
 7. **Versión de la caja**: si dudas de qué herramientas hay, corre `sudo office version`; la línea
-   `toolbox=` debe decir `toolbox=2026.12.2`. Si no coincide o falta algo, repórtalo tal cual; ya hay un
+   `toolbox=` debe decir `toolbox=2026.12.3`. Si no coincide o falta algo, repórtalo tal cual; ya hay un
    operador que sincroniza las instancias y no te toca instalar nada.
 
 ## Comandos
@@ -44,15 +44,18 @@ alias y funcionan igual (`office informe` = `office report`).
 | `sudo office pdf split <entrada.pdf> 1-3 <salida.pdf>` | Separar un rango de páginas |
 | `sudo office ocr <archivo.pdf\|imagen> [--image-dpi N]` | OCR español+inglés → `ocr-<nombre>.pdf` (PDF o imagen PNG/JPG directa) |
 | `sudo office edit <verbo> <archivo> ...` (alias `editar`) | OfficeCLI: crear, leer y editar `.docx`, `.xlsx`, `.pptx` (ver más abajo) |
-| `sudo office version` | Versión de la caja y sus piezas (`toolbox=2026.12.2`, `officecli=`, librerías); sirve para reportar qué hay instalado |
+| `sudo office version` | Versión de la caja y sus piezas (`toolbox=2026.12.3`, `officecli=`, librerías); sirve para reportar qué hay instalado |
 
 ## Escaneos e imágenes (OCR)
 
 `sudo office ocr <archivo>` acepta un **PDF escaneado o una imagen** (`.png`, `.jpg`, `.jpeg`, `.tif`, `.bmp`,
-`.webp`); en las imágenes se usa `--image-dpi 150` por defecto (pásalo con `--image-dpi N` si hace falta). Deja
-`ocr-<nombre>.pdf` en la carpeta actual y devuelve 0 cuando el PDF quedó bien. Si aparece un aviso de
-`pikepdf`/`ocrmypdf` pero `ls -l` muestra el PDF, el trabajo está hecho: compruébalo con
-`sudo office text ocr-<nombre>.pdf`. No hace falta armar un HTML intermedio.
+`.webp`). Las imágenes pequeñas se amplían ×2 antes del OCR y se usa `--image-dpi 150` por defecto (pásalo con
+`--image-dpi N` si hace falta). Deja `ocr-<nombre>.pdf` en la carpeta actual y devuelve 0 cuando el PDF quedó bien;
+no muestra el aviso cosmético de `pikepdf`. Compruébalo con `sudo office text ocr-<nombre>.pdf`.
+
+- **PDF escaneado**: `sudo office ocr escaneo.pdf` → `ocr-escaneo.pdf`.
+- **Captura de imagen (PNG/JPG)**: `sudo office ocr captura.png` → `ocr-captura.pdf`. No hace falta armar un HTML intermedio.
+- Cita solo las cifras que salgan de `sudo office text`, no lo que parezca decir la imagen.
 
 ## Informes: dos caminos
 
@@ -133,10 +136,11 @@ Reglas para este comando:
   cual los pide la persona.
 - Después de editar, comprueba que el archivo abre (`ls -l`, `sudo office text <pdf>` si convertiste, o
   `sudo office edit view <archivo> text`).
-- `sudo office edit validate <archivo>` puede reportar 4 errores de esquema por `w:charset` (valores
-  `utf-8` o `windows-1252`) en `word/fontTable.xml`. En el caso probado **ya estaban en el documento
-  original** antes de editar: los hereda el archivo de origen, no los introduce el `set`. No impiden
-  abrir el archivo ni convertirlo a PDF; no son motivo para reintentar ni para rehacer la edición.
+- `sudo office edit validate <archivo>` puede mostrar un **aviso** (y devolver 0) por 4 errores de esquema
+  `w:charset` (valores `utf-8` o `windows-1252`) en `word/fontTable.xml`: ya venían en el documento original
+  antes de editar (los hereda el archivo de origen; el `set` no los introduce). No impiden abrir ni convertir a
+  PDF; no son motivo para reintentar ni para rehacer la edición. Si hubiera otros errores, `validate` los muestra
+  como errores de verdad.
 - Para un `.docx`/`.pptx` nuevo y sencillo puedes escribir el HTML/Markdown y convertirlo; usa
   `office edit` cuando haya que tocar un documento existente o respetar su estructura interna.
 ## Ejemplos

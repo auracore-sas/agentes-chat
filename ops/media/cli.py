@@ -190,20 +190,36 @@ def cmd_video_slideshow(args):
         folder = safe_in_dir(args.dir)
         imgs = sorted([p for p in folder.iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".bmp", ".webp")])
     else:
-        imgs = [safe_in(i) for i in args.images]
+        imgs = [safe_in(img) for img in args.images]
     if not imgs:
         raise MediaError("no hay imágenes (pasa imágenes o --dir <carpeta>)")
     audio = safe_in(args.audio) if args.audio else None
-    seconds = parse_duration(args.seconds)
-    if seconds <= 0:
+    if args.fit_audio and not audio:
+        raise MediaError("--fit-audio/--ajustar-audio necesita --audio")
+    sec_arg = parse_duration(args.seconds) if args.seconds is not None else None
+    if sec_arg is not None and sec_arg <= 0:
         raise MediaError("--seconds/--por-imagen debe ser > 0")
+    audio_dur = duration_of(probe(audio)) if audio else 0.0
+    n = len(imgs)
+    if audio and audio_dur > 0 and (args.fit_audio or sec_arg is None):
+        # Reparte la duración real del audio entre las imágenes: ni voz cortada ni cola muda.
+        durations = [audio_dur / n] * n
+        total = audio_dur
+    else:
+        base = sec_arg if sec_arg is not None else 5.0
+        durations = [base] * n
+        total = base * n
+        if audio and audio_dur > total:
+            # Con --seconds explícito más corto que la voz, la última imagen cubre el resto.
+            durations[-1] += audio_dur - total
+            total = audio_dur
+    if any(d <= 0.02 for d in durations):
+        raise MediaError("duración por imagen demasiado corta")
     out = safe_out(args.out or "video.mp4")
     w, h = args.width, args.height
-    n = len(imgs)
-    total = n * seconds
     cmd = ["ffmpeg", "-y", "-v", "error"]
-    for img in imgs:
-        cmd += ["-loop", "1", "-t", f"{seconds:.3f}", "-i", str(img)]
+    for img, dur in zip(imgs, durations):
+        cmd += ["-loop", "1", "-t", f"{dur:.3f}", "-i", str(img)]
     if audio:
         cmd += ["-i", str(audio)]
     parts = []
@@ -222,7 +238,6 @@ def cmd_video_slideshow(args):
     cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p", "-r", "30", "-t", f"{total:.3f}", str(out)]
     run(cmd)
     print(rel(out))
-
 
 def safe_in_dir(path: str) -> Path:
     p = Path(path)
@@ -267,6 +282,13 @@ def cmd_transcribe(args):
     language = (args.language or "es").strip().lower()
     if language in ("auto", "", "none"):
         language = None
+    model_name = (args.model or "small").strip()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", model_name):
+        raise MediaError(f"modelo inválido: {model_name}")
+    model_path = Path("/opt/models") / f"whisper-{model_name}"
+    if not model_path.is_dir():
+        baked = sorted(p.name.removeprefix("whisper-") for p in Path("/opt/models").glob("whisper-*") if p.is_dir())
+        raise MediaError(f"el modelo '{model_name}' no está horneado en esta caja (disponibles: {', '.join(baked) or 'ninguno'})")
     import numpy as np
     from faster_whisper import WhisperModel
 
@@ -274,8 +296,9 @@ def cmd_transcribe(args):
     raw = "/tmp/whisper-audio.raw"
     run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", raw])
     audio = np.fromfile(raw, dtype=np.int16).astype(np.float32) / 32768.0
-    model = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
-    segments, info = model.transcribe(audio, language=language, vad_filter=True, word_timestamps=True)
+    model = WhisperModel(str(model_path), device="cpu", compute_type="int8")
+    prompt = (args.initial_prompt or "").strip() or None
+    segments, info = model.transcribe(audio, language=language, vad_filter=True, word_timestamps=True, initial_prompt=prompt)
     txt_lines, srt_lines = [], []
     for i, seg in enumerate(segments, 1):
         text = (seg.text or "").strip()
@@ -287,7 +310,7 @@ def cmd_transcribe(args):
     srt.write_text("\n".join(srt_lines), encoding="utf-8")
     print(rel(txt))
     print(rel(srt))
-
+    print("media: aviso: revisa números y años en la transcripción: el modelo puede cambiar cifras dichas en palabras.", file=sys.stderr)
 
 def cmd_subtitles(args):
     src = safe_in(args.file)
@@ -395,7 +418,10 @@ def build_parser():
     q.add_argument("images", nargs="*")
     q.add_argument("--dir", "--carpeta", dest="dir")
     q.add_argument("--audio")
-    q.add_argument("--seconds", "--por-imagen", dest="seconds", default="5")
+    q.add_argument("--seconds", "--por-imagen", dest="seconds", default=None,
+                   help="duración de cada imagen; si se omite con --audio, se reparte la duración del audio")
+    q.add_argument("--fit-audio", "--ajustar-audio", dest="fit_audio", action="store_true",
+                   help="reparte la duración del audio entre las imágenes (por defecto con --audio)")
     q.add_argument("--width", "--ancho", dest="width", type=int, default=1280)
     q.add_argument("--height", "--alto", "--altura", dest="height", type=int, default=720)
     q.add_argument("--out", "-o")
@@ -411,7 +437,9 @@ def build_parser():
     q = sub.add_parser("transcribe", aliases=["transcripcion"], help="voz a texto (txt y srt)")
     q.add_argument("file")
     q.add_argument("--language", "--idioma", default="es")
-    q.add_argument("--model", "--modelo", help="(fijado en la imagen: small)")
+    q.add_argument("--model", "--modelo", default="small", help="modelo horneado (por defecto: small)")
+    q.add_argument("--initial-prompt", "--contexto", dest="initial_prompt", default=None,
+                   help="texto guía para el modelo (mejora cifras, nombres y años)")
     q.add_argument("--text-out", dest="text_out")
     q.add_argument("--srt-out", dest="srt_out")
     q.set_defaults(fn=cmd_transcribe)

@@ -6,7 +6,7 @@
 # Canonical subcommands are English; the Spanish names are aliases kept for the people who type them.
 set -euo pipefail
 IMAGE=${OFFICE_IMAGE:-office:1}
-TOOLBOX_VERSION=2026.12.2
+TOOLBOX_VERSION=2026.12.3
 uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}
 [ "$(id -u)" = 0 ] || { echo "office: run it with sudo"; exit 1; }
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "office: image $IMAGE is missing (cd /opt/office && docker build -t $IMAGE .)"; exit 1; }
@@ -118,17 +118,57 @@ print(sys.argv[2])
         *) echo "office ocr: opción desconocida: $1" >&2; exit 1 ;;
       esac
     done
+    case "$dpi" in *[!0-9]*) echo "office ocr: --image-dpi debe ser un número" >&2; exit 1 ;; esac
     base=$(basename "$in"); stem=${base%.*}; out="ocr-$stem.pdf"
-    extra=(); case "${base##*.}" in
-      png|PNG|jpg|JPG|jpeg|JPEG|tif|TIF|tiff|TIFF|bmp|BMP|webp|WEBP) extra+=(--image-dpi "${dpi:-150}") ;;
-    esac
-    rc=0; run_in ocrmypdf -l spa+eng --skip-text --output-type pdf "${extra[@]}" "$in" "$out" || rc=$?
-    # ocrmypdf 16 + pikepdf can exit 15 right after writing a valid PDF ('Pdf' object has no attribute 'check'):
-    # if the output exists and parses, the work is done.
-    if [ -s "$out" ] && run_in qpdf --check "$out" >/dev/null 2>&1; then echo "$out"; exit 0; fi
-    echo "office ocr: falló (código $rc); no se generó $out" >&2; exit "${rc:-1}" ;;
+    # Runs ocrmypdf inside the container: pre-scales small images (Pillow) so small Spanish text reads better,
+    # and hides ocrmypdf 16 + pikepdf exit 15 when a valid PDF was actually written.
+    run_in python3 -c '
+import subprocess, sys
+from pathlib import Path
+src, out, dpi = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+img = src.suffix.lower() in (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp")
+feed = src
+if img:
+    from PIL import Image
+    im = Image.open(src)
+    if max(im.size) < 1600:
+        im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
+    tmp = Path("/tmp/ocr-input.png")
+    im.convert("RGB").save(tmp)
+    feed = tmp
+cmd = ["ocrmypdf", "-l", "spa+eng", "--skip-text", "--output-type", "pdf"]
+if img:
+    cmd += ["--image-dpi", dpi or "150"]
+cmd += [str(feed), str(out)]
+p = subprocess.run(cmd, capture_output=True, text=True)
+ok = out.is_file() and out.stat().st_size > 0
+if ok:
+    ok = subprocess.run(["qpdf", "--check", str(out)], capture_output=True).returncode == 0
+if ok:
+    print(out.name)
+    sys.exit(0)
+msg = (p.stderr or p.stdout or "").strip()
+sys.stderr.write((msg + "\n") if msg else "office ocr: no se pudo generar el PDF\n")
+sys.exit(p.returncode or 1)
+' "$in" "$out" "$dpi" ;;
   edit|editar)
-    if [ "${1:-}" = "view" ] && [ $# -eq 2 ] && [ "${2#-}" = "$2" ]; then run_in officecli view "$2" text; else run_in officecli "$@"; fi ;;
+    if [ "${1:-}" = "view" ] && [ $# -eq 2 ] && [ "${2#-}" = "$2" ]; then run_in officecli view "$2" text; exit $?; fi
+    if [ "${1:-}" = "validate" ] && [ $# -ge 2 ]; then
+      vfile=$2; shift 2
+      vout=""; vrc=0
+      vout=$(run_in officecli validate "$vfile" "$@" 2>&1) || vrc=$?
+      if [ "$vrc" -eq 0 ] && printf '%s\n' "$vout" | grep -q 'Validation passed'; then printf '%s\n' "$vout"; exit 0; fi
+      # OfficeCLI reports inherited w:charset values (utf-8/windows-1252) as 4 schema errors; they don't block anything.
+      if printf '%s\n' "$vout" | grep -q 'validation error' \
+         && printf '%s\n' "$vout" | grep -q 'characterSet' \
+         && [ "$(printf '%s\n' "$vout" | grep -E '^  \[[^]]+\]' | grep -vc 'characterSet' || true)" = "0" ]; then
+        n=$(printf '%s\n' "$vout" | sed -n 's/^Found \([0-9][0-9]*\) validation error.*/\1/p' | head -1)
+        echo "Aviso: ${n:-0} error(es) de esquema por w:charset en word/fontTable.xml (valores 'utf-8'/'windows-1252' heredados del documento). No impiden abrir ni convertir a PDF."
+        exit 0
+      fi
+      printf '%s\n' "$vout"; exit "$vrc"
+    fi
+    run_in officecli "$@" ;;
   version)
     image_id=$(docker image inspect --format '{{.Id}}' "$IMAGE" 2>/dev/null || echo "sha256:unknown")
     echo "toolbox=$TOOLBOX_VERSION"
