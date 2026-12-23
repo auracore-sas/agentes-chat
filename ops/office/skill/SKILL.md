@@ -24,6 +24,9 @@ alias y funcionan igual (`office informe` = `office report`).
    `sudo office convert datos.xls --to xlsx` y trabaja sobre el `.xlsx`.
 6. **Datos personales**: no imprimas correo, teléfono ni dirección de clientes en un informe salvo que
    te lo pidan expresamente.
+7. **Versión de la caja**: si dudas de qué herramientas hay, corre `sudo office version`; la línea
+   `toolbox=` debe decir `toolbox=2026.12.1`. Si no coincide o falta algo, repórtalo tal cual; ya hay un
+   operador que sincroniza las instancias y no te toca instalar nada.
 
 ## Comandos
 
@@ -40,7 +43,8 @@ alias y funcionan igual (`office informe` = `office report`).
 | `sudo office pdf merge <salida.pdf> <a.pdf> <b.pdf>` | Unir PDF |
 | `sudo office pdf split <entrada.pdf> 1-3 <salida.pdf>` | Separar un rango de páginas |
 | `sudo office ocr <escaneo.pdf>` | OCR español+inglés → `ocr-<nombre>.pdf` |
-| `sudo office edit <verbo> <archivo> ...` (alias `editar`) | OfficeCLI: crear, leer y editar `.docx`, `.xlsx` y `.pptx` (ver más abajo) |
+| `sudo office edit <verbo> <archivo> ...` (alias `editar`) | OfficeCLI: crear, leer y editar `.docx`, `.xlsx`, `.pptx` (ver más abajo) |
+| `sudo office version` | Versión de la caja y sus piezas (`toolbox=2026.12.1`, `officecli=`, librerías); sirve para reportar qué hay instalado |
 
 ## Informes: dos caminos
 

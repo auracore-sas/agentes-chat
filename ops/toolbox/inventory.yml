@@ -85,6 +85,14 @@
   skill: office-files
   since: 2026-12
 
+- capability: toolbox-version
+  family: office
+  command: office version
+  package: office:1, officecli==1.0.166
+  example: "office version"
+  skill: office-files
+  since: 2026-12
+
 - capability: office-document-edit
   family: office
   command: office edit

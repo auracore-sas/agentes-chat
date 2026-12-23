@@ -56,6 +56,25 @@ for cmd in sorted(in_inventory - canonical):
 for cmd in sorted(aliases & canonical):
     problems.append(f"wrapper: '{cmd}' is both a canonical command and an alias")
 
+# ---------- 1.b versión de la caja: VERSION ↔ wrapper ↔ Dockerfile ↔ inventario ↔ skill ----------
+try:
+    version = open("ops/toolbox/VERSION", encoding="utf-8").read().strip()
+except FileNotFoundError:
+    problems.append("toolbox: ops/toolbox/VERSION is missing")
+    version = ""
+if version:
+    if not re.search(rf"^TOOLBOX_VERSION={re.escape(version)}$", wrapper, re.M):
+        problems.append(f"wrapper: TOOLBOX_VERSION does not match ops/toolbox/VERSION ({version})")
+    df_office = open("ops/office/Dockerfile", encoding="utf-8").read()
+    pin = re.search(r"^ARG OFFICECLI_VERSION=(\S+)", df_office, re.M)
+    if not pin:
+        problems.append("ops/office/Dockerfile: ARG OFFICECLI_VERSION is missing")
+    elif not any(f"officecli=={pin.group(1)}" in str(e.get("package", "")) for e in inventory):
+        problems.append(f"inventory: no capability pins officecli=={pin.group(1)} (Dockerfile)")
+    skill_text = open("ops/office/skill/SKILL.md", encoding="utf-8").read()
+    if f"toolbox={version}" not in skill_text:
+        problems.append(f"skill: ops/office/skill/SKILL.md does not name the toolbox version (toolbox={version})")
+
 # ---------- 2. idioma: identificadores ASCII kebab-case ----------
 def spanish_identifier(name):
     return [w for w in name.split("-") if w in SPANISH_IDENT]

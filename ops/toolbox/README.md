@@ -161,6 +161,9 @@ userdel -r test-toolbox
   del cliente).
 - Revisión trimestral: lo que no se usó en 90 días **se quita**. Una caja que solo crece termina siendo un
   contenedor de 9 GB que nadie entiende.
+- **Versión y flota**: al cambiar la caja, subir `ops/toolbox/VERSION` (y `TOOLBOX_VERSION` del wrapper, el pin en
+  `inventory.yml` y la skill en el mismo commit; `check.sh` lo exige), reconstruir las VPS y correr
+  `ops/toolbox/status.sh`: debe salir `status ok`. En las VPS, el agente u operador comprueba `sudo office version`.
 - Cada familia tiene un `selftest` para actualizar sin miedo.
 
 ---
@@ -182,6 +185,8 @@ userdel -r test-toolbox
 | `ops/toolbox/README.md` | Este documento: la norma |
 | `ops/toolbox/inventory.yml` | Qué hay, dónde y en qué versión |
 | `ops/toolbox/check.sh` | El juez automático |
+| `ops/toolbox/status.sh` | La comprobación de flota: una VPS (o todas) contra este repo (wrapper, Dockerfile, versión, OfficeCLI, pins pip, skill); sale 1 si hay deriva |
+| `ops/toolbox/VERSION` | La versión de la caja (`AAAA.MM.N`); `check.sh` la compara con `TOOLBOX_VERSION` del wrapper, el pin de OfficeCLI y la skill |
 | `ops/office/` | La familia `office`: `Dockerfile`, `office` (wrapper), `sudoers.d-office` |
 | `ops/office/skill/SKILL.md` | Lo que ve el agente |
 | `ops/new-instance.md` | Cómo se instala en una VPS nueva |

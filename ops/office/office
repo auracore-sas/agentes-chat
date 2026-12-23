@@ -6,6 +6,7 @@
 # Canonical subcommands are English; the Spanish names are aliases kept for the people who type them.
 set -euo pipefail
 IMAGE=${OFFICE_IMAGE:-office:1}
+TOOLBOX_VERSION=2026.12.1
 uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}
 [ "$(id -u)" = 0 ] || { echo "office: run it with sudo"; exit 1; }
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "office: image $IMAGE is missing (cd /opt/office && docker build -t $IMAGE .)"; exit 1; }
@@ -109,6 +110,19 @@ print(sys.argv[2])
     esac ;;
   ocr) run_in ocrmypdf -l spa+eng --skip-text --output-type pdf "$1" "ocr-$1" && echo "ocr-$1" ;;
   edit|editar) run_in officecli "$@" ;;
+  version)
+    image_id=$(docker image inspect --format '{{.Id}}' "$IMAGE" 2>/dev/null || echo "sha256:unknown")
+    echo "toolbox=$TOOLBOX_VERSION"
+    echo "image=$IMAGE"
+    echo "image_id=${image_id#sha256:}"
+    echo "officecli=$(run_in officecli --version 2>/dev/null || echo missing)"
+    run_in python3 -c '
+import importlib.metadata as m
+for p in ("pandas","numpy","openpyxl","xlsxwriter","matplotlib","jinja2","PyYAML","weasyprint","python-docx","python-pptx","pypdf","pdfplumber","duckdb","Pillow","ocrmypdf","tabulate"):
+    try: print(p.lower()+"="+m.version(p))
+    except Exception: print(p.lower()+"=missing")
+'
+    ;;
   csv)
     run_in python3 -c '
 import sys, pathlib, pandas as pd
@@ -137,5 +151,5 @@ for col in df.columns:          # "$9.77" and "1.234,56" become numbers
 con = duckdb.connect(); con.register("t", df)
 print(con.execute(sys.argv[2]).df().to_string(index=False))
 ' "$1" "$2" ;;
-  *) echo "usage: office {report|metrics|audit|convert|text|render|pdf|ocr|csv|sql|edit} ... (Spanish aliases: informe, metricas, auditar, convertir, texto, editar)" >&2; exit 1 ;;
+  *) echo "usage: office {report|metrics|audit|convert|text|render|pdf|ocr|csv|sql|edit|version} ... (Spanish aliases: informe, metricas, auditar, convertir, texto, editar)" >&2; exit 1 ;;
 esac

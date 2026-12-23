@@ -11,9 +11,12 @@
 - **Caja office con OfficeCLI (2026-12-23)**: `office:1` reconstruida en Sivasa y GSF con **OfficeCLI 1.0.166**
   (pinneado + `SHA256SUMS` en el `Dockerfile`, `sudo office edit <verbo>` en el wrapper, `OFFICECLI_NO_AUTO_RESIDENT=1`
   para flush en contenedor `--rm`); capability `office-document-edit` en `ops/toolbox/inventory.yml`; skill
-  `office-files` actualizada en repo y en las instancias (Sivasa v4, GSF v3) conservando sus textos propios; probado
+  `office-files` actualizada en repo y en las instancias (Sivasa v5, GSF v4) conservando sus textos propios; probado
   como usuario agente (crear `.docx`, párrafo+run, validar, convertir a PDF, dueño correcto). Prueba: `sudo office edit
-  --version`. **Revisión de versiones (solo informe, sin aplicar)**: 11 de 16 paquetes pip tienen versión nueva
+  --version`. **Verificación de versión**: fuente única `ops/toolbox/VERSION` (`2026.12.1`), comando `sudo office
+  version` (agentes), `check.sh` valida VERSION↔wrapper↔pin OfficeCLI↔inventario↔skill y **`ops/toolbox/status.sh`**
+  compara las VPS contra el repo (sale 1 si hay deriva); verificado `status ok` en Sivasa y GSF. **Revisión de
+  versiones (solo informe, sin aplicar)**: 11 de 16 paquetes pip tienen versión nueva
   (mayores: pandas 3.1.2, duckdb 2.0.1, Pillow 13.0.0, pypdf 7.4.2, ocrmypdf 17.15.1; menores: numpy 2.5.5,
   matplotlib 3.11.2, xlsxwriter 3.3.7, PyYAML 6.0.5, pdfplumber 0.11.11, tabulate 0.10.0); imagen base
   `python:3.12-slim` sin pin de digest; apt en Debian trixie (LibreOffice 26.8.3.1, pandoc 3.1.11.1, qpdf 12.2.0,
@@ -255,6 +258,11 @@
   (2.38 GB), probada con usuarios agente (crear/editar `.docx`, validar, convertir a PDF; archivos del agente). No se
   instaló nada en el host ni en homes de agentes. Skill `office-files` subida a v4 (Sivasa) y v3 (GSF) conservando
   sus personalizaciones (auditada y con snapshot de Undo).
+- **Verificación de versión de la caja**: `ops/toolbox/VERSION=2026.12.1` + `TOOLBOX_VERSION` en el wrapper +
+  comando `sudo office version` (toolbox, image_id, officecli, pip) + `ops/toolbox/check.sh` comparando
+  VERSION↔wrapper↔`ARG OFFICECLI_VERSION`↔inventario↔skill + `ops/toolbox/status.sh` para la flota (wrapper, Dockerfile,
+  versión, OfficeCLI, pins, skill; exit 1 si hay deriva). Instalado en Sivasa y GSF y verificado:
+  `status ok — 2 instance(s) in sync with repo (toolbox 2026.12.1)`.
 - **Revisión de versiones (pendiente de decisión)**: 11/16 paquetes pip con versión nueva (ver bullet en «Ahora»);
   todas las versiones actuales de la imagen documentadas; no se aplicó ninguna actualización para no romper `report.py`
   sin pruebas.
