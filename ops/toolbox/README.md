@@ -31,7 +31,7 @@ Una imagen por **familia de confianza**, no una imagen por herramienta ni una im
 |---|---|---|---|
 | `toolbox-base` | Lo común: Python, fuentes, libpango/cairo, Pillow, utilidades de texto | ninguna | pendiente (hoy `office` trae lo suyo) |
 | `office` | Documentos, datos, PDF, OCR, conversión | ninguna (`--network none`) | **en producción** (`office:1`) |
-| `media` | Video, audio, TTS, subtítulos | según comando | pendiente |
+| `media` | Video, audio, transcripción (Whisper) y locución (Piper) | ninguna (`--network none`; modelos horneados) | **en producción** (`media:1`) |
 
 **Cómo se evita la duplicación:** cada familia hace `FROM toolbox-base`. Si `media` necesita Pillow o fuentes,
 ya están. Una librería que aparece en dos Dockerfiles **falla el check** salvo que esté en la lista blanca del
@@ -188,7 +188,8 @@ userdel -r test-toolbox
 | `ops/toolbox/status.sh` | La comprobación de flota: una VPS (o todas) contra este repo (wrapper, Dockerfile, versión, OfficeCLI, pins pip, skill); sale 1 si hay deriva |
 | `ops/toolbox/VERSION` | La versión de la caja (`AAAA.MM.N`); `check.sh` la compara con `TOOLBOX_VERSION` del wrapper, el pin de OfficeCLI y la skill |
 | `ops/office/` | La familia `office`: `Dockerfile`, `office` (wrapper), `sudoers.d-office` |
-| `ops/office/skill/SKILL.md` | Lo que ve el agente |
+| `ops/media/` | La familia `media`: `Dockerfile`, `media` (wrapper), `cli.py`, `sudoers.d-media`, `skill/SKILL.md` y README |
+| `ops/office/skill/SKILL.md` · `ops/media/skill/SKILL.md` | Lo que ve el agente en cada destreza (`office-files`, `multimedia`) |
 | `ops/new-instance.md` | Cómo se instala en una VPS nueva |
 
 ---

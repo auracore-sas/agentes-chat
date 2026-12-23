@@ -8,6 +8,17 @@
 
 ## Ahora (lo que hay que saber sin preguntar)
 
+- **Caja multimedia `media:1` y arreglos `office` (2026-12-23)**: nueva familia `media` en GSF y Sivasa (ffmpeg 7.1.6,
+  faster-whisper 1.2.1 + Whisper `small` en CPU, piper-tts 1.9.2 voz `es_ES-davefx-medium`, sin red); wrapper
+  `sudo media` (límites por `/etc/default/agentes-media`: GSF 4 CPU/4 GB, Sivasa 2/4), `sudoers.d-media`, política
+  `sudo` ampliada en `command-policy.ts` (ADR 0329) y capacidades `media-*` en el inventario;
+  skill `multimedia` v1 **solo para Glix en GSF** (no en Sivasa). `office ocr` ya acepta PNG/JPG (`--image-dpi 150`) y
+  devuelve 0 si el PDF salió válido; `office edit view <archivo>` usa `text` por defecto; `office-files` reconciliada con
+  las correcciones de Glix (Sivasa v6, GSF v7). `ffmpeg/ffprobe` apt en ambos hosts para `review_media`.
+  `ops/toolbox/VERSION=2026.12.2`; `check.sh` ahora multicomponente y `status.sh` verifica office+media+skills:
+  **`status ok — 2 instance(s) in sync with repo (toolbox 2026.12.2)`**. Tests: `bad-actor` 538/538; `boundaries ok`.
+  Pendiente: probar `review_media` real con un video y que Glix use `sudo media …`; actualizaciones mayores de pip
+  siguen sin aplicar.
 - **Caja office con OfficeCLI (2026-12-23)**: `office:1` reconstruida en Sivasa y GSF con **OfficeCLI 1.0.166**
   (pinneado + `SHA256SUMS` en el `Dockerfile`, `sudo office edit <verbo>` en el wrapper, `OFFICECLI_NO_AUTO_RESIDENT=1`
   para flush en contenedor `--rm`); capability `office-document-edit` en `ops/toolbox/inventory.yml`; skill
@@ -252,6 +263,7 @@
 ## Sesiones
 
 ### 2026-12-23
+- **Caja `media` + arreglos office + reconciliación de skills**: creada la familia `media` (`ops/media/`), desplegada en GSF y Sivasa (imagen 2.55 GB, pruebas de aceptación OK como usuario agente), alta de skill `multimedia` en GSF solo para Glix; `office ocr` sobre imágenes y código 0 si hay PDF, `office edit view` con modo por defecto; skill `office-files` v6 (Sivasa)/v7 (GSF) con las correcciones de Glix; `ffmpeg` apt en ambos hosts para `review_media`; `check.sh`/`status.sh` multicomponente y versión `2026.12.2`; ADR 0329. Commit y push a `brand`.
 - **OfficeCLI en la caja**: binario `1.0.166` (Apache-2.0, release pinneado y checksum verificado en el build) dentro
   de `office:1`; wrapper `sudo office edit|editar <verbo>`; inventario con `office-document-edit`; README de la caja
   y skill `ops/office/skill/SKILL.md` actualizados; `ops/toolbox/check.sh` OK. Imagen reconstruida en Sivasa y GSF

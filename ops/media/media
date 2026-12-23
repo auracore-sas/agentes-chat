@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# media — the multimedia toolbox for the agents (Docker image media:1).
+# No network in runtime. The container runs as the calling user, so output files belong to them, not to root.
+# Installed at /usr/local/bin/media (0755, root) and invoked with `sudo`. See ops/media/README.md.
+set -euo pipefail
+IMAGE=${MEDIA_IMAGE:-media:1}
+TOOLBOX_VERSION=2026.12.2
+uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}
+[ "$(id -u)" = 0 ] || { echo "media: run it with sudo"; exit 1; }
+docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "media: image $IMAGE is missing (cd /opt/media && docker build -t $IMAGE .)"; exit 1; }
+
+# Per-host limits (optional /etc/default/agentes-media: MEDIA_CPUS=4 MEDIA_MEMORY=4g).
+[ -r /etc/default/agentes-media ] && . /etc/default/agentes-media
+CPUS=${MEDIA_CPUS:-2}
+MEM=${MEDIA_MEMORY:-4g}
+
+run_in() {
+  docker run --rm --network none --user "$uid:$gid" \
+    --cpus="$CPUS" --memory="$MEM" \
+    -e HOME=/tmp -e TZ=America/Guayaquil \
+    -e HF_HUB_OFFLINE=1 -e HF_HOME=/opt/models/hf \
+    -e WHISPER_MODEL=/opt/models/whisper-small \
+    -e PIPER_MODEL=/opt/models/piper/es_ES-davefx-medium.onnx \
+    -e PIPER_CONFIG=/opt/models/piper/es_ES-davefx-medium.onnx.json \
+    -v "$PWD:/work" -w /work \
+    --tmpfs /tmp:rw,size=2g \
+    "$IMAGE" "$@"
+}
+
+run_cli() {
+  exec docker run --rm --network none --user "$uid:$gid" \
+    --cpus="$CPUS" --memory="$MEM" \
+    -e HOME=/tmp -e TZ=America/Guayaquil \
+    -e HF_HUB_OFFLINE=1 -e HF_HOME=/opt/models/hf \
+    -e WHISPER_MODEL=/opt/models/whisper-small \
+    -e PIPER_MODEL=/opt/models/piper/es_ES-davefx-medium.onnx \
+    -e PIPER_CONFIG=/opt/models/piper/es_ES-davefx-medium.onnx.json \
+    -v "$PWD:/work" -w /work \
+    --tmpfs /tmp:rw,size=2g \
+    "$IMAGE" python3 /opt/media/cli.py "$@"
+}
+
+cmd=${1:-}
+case "$cmd" in
+  version)
+    image_id=$(docker image inspect --format '{{.Id}}' "$IMAGE" 2>/dev/null || echo "sha256:unknown")
+    echo "toolbox=$TOOLBOX_VERSION"
+    echo "image=$IMAGE"
+    echo "image_id=${image_id#sha256:}"
+    echo "ffmpeg=$(run_in ffmpeg -version 2>/dev/null | head -1 | awk '{print $3}')"
+    echo "whisper_model=small"
+    echo "piper_voice=es_ES-davefx-medium"
+    run_in python3 -c '
+import importlib.metadata as m
+for p in ("faster-whisper","piper-tts","ctranslate2","onnxruntime","huggingface-hub"):
+    try: print(p.lower()+"="+m.version(p))
+    except Exception: print(p.lower()+"=missing")
+'
+    ;;
+  info) run_cli "$@" ;;
+  audio) run_cli "$@" ;;
+  video) run_cli "$@" ;;
+  extract-audio|extraer-audio) run_cli "$@" ;;
+  transcribe|transcripcion) run_cli "$@" ;;
+  subtitles|subtitular) run_cli "$@" ;;
+  voice|voz) run_cli "$@" ;;
+  thumbnail|miniatura) run_cli "$@" ;;
+  frames) run_cli "$@" ;;
+  *) echo "usage: media {info|audio|video|extract-audio|transcribe|subtitles|voice|thumbnail|frames|version} ... (Spanish aliases: recortar, comprimir, extraer-audio, de-imagenes, transcripcion, subtitular, voz, miniatura, las-imagenes)" >&2; exit 1 ;;
+esac

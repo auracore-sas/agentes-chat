@@ -2,6 +2,7 @@
 
 - Status: Accepted (fork `brand`)
 - Date: 2026-12-16
+- Amended by: ADR 0329 (adds the `media` wrapper)
 - Amends: ADR 0053 §3 addendum (run outside a mission: `badActorReason` refuses `sudo`)
 - Code: `packages/adapters/src/command-policy.ts` (`SUDO_HELPERS`, `sudoOfficeHelper`, `commandProblem`)
 - Tests: `packages/adapters/test/bad-actor.test.ts`

@@ -2747,11 +2747,18 @@ const DRIVE = /^(?:[a-z]:(?=\/|$)|\/[a-z](?=\/?$|\/(Users|Windows|Program Files(
 
 const PRIVILEGE = /^(sudo|sudoedit|su|doas|pkexec|run0|gsudo)$/;
 /**
- * Fork (ADR 0295): the office helpers an agent may call through `sudo`. Ops installs these two binaries and the sudoers
- * rule that lets every agent's user run only them, never a shell (ops/office/README.md), because the toolbox runs as
- * root's Docker and drops to the caller's user inside. `sudo` stays refused for everything else.
+ * Fork (ADR 0295): the toolbox helpers an agent may call through `sudo`. Ops installs these binaries and the sudoers
+ * rule that lets every agent's user run only them, never a shell (ops/office/README.md, ops/media/README.md), because
+ * the toolbox runs as root's Docker and drops to the caller's user inside. `sudo` stays refused for everything else.
  */
-const SUDO_HELPERS = new Set(["office", "informe", "/usr/local/bin/office", "/usr/local/bin/informe"]);
+const SUDO_HELPERS = new Set([
+  "office",
+  "informe",
+  "media",
+  "/usr/local/bin/office",
+  "/usr/local/bin/informe",
+  "/usr/local/bin/media",
+]);
 /** Whether this `sudo` call only runs one of the office helpers: no other program, user, shell or edit. */
 function sudoOfficeHelper(argv: readonly string[]): boolean {
   const [cmd = "", ...rest] = argv;

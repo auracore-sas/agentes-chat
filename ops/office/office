@@ -6,7 +6,7 @@
 # Canonical subcommands are English; the Spanish names are aliases kept for the people who type them.
 set -euo pipefail
 IMAGE=${OFFICE_IMAGE:-office:1}
-TOOLBOX_VERSION=2026.12.1
+TOOLBOX_VERSION=2026.12.2
 uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}
 [ "$(id -u)" = 0 ] || { echo "office: run it with sudo"; exit 1; }
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "office: image $IMAGE is missing (cd /opt/office && docker build -t $IMAGE .)"; exit 1; }
@@ -108,8 +108,27 @@ print(sys.argv[2])
       split) run_in qpdf "$1" --pages . "$2" -- "$3" ;;
       *) echo "usage: office pdf merge <out.pdf> <files...> | office pdf split <in.pdf> <range> <out.pdf>"; exit 1 ;;
     esac ;;
-  ocr) run_in ocrmypdf -l spa+eng --skip-text --output-type pdf "$1" "ocr-$1" && echo "ocr-$1" ;;
-  edit|editar) run_in officecli "$@" ;;
+  ocr)
+    in=${1:-}; [ -n "$in" ] || { echo "usage: office ocr <archivo.pdf|imagen> [--image-dpi N]" >&2; exit 1; }
+    shift || true
+    dpi=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --image-dpi) dpi=${2:-}; shift 2 ;;
+        *) echo "office ocr: opción desconocida: $1" >&2; exit 1 ;;
+      esac
+    done
+    base=$(basename "$in"); stem=${base%.*}; out="ocr-$stem.pdf"
+    extra=(); case "${base##*.}" in
+      png|PNG|jpg|JPG|jpeg|JPEG|tif|TIF|tiff|TIFF|bmp|BMP|webp|WEBP) extra+=(--image-dpi "${dpi:-150}") ;;
+    esac
+    rc=0; run_in ocrmypdf -l spa+eng --skip-text --output-type pdf "${extra[@]}" "$in" "$out" || rc=$?
+    # ocrmypdf 16 + pikepdf can exit 15 right after writing a valid PDF ('Pdf' object has no attribute 'check'):
+    # if the output exists and parses, the work is done.
+    if [ -s "$out" ] && run_in qpdf --check "$out" >/dev/null 2>&1; then echo "$out"; exit 0; fi
+    echo "office ocr: falló (código $rc); no se generó $out" >&2; exit "${rc:-1}" ;;
+  edit|editar)
+    if [ "${1:-}" = "view" ] && [ $# -eq 2 ] && [ "${2#-}" = "$2" ]; then run_in officecli view "$2" text; else run_in officecli "$@"; fi ;;
   version)
     image_id=$(docker image inspect --format '{{.Id}}' "$IMAGE" 2>/dev/null || echo "sha256:unknown")
     echo "toolbox=$TOOLBOX_VERSION"

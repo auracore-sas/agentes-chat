@@ -109,7 +109,102 @@
   skill: office-files
   since: 2026-12
 
+- capability: media-info
+  family: media
+  command: media info
+  package: ffmpeg
+  example: "media info leccion.mp4"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-audio-cut
+  family: media
+  command: media audio cut
+  package: ffmpeg
+  example: "media audio cut entrevista.mp3 --from 01:20 --to 03:05"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-audio-compress
+  family: media
+  command: media audio compress
+  package: ffmpeg
+  example: "media audio compress grabacion.wav --bitrate 96k --mono"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-extract-audio
+  family: media
+  command: media extract-audio
+  package: ffmpeg
+  example: "media extract-audio clase.mp4 --format mp3"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-slideshow-video
+  family: media
+  command: media video slideshow
+  package: ffmpeg
+  example: "media video slideshow p1.png p2.png --audio voz.mp3 --seconds 6 --out leccion.mp4"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-video-compress
+  family: media
+  command: media video compress
+  package: ffmpeg
+  example: "media video compress clase.mp4 --height 720 --max-mb 10"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-transcribe
+  family: media
+  command: media transcribe
+  package: faster-whisper==1.2.1
+  example: "media transcribe reunion.mp4 --language es"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-subtitles
+  family: media
+  command: media subtitles
+  package: ffmpeg
+  example: "media subtitles clase.mp4 --srt clase.srt --out clase-sub.mp4"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-tts
+  family: media
+  command: media voice
+  package: piper-tts==1.9.2
+  example: "media voice \"Hola, esta es la lección uno.\" --out voz.mp3"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-thumbnail
+  family: media
+  command: media thumbnail
+  package: ffmpeg
+  example: "media thumbnail clase.mp4 --at 00:03 --out mini.jpg"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-frames
+  family: media
+  command: media frames
+  package: ffmpeg
+  example: "media frames clase.mp4 --every 30s --dir fotos"
+  skill: multimedia
+  since: 2026-12
+
+- capability: media-version
+  family: media
+  command: media version
+  package: media:1, faster-whisper==1.2.1, piper-tts==1.9.2
+  example: "media version"
+  skill: multimedia
+  since: 2026-12
+
 # Decided but not installed yet (added when a client asks for them):
 #   pdf-edit        → office pdf watermark|fill|pages   · pikepdf       · family office
-#   educational-video → office video                     · ffmpeg, piper · family media (network if TTS is an API)
-#   subtitles       → office video --srt                · ffmpeg        · family media
+#   media-from-pptx → media video from-pptx             · libreoffice, poppler-utils · family media (fase 2)

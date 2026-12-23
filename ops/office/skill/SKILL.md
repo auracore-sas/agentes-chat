@@ -25,7 +25,7 @@ alias y funcionan igual (`office informe` = `office report`).
 6. **Datos personales**: no imprimas correo, teléfono ni dirección de clientes en un informe salvo que
    te lo pidan expresamente.
 7. **Versión de la caja**: si dudas de qué herramientas hay, corre `sudo office version`; la línea
-   `toolbox=` debe decir `toolbox=2026.12.1`. Si no coincide o falta algo, repórtalo tal cual; ya hay un
+   `toolbox=` debe decir `toolbox=2026.12.2`. Si no coincide o falta algo, repórtalo tal cual; ya hay un
    operador que sincroniza las instancias y no te toca instalar nada.
 
 ## Comandos
@@ -42,9 +42,17 @@ alias y funcionan igual (`office informe` = `office report`).
 | `sudo office render <page.html> --out <file.pdf>` | Cualquier HTML a PDF con los estilos de la empresa (WeasyPrint) |
 | `sudo office pdf merge <salida.pdf> <a.pdf> <b.pdf>` | Unir PDF |
 | `sudo office pdf split <entrada.pdf> 1-3 <salida.pdf>` | Separar un rango de páginas |
-| `sudo office ocr <escaneo.pdf>` | OCR español+inglés → `ocr-<nombre>.pdf` |
+| `sudo office ocr <archivo.pdf\|imagen> [--image-dpi N]` | OCR español+inglés → `ocr-<nombre>.pdf` (PDF o imagen PNG/JPG directa) |
 | `sudo office edit <verbo> <archivo> ...` (alias `editar`) | OfficeCLI: crear, leer y editar `.docx`, `.xlsx`, `.pptx` (ver más abajo) |
-| `sudo office version` | Versión de la caja y sus piezas (`toolbox=2026.12.1`, `officecli=`, librerías); sirve para reportar qué hay instalado |
+| `sudo office version` | Versión de la caja y sus piezas (`toolbox=2026.12.2`, `officecli=`, librerías); sirve para reportar qué hay instalado |
+
+## Escaneos e imágenes (OCR)
+
+`sudo office ocr <archivo>` acepta un **PDF escaneado o una imagen** (`.png`, `.jpg`, `.jpeg`, `.tif`, `.bmp`,
+`.webp`); en las imágenes se usa `--image-dpi 150` por defecto (pásalo con `--image-dpi N` si hace falta). Deja
+`ocr-<nombre>.pdf` en la carpeta actual y devuelve 0 cuando el PDF quedó bien. Si aparece un aviso de
+`pikepdf`/`ocrmypdf` pero `ls -l` muestra el PDF, el trabajo está hecho: compruébalo con
+`sudo office text ocr-<nombre>.pdf`. No hace falta armar un HTML intermedio.
 
 ## Informes: dos caminos
 
@@ -90,7 +98,7 @@ antes de inventarlo: `sudo office edit help docx paragraph`, `sudo office edit h
 
 | Verbo | Qué hace |
 |---|---|
-| `view`, `get`, `query` | Leer: ver el documento, un nodo por ruta, o buscar con selectores CSS-like |
+| `view <archivo> <modo>`, `get`, `query` | Leer: ver el documento (**el modo es obligatorio**: `text`, `outline`, `annotated`, `stats`, `issues`, `html`), un nodo por ruta, o buscar con selectores CSS-like |
 | `add`, `set`, `remove`, `move`, `swap` | Modificar elementos (párrafos, tablas, celdas, filas, diapositivas…) |
 | `open`, `close`, `save` | Sesión residente (opcional) para varias ediciones seguidas |
 | `raw`, `raw-set`, `validate` | XML crudo, último recurso; validar el OpenXML |
@@ -99,7 +107,7 @@ antes de inventarlo: `sudo office edit help docx paragraph`, `sudo office edit h
 ```sh
 cd ~/documentos
 sudo office edit help docx paragraph --json                                  # esquema de párrafos
-sudo office edit view acta.docx                                              # ver el documento
+sudo office edit view acta.docx text                                         # ver el documento
 sudo office edit get acta.docx '/body/p[1]'                                  # leer un nodo
 sudo office edit set acta.docx '/body/p[1]' --prop align=center             # modificar una propiedad
 sudo office edit add acta.docx /body --type paragraph                        # añadir un párrafo vacío
@@ -112,15 +120,25 @@ Reglas para este comando:
 
 - **Nunca instales `officecli` ni ejecutes su instalador** (`curl … | bash`): la herramienta ya está en la
   caja y el agente no tiene permisos. Usa siempre `sudo office edit`.
+- **`view` necesita modo**: `sudo office edit view <archivo> text` (sin `text` falla con «Required
+  argument missing for command: 'view'»). Los párrafos salen con su ruta `/body/p[@paraId=…]`, que es
+  la que se usa para `set`.
 - **El texto va en un `run`** dentro del párrafo: `add … --type paragraph` crea el párrafo y
   `add … '/body/p[N]' --type run --prop text="…"` le pone el texto (el párrafo no tiene propiedad `text`).
+- **Para cambiar solo el texto de un documento existente, cambia el `run`**, no el párrafo:
+  `sudo office edit set <archivo> '/body/p[@paraId=…]/r[1]' --prop text="Nuevo texto"`. Así el párrafo
+  conserva su estilo; ubica la ruta con `sudo office edit query <archivo> 'run'` (filtra por el texto
+  viejo) o `sudo office edit view <archivo> text`.
 - El nombre del verbo y de la propiedad van en inglés (el esquema lo dice); los valores de texto van tal
   cual los pide la persona.
 - Después de editar, comprueba que el archivo abre (`ls -l`, `sudo office text <pdf>` si convertiste, o
-  `sudo office edit view <archivo>`).
+  `sudo office edit view <archivo> text`).
+- `sudo office edit validate <archivo>` puede reportar 4 errores de esquema por `w:charset` (valores
+  `utf-8` o `windows-1252`) en `word/fontTable.xml`. En el caso probado **ya estaban en el documento
+  original** antes de editar: los hereda el archivo de origen, no los introduce el `set`. No impiden
+  abrir el archivo ni convertirlo a PDF; no son motivo para reintentar ni para rehacer la edición.
 - Para un `.docx`/`.pptx` nuevo y sencillo puedes escribir el HTML/Markdown y convertirlo; usa
   `office edit` cuando haya que tocar un documento existente o respetar su estructura interna.
-
 ## Ejemplos
 
 ```sh

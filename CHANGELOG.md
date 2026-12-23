@@ -13,13 +13,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **OfficeCLI `1.0.166` en la caja `office:1`** (`office-document-edit` en el inventario): `sudo office edit <verbo>`
   crea, lee y edita `.docx`, `.xlsx` y `.pptx` (OfficeCLI, Apache-2.0) sin instalar nada en el host ni en el home de
   los agentes; binario pinneado con `SHA256SUMS` en el build y `OFFICECLI_NO_AUTO_RESIDENT=1` para que cada
-  invocación en contenedor `--rm` escriba a disco. Skill `office-files` actualizada en la repo y en Sivasa (v5) y
-  GSF (v4) con la sección de comandos y ejemplos.
-- **Verificación de versión de la caja**: fuente única `ops/toolbox/VERSION` (`2026.12.1`), comando
+  invocación en contenedor `--rm` escriba a disco. Skill `office-files` actualizada en la repo y en Sivasa (v6) y
+  GSF (v7) con la sección de comandos y ejemplos.
+- **Verificación de versión de la caja**: fuente única `ops/toolbox/VERSION` (`2026.12.2`), comando
   **`sudo office version`** (imprime `toolbox=`, `image_id=`, `officecli=` y las versiones de las librerías pip),
   comprobaciones en `ops/toolbox/check.sh` (VERSION ↔ wrapper ↔ pin de OfficeCLI ↔ inventario ↔ skill) y
   **`ops/toolbox/status.sh`**, que compara todas las VPS de `ops/instances.yml` contra el repo (wrapper, Dockerfile,
   versión, OfficeCLI, pins pip y skill `office-files`) y sale con código 1 si hay deriva.
+
+
+- **Caja multimedia `media:1`** (`ops/media/`, familia `media` del toolbox): `ffmpeg/ffprobe`, **faster-whisper 1.2.1**
+  (Whisper `small` int8, CPU) y **piper-tts 1.9.2** (voz `es_ES-davefx-medium`), sin red en ejecución y modelos
+  horneados en el build (revisiones de Hugging Face fijadas); wrapper `sudo media` con límites por VPS
+  (`/etc/default/agentes-media`), `/tmp` 2 GB y `--user` del agente; CLI (`ops/media/cli.py`) con `info`, `audio
+  cut|compress`, `extract-audio`, `video slideshow|compress`, `transcribe`, `subtitles`, `voice`, `thumbnail`, `frames`,
+  `version` y alias en español; `sudoers.d-media`, política `sudo` ampliada (ADR 0329) y skill **`multimedia`**
+  instalada en GSF solo para Glix. Desplegada en GSF y Sivasa (imagen 2.55 GB). `media version` y `status.sh` en
+  `2026.12.2` (verificado en las 2 instancias).
+- **Arreglos en `office`**: `sudo office ocr` acepta imágenes (`--image-dpi 150` por defecto) y devuelve 0 si el PDF
+  salió válido pese al aviso de `pikepdf` (código 15); `sudo office edit view <archivo>` usa el modo `text` si no se
+  indica otro. Skill `office-files` reconciliada con las correcciones de Glix (`view` con modo, `set` sobre el `run`,
+  aviso `w:charset` heredado) y propagada a Sivasa y GSF.
+- **`ffmpeg`/`ffprobe` en el host** (paquete `apt` en GSF y Sivasa, excepción documentada en ADR 0329) para que
+  la herramienta interna `review_media` funcione.
 
 ## [2026.12.2] - 2026-12-15
 
