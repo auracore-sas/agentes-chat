@@ -61,7 +61,8 @@ behaviour changes. Outside contributions come in under the CLA (`CLA.md`).
 - **`NEXT_SESSION.md`** primero: estado de la última sesión y el siguiente paso. Al cerrar cada sesión se actualiza.
 - **`ops/AGENTS.md`** tiene el contrato operativo: la instancia local (puertos, Postgres, runner), cómo se hace la
   marca blanca y qué está prohibido.
-- Actualizar desde el repositorio oficial: `ops/update-upstream.sh --dry-run` y luego `--backup`.
+- **Actualizar desde el repositorio oficial y desplegar**: receta paso a paso en `ops/AGENTS.md` §4.b; trabajos
+  largos desacoplados con monitor y límites de recursos en §5.b.
 - Nunca editar `packages/i18n/src/en.ts` para la marca ni archivos generados a mano
   (`packages/tokens/src/generated.ts`, `packages/ui/src/icons/source.ts`, `.env.example`).
 - La atribución del About no se quita (AGPL §7(b), `NOTICE`).

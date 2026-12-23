@@ -81,8 +81,8 @@ En corto:
   `/api/health`. El `Dockerfile` está en capas: un cambio de servidor reconstruye en segundos. Nunca se construye en
   la VPS ni se clona el repo allí.
 - **Pruebas según el tamaño**: cambio pequeño = los tests de los archivos tocados, `bun run typecheck`, `bun run lint` y
-  `bun run check:boundaries`; la suite completa solo al actualizar el upstream o cerrar una versión (CI la corre
-  igual). Usar **Bun 1.4.4** (`packageManager` del repo): el 1.3.14 crashea workers de test con `SIGILL`.
+  `bun run check:boundaries`; la suite completa se corre en CI (o de a un shard con `nice`; ver §5.b). Usar
+  **Bun 1.4.4** (`packageManager` del repo): el 1.3.14 crashea workers de test con `SIGILL`.
 ## 4. Actualizar desde el repositorio oficial
 
 ```sh
@@ -102,6 +102,76 @@ Qué hace y qué esperar:
 - **Conflictos**: el script para y lista los archivos. Se resuelven en la tabla del punto 3; los generados se
   regeneran. Tras resolver: `git add -A && git commit` y volver a lanzar el script.
 - Después de actualizar: reiniciar servidor y `systemctl --user restart agentes-runner`.
+
+## 4.b Receta: actualizar upstream y desplegar (paso a paso)
+
+Cada hito va en **trabajo desacoplado + monitor corto** (§5.b); si un hito pasa ~2 min de lo esperado, avisar al
+usuario con el tail del log. Plantilla del monitor:
+
+```sh
+rm -f /tmp/job.log /tmp/job.exit
+setsid sh -c 'cd /home/pvalarezo/auracore-apps/agentes-chat; <COMANDO> > /tmp/job.log 2>&1; echo $? > /tmp/job.exit' \
+  </dev/null >/dev/null 2>&1 &
+for i in $(seq 1 18); do [ -f /tmp/job.exit ] && break; sleep 3; done   # llamada de ≤60 s
+[ -f /tmp/job.exit ] && echo "TERMINADO exit=$(cat /tmp/job.exit)" || echo CORRIENDO; tail -20 /tmp/job.log
+```
+
+**0 · Preflight (≈10 s)**
+```sh
+git branch --show-current                        # debe decir brand
+git status --short                               # debe salir vacío
+ops/update-upstream.sh --dry-run                 # commits, archivos, migraciones, runner, bun.lock
+git merge-tree --write-tree --name-only brand upstream/main   # exit 0 = merge limpio
+ssh -n -o BatchMode=yes glix-demo whoami         # Sivasa (llave ~/.ssh/hostinger)
+ssh -n -o BatchMode=yes gsf whoami               # GSF   (llave ~/.ssh/agentes-gsf)
+```
+
+**1 · Actualizar (≈10 s + instalación)**
+```sh
+ops/update-upstream.sh            # o --backup si el Postgres local corre y hay pg_dump
+bun run docs:env                  # regenera .env.example; revisar variables nuevas
+node_modules/.bin/biome check --write packages/ui/src/icons/source.ts   # iconos regenerados, formateados
+git status --short                # debe quedar vacío (la regeneración coincide con lo formateado)
+```
+Si hay conflictos, resolver según la tabla del punto 3, `git add -A && git commit` y repetir el script. Verificar que
+siguen las features del fork: Help oculto (`CommandMenu.tsx` sin `useHelpItems` y `.sidebar__help` en `layout.css`),
+`WORKSPACE_CREATE` en `schema.ts`, `SUDO_HELPERS` en `command-policy.ts` y ADRs `0294`/`0295`.
+
+**2 · Gate rápido (≈10 min, nunca la suite completa en paralelo: §5.b)**
+```sh
+bun run check:boundaries && bun run check:migrations && bun run lint && bun run typecheck
+bun test packages/adapters/test/bad-actor.test.ts packages/engine/test/workspace-create-owner.test.ts \
+  apps/server/test/workspace-create-owner.test.ts apps/web/test/help-menu.test.tsx apps/web/test/settings-nav.test.tsx
+```
+Errores de `typecheck` solo cuentan si están en archivos **distintos** a `upstream/main`
+(`git diff --quiet HEAD upstream/main -- <archivo>`); los preexistentes de upstream se documentan y siguen.
+
+**3 · Imagen (≈7 min en GitHub Actions)**
+```sh
+git push origin brand              # dispara brand-image.yml → ghcr.io/auracore-sas/agentes-chat:brand-<sha7>
+```
+Sondear el tag cada 15 s con el header `Accept` correcto (§5.b); retornar apenas dé 200. Si `gh` no tiene sesión, no
+sondear a ciegas: pedir al usuario ver Actions o que haga `gh auth login`.
+
+**4 · Canario (≈3–4 min por instancia: pull de ~5,3 GB en la VPS)**
+```sh
+ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-<sha7> --only sivasa
+```
+Verificar antes de seguir: `curl -s https://sivasa.glix.work/api/health`, migraciones aplicadas
+(`ssh -n glix-demo "docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc 'select count(*) from drizzle.__drizzle_migrations'"`),
+conteos de agentes/canales/mensajes y `ssh -n glix-demo systemctl is-active agentes-runner`.
+
+**5 · Resto de instancias (≈3–4 min cada una)**
+```sh
+ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-<sha7> --all
+```
+Mismas verificaciones por instancia (health, migraciones, datos, runner activo). El script respalda antes de cada una
+y para en la primera que falle. Rollback: `AGENTES_IMAGE` al tag anterior en `/opt/agentes/.env` + reinstaurar el
+respaldo si la migración lo exige (ver `ops/deploy.md`).
+
+**6 · Cierre**
+Actualizar `NEXT_SESSION.md` (sección «Ahora» + entrada en «Sesiones», conservar 5), commit de docs, etiquetar
+`brand-AAAA.MM.N` sobre el commit desplegado y `git push origin brand brand-AAAA.MM.N`.
 
 ## 5. Verificación antes de decir "terminado"
 
