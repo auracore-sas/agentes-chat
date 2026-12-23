@@ -69,6 +69,15 @@ sudo office report <archivo.xlsx> --dir <informe> --out <carpeta-salida>
   página, cada `<img>` existe, cada gráfico > 4 KB, y los cuadres que devuelve `metrics.py`
   (`checks`). Si el QA falla, el comando sale con código 1 y lista los problemas.
 
+### Varias empresas en una instancia (marcas por slug)
+
+La marca por defecto de la instancia está en `/opt/office/brand` (legado) o `/opt/office/default.brand` (slug).
+Las marcas por empresa viven en `/opt/office/brands/<slug>/{brand.yml,logo.png}` (datos, root, solo lectura): añadir
+una empresa es copiar dos archivos, **sin reconstruir la imagen**. Un agente puede tener marca por defecto en
+`/opt/office/agents/<usuario-linux>.brand` (no bloquea: `--brand <slug>` manda en `office report` y `office render`).
+`sudo office brand list|show [slug]` (sin Docker) muestra las marcas y la activa; si el agente hace un informe rápido
+sin la caja, lee el mismo `brand.yml` y `logo.png` desde el host (ADR 0330).
+
 ### Dueño, permisos y respaldo de los estándares
 
 Los estándares (`brand/`, `reports/`) son **configuración de la empresa**, no material de trabajo:

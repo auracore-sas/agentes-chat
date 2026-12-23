@@ -36,7 +36,8 @@ sudo office sql      <archivo.xlsx> "select ... from t"               # SQL sobr
 sudo office csv      <archivo.xlsx>                                   # una hoja por CSV
 sudo office convert  <archivo...> [--to pdf|xlsx|csv|docx]            # LibreOffice                (alias: convertir)
 sudo office text     <archivo.pdf>                                    # texto con maquetación      (alias: texto)
-sudo office render   <pagina.html> [--out salida.pdf]                # cualquier HTML a PDF (WeasyPrint)
+sudo office render   <pagina.html> [--out salida.pdf] [--brand slug]  # cualquier HTML a PDF (WeasyPrint)
+sudo office brand list | show [slug]                                  # marcas y marca por defecto del usuario
 sudo office pdf merge <salida.pdf> <pdfs...>                          # unir
 sudo office pdf split <entrada.pdf> 1-3 <salida.pdf>                  # separar
 sudo office ocr      <archivo.pdf|imagen> [--image-dpi N]            # OCR español+inglés → ocr-<nombre>.pdf
@@ -109,6 +110,20 @@ inventes cifras: si el comando falla, reporta el error tal cual.
 ```
 
 ---
+
+## Marcas por empresa (datos, sin reconstruir la imagen)
+
+Las marcas viven en `/opt/office/brands/<slug>/` (`brand.yml` + `logo.png`, root, solo lectura); **no
+están dentro de la imagen**, así que añadir una empresa es copiar dos archivos, sin `docker build`.
+
+- `/opt/office/default.brand` (texto, un slug): marca por defecto de la instancia (p. ej. `corporacion-sf`
+  en GSF, `sivasa` en Sivasa).
+- `/opt/office/agents/<usuario-linux>.brand` (texto, un slug): marca por defecto de un agente (p. ej.
+  `ag-77f5a242.brand` = `prontonet` para Neo). **No bloquea**: `--brand <slug>` en `report`/`render` manda.
+- `/opt/office/brand` se conserva por compatibilidad (respaldo si no hay `default.brand`).
+- `sudo office brand list` / `sudo office brand show [slug]` leen estos archivos **sin Docker**; el agente
+  puede ver colores, razón social y ruta del logo aunque haga un informe rápido sin usar la caja, porque
+  `/opt/office/brands/<slug>/{brand.yml,logo.png}` también es legible desde el host.
 
 ## Mantenimiento
 

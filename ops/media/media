@@ -4,7 +4,7 @@
 # Installed at /usr/local/bin/media (0755, root) and invoked with `sudo`. See ops/media/README.md.
 set -euo pipefail
 IMAGE=${MEDIA_IMAGE:-media:1}
-TOOLBOX_VERSION=2026.12.4
+TOOLBOX_VERSION=2026.12.5
 uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}
 [ "$(id -u)" = 0 ] || { echo "media: run it with sudo"; exit 1; }
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "media: image $IMAGE is missing (cd /opt/media && docker build -t $IMAGE .)"; exit 1; }

@@ -53,6 +53,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   `media version` informa `whisper_models=small,medium`. Imagen `media:1` en ambas VPS (≈5,5 GB en disco);
   `office-files` v9 (GSF)/v8 (Sivasa) con la mención de versión `2026.12.4`; `status ok`.
 
+- **Multi-marca en `office` (2026-12-23, toolbox `2026.12.5`)**: marcas como datos en `/opt/office/brands/<slug>/`
+  (`brand.yml` + `logo.png`, sin reconstruir la imagen), `/opt/office/default.brand` por instancia y
+  `/opt/office/agents/<usuario>.brand` como marca por defecto de un agente (sin bloqueo); `--brand <slug>` en
+  `office report` y `office render` y comandos `office brand list|show` (sin Docker). Primera empresa nueva:
+  **PRONTONET/NEONET** (desde neonet.ec; azul #0D1B4B/#223483, naranja #FF9F1C, logo claro) para **Neo**
+  (`ag-77f5a242` → `prontonet`); Marcus y Glix quedan con Corporación SF por defecto (Glix puede elegir cualquier
+  marca). Instrucciones de Neo y Marcus actualizadas; `office-files` v10/v9 y `multimedia` v5; ADR 0330.
+
 ## [2026.12.2] - 2026-12-15
 
 ### Añadido

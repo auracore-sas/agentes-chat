@@ -25,26 +25,27 @@ alias y funcionan igual (`office informe` = `office report`).
 6. **Datos personales**: no imprimas correo, teléfono ni dirección de clientes en un informe salvo que
    te lo pidan expresamente.
 7. **Versión de la caja**: si dudas de qué herramientas hay, corre `sudo office version`; la línea
-   `toolbox=` debe decir `toolbox=2026.12.4`. Si no coincide o falta algo, repórtalo tal cual; ya hay un
+   `toolbox=` debe decir `toolbox=2026.12.5`. Si no coincide o falta algo, repórtalo tal cual; ya hay un
    operador que sincroniza las instancias y no te toca instalar nada.
 
 ## Comandos
 
 | Comando | Qué hace |
 |---|---|
-| `sudo office report <file.xlsx> --dir <informe> --out informes` (alias `informe`) | Informe estándar de la empresa en PDF (A4, KPIs, gráficos, QA) |
+| `sudo office report <file.xlsx> --dir <informe> --out informes [--brand <slug>]` (alias `informe`) | Informe estándar de la empresa en PDF (A4, KPIs, gráficos, QA) |
 | `sudo office metrics <file.xlsx> --json m.json` (alias `metricas`) | Todas las métricas a JSON, para revisar antes de maquetar |
 | `sudo office audit <file.xlsx>` (alias `auditar`) | Columnas, nulos, duplicados y filas descartadas |
 | `sudo office sql <file.xlsx> "select … from t"` | SQL (DuckDB) sobre la primera hoja; la fila de encabezado se detecta sola |
 | `sudo office csv <file.xlsx>` | Una hoja por archivo CSV |
 | `sudo office convert <file> [--to pdf]` (alias `convertir`) | LibreOffice: docx/xlsx/pptx/xls → pdf (o el formato que pidas) |
 | `sudo office text <file.pdf>` (alias `texto`) | Texto del PDF con su maquetación |
-| `sudo office render <page.html> --out <file.pdf>` | Cualquier HTML a PDF con los estilos de la empresa (WeasyPrint) |
+| `sudo office render <page.html> --out <file.pdf> [--brand <slug>]` | Cualquier HTML a PDF con los estilos de la empresa (WeasyPrint); `--brand` monta esa marca en `/opt/brand` |
 | `sudo office pdf merge <salida.pdf> <a.pdf> <b.pdf>` | Unir PDF |
 | `sudo office pdf split <entrada.pdf> 1-3 <salida.pdf>` | Separar un rango de páginas |
 | `sudo office ocr <archivo.pdf\|imagen> [--image-dpi N]` | OCR español+inglés → `ocr-<nombre>.pdf` (PDF o imagen PNG/JPG directa) |
+| `sudo office brand list` · `sudo office brand show [slug]` | Marcas disponibles y la marca por defecto de tu usuario (colores, logo, ruta del `brand.yml`) |
 | `sudo office edit <verbo> <archivo> ...` (alias `editar`) | OfficeCLI: crear, leer y editar `.docx`, `.xlsx`, `.pptx` (ver más abajo) |
-| `sudo office version` | Versión de la caja y sus piezas (`toolbox=2026.12.4`, `officecli=`, librerías); sirve para reportar qué hay instalado |
+| `sudo office version` | Versión de la caja y sus piezas (`toolbox=2026.12.5`, `officecli=`, librerías); sirve para reportar qué hay instalado |
 
 ## Escaneos e imágenes (OCR)
 
@@ -81,9 +82,15 @@ Si lo que piden no es un informe estándar (otra vista, sin los KPIs, otro títu
 corte que no existe, otro origen de datos), **arma el informe tú**:
 
 1. Analiza con `audit` y saca las cifras exactas con `sql` o `metrics`. No inventes números.
-2. Lee la marca de la empresa en `/opt/office/brand/brand.yml` (colores, logo, cabecera, pie, firma):
-   respeta esos colores, ese logo y esos textos; no uses colores del chat ni inventes los tuyos. Si el
-   archivo no existe, pide la marca a la persona antes de entregar.
+2. **La marca (colores, logo, cabecera, pie, firma)**: usa la que corresponde a tu usuario/empresa, sin
+   inventar colores. `sudo office brand show` dice tu marca por defecto (o `sudo office brand show <slug>`
+   para otra) y muestra su `brand.yml` y la ruta del logo; `sudo office brand list` lista las disponibles.
+   - Con la caja: `sudo office report ... --brand <slug>` o `sudo office render ... --brand <slug>` montan
+     esa marca en `/opt/brand` (en tu HTML usa `/opt/brand/brand.yml` y `/opt/brand/logo.png`). Sin
+     `--brand` se usa la marca por defecto de tu usuario.
+   - Sin la caja (informe rápido): los mismos datos están legibles en el host en
+     `/opt/office/brands/<slug>/brand.yml` y `logo.png`; lee ese archivo y usa sus colores y su logo.
+   - Si no sabes de qué empresa es el informe o la marca no existe, pregúntalo antes de entregar.
 3. Escribe tu HTML (A4, tablas a ancho completo, nada de `<table>` dentro de columnas flex, números
    tabulares) y pásalo a PDF con `sudo office render informe.html --out informe.pdf`.
 4. Revisa el PDF (`office text`) y entrega el archivo.

@@ -109,6 +109,22 @@
   skill: office-files
   since: 2026-12
 
+- capability: document-brand-catalog
+  family: office
+  command: office brand list
+  package: office:1
+  example: "office brand list"
+  skill: office-files
+  since: 2026-12
+
+- capability: document-brand-show
+  family: office
+  command: office brand show
+  package: office:1
+  example: "office brand show prontonet"
+  skill: office-files
+  since: 2026-12
+
 - capability: media-info
   family: media
   command: media info

@@ -6,16 +6,52 @@
 # Canonical subcommands are English; the Spanish names are aliases kept for the people who type them.
 set -euo pipefail
 IMAGE=${OFFICE_IMAGE:-office:1}
-TOOLBOX_VERSION=2026.12.4
+TOOLBOX_VERSION=2026.12.5
 uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}
 [ "$(id -u)" = 0 ] || { echo "office: run it with sudo"; exit 1; }
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "office: image $IMAGE is missing (cd /opt/office && docker build -t $IMAGE .)"; exit 1; }
 
+# Brands are host data (not baked into the image): /opt/office/brands/<slug>/{brand.yml,logo.png}.
+# A per-agent default can live in /opt/office/agents/<linux-user>.brand (a slug); --brand overrides
+# it and never blocks. The selected folder is mounted read-only at /opt/brand inside the container.
+brand_exists() { [ -f "/opt/office/brands/$1/brand.yml" ]; }
+brand_available() {
+  for d in /opt/office/brands/*/; do
+    [ -f "${d}brand.yml" ] && basename "$d"
+  done
+}
+default_brand_dir() {
+  local user slug
+  user=$(getent passwd "${SUDO_UID:-$(id -u)}" 2>/dev/null | cut -d: -f1)
+  if [ -n "$user" ] && [ -r "/opt/office/agents/$user.brand" ]; then
+    slug=$(tr -d '[:space:]' < "/opt/office/agents/$user.brand")
+    if [ -n "$slug" ] && brand_exists "$slug"; then echo "/opt/office/brands/$slug"; return 0; fi
+  fi
+  if [ -r /opt/office/default.brand ]; then
+    slug=$(tr -d '[:space:]' < /opt/office/default.brand)
+    if [ -n "$slug" ] && brand_exists "$slug"; then echo "/opt/office/brands/$slug"; return 0; fi
+  fi
+  if [ -f /opt/office/brand/brand.yml ]; then echo /opt/office/brand; return 0; fi
+  return 1
+}
+resolve_brand_dir() {
+  local slug=${1:-}
+  if [ -n "$slug" ]; then
+    if ! brand_exists "$slug"; then
+      echo "office: no existe la marca '$slug' (disponibles: $(brand_available | tr '\n' ' '))" >&2
+      return 1
+    fi
+    echo "/opt/office/brands/$slug"; return 0
+  fi
+  default_brand_dir
+}
+BRAND_DIR=$(resolve_brand_dir "" 2>/dev/null || true)
+
 # No network (no tool may reach the internet from here). The current directory is mounted at
-# /work; the company's brand and standard reports are mounted read-only when they exist.
+# /work; the selected brand and standard reports are mounted read-only when they exist.
 run_in() {
   local mnts=()
-  [ -d /opt/office/brand ] && mnts+=(-v /opt/office/brand:/opt/brand:ro)
+  [ -n "${BRAND_DIR:-}" ] && [ -d "$BRAND_DIR" ] && mnts+=(-v "$BRAND_DIR:/opt/brand:ro")
   [ -d /opt/office/reports ] && mnts+=(-v /opt/office/reports:/opt/reports:ro)
   docker run --rm --network none --user "$uid:$gid" \
     -e HOME=/tmp -e MPLCONFIGDIR=/tmp/mpl -e TZ=America/Guayaquil \
@@ -42,11 +78,12 @@ report_run() {   # report_run build|metrics|audit <xlsx> [--out DIR] [--profile 
   run_in python3 /opt/toolkit/bin/informe.py "$sub" "${args[@]}" ${rest[@]+"${rest[@]}"}
 }
 
-std_report() {   # std_report <xlsx> --dir <report> [--out DIR] [--period L] [--date D] [--json] [--quiet]
-  local file="" dir="" out="" rest=() a
+std_report() {   # std_report <xlsx> --dir <report> [--out DIR] [--period L] [--date D] [--brand SLUG] [--json] [--quiet]
+  local file="" dir="" out="" bslug="" rest=() a
   while [ $# -gt 0 ]; do
     case "$1" in
       --dir)      dir=$2; shift 2 ;;
+      --brand)    bslug=$2; shift 2 ;;
       --xlsx)     file=$2; shift 2 ;;
       --out)      out=$2; shift 2 ;;
       --period|--date) rest+=("$1" "$2"); shift 2 ;;
@@ -65,9 +102,10 @@ std_report() {   # std_report <xlsx> --dir <report> [--out DIR] [--period L] [--
   else
     echo "office: no existe el informe estandar '$dir' (disponibles: $(ls /opt/office/reports 2>/dev/null | tr '\n' ' '))" >&2; exit 1
   fi
+  if [ -n "$bslug" ]; then BRAND_DIR=$(resolve_brand_dir "$bslug") || exit 1; fi
   local args=(--xlsx "$file" --dir "$rdir")
   [ -n "$out" ] && args+=(--out "$out")
-  [ -d /opt/office/brand ] && args+=(--brand /opt/brand/brand.yml)
+  [ -n "${BRAND_DIR:-}" ] && args+=(--brand /opt/brand/brand.yml)
   run_in python3 /opt/toolkit/bin/report.py "${args[@]}" ${rest[@]+"${rest[@]}"}
 }
 
@@ -85,16 +123,18 @@ case "$cmd" in
     run_in bash -lc "libreoffice --headless -env:UserInstallation=file:///tmp/lo --convert-to '$to' --outdir . $(printf '%q ' "${files[@]}")" ;;
   text|texto) run_in pdftotext -layout "$1" - ;;
   render)
-    src="" out=""
+    src="" out="" bslug=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --out) out=$2; shift 2 ;;
-        -*) echo "usage: office render <page.html> [--out file.pdf]" >&2; exit 1 ;;
+        --brand) bslug=$2; shift 2 ;;
+        -*) echo "usage: office render <page.html> [--out file.pdf] [--brand SLUG]" >&2; exit 1 ;;
         *) src=$1; shift ;;
       esac
     done
-    [ -n "$src" ] || { echo "usage: office render <page.html> [--out file.pdf]" >&2; exit 1; }
+    [ -n "$src" ] || { echo "usage: office render <page.html> [--out file.pdf] [--brand SLUG]" >&2; exit 1; }
     [ -n "$out" ] || out="${src%.*}.pdf"
+    if [ -n "$bslug" ]; then BRAND_DIR=$(resolve_brand_dir "$bslug") || exit 1; fi
     run_in python3 -c '
 import sys
 from weasyprint import HTML
@@ -107,6 +147,30 @@ print(sys.argv[2])
       merge) out=$1; shift; run_in qpdf --empty --pages "$@" -- "$out" ;;
       split) run_in qpdf "$1" --pages . "$2" -- "$3" ;;
       *) echo "usage: office pdf merge <out.pdf> <files...> | office pdf split <in.pdf> <range> <out.pdf>"; exit 1 ;;
+    esac ;;
+  brand)
+    sub=${1:-}; shift || true
+    case "$sub" in
+      list)
+        bdir=$(default_brand_dir 2>/dev/null || true)
+        dslug=default
+        case "$bdir" in /opt/office/brands/*) dslug=$(basename "$bdir") ;; esac
+        echo "default $dslug"
+        for d in $(brand_available); do
+          comp=$(sed -n 's/^company:[[:space:]]*//p' "/opt/office/brands/$d/brand.yml" | head -1 | tr -d '\"')
+          echo "$d  ${comp:-}"
+        done ;;
+      show)
+        bslug=${1:-}
+        if [ -n "$bslug" ]; then bdir=$(resolve_brand_dir "$bslug") || exit 1; else bdir=$(resolve_brand_dir "") || { echo "office: no hay marca configurada" >&2; exit 1; }; fi
+        case "$bdir" in /opt/office/brands/*) name=$(basename "$bdir") ;; *) name=default ;; esac
+        echo "brand=$name"
+        echo "path=$bdir"
+        echo "brand_yml=$bdir/brand.yml"
+        echo "logo=$bdir/logo.png"
+        echo "---"
+        cat "$bdir/brand.yml" ;;
+      *) echo "usage: office brand list | office brand show [slug]" >&2; exit 1 ;;
     esac ;;
   ocr)
     in=${1:-}; [ -n "$in" ] || { echo "usage: office ocr <archivo.pdf|imagen> [--image-dpi N]" >&2; exit 1; }
@@ -210,5 +274,5 @@ for col in df.columns:          # "$9.77" and "1.234,56" become numbers
 con = duckdb.connect(); con.register("t", df)
 print(con.execute(sys.argv[2]).df().to_string(index=False))
 ' "$1" "$2" ;;
-  *) echo "usage: office {report|metrics|audit|convert|text|render|pdf|ocr|csv|sql|edit|version} ... (Spanish aliases: informe, metricas, auditar, convertir, texto, editar)" >&2; exit 1 ;;
+  *) echo "usage: office {report|metrics|audit|convert|text|render|pdf|ocr|csv|sql|edit|brand|version} ... (Spanish aliases: informe, metricas, auditar, convertir, texto, editar)" >&2; exit 1 ;;
 esac

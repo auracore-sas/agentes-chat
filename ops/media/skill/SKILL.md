@@ -21,7 +21,7 @@ igual (`media audio recortar` = `media audio cut`, `media video de-imagenes` = `
    sufijos (`-corte`, `-comprimido`, `-miniatura`, `-subtitulos`), o usa `--out`.
 4. Si un comando falla, **copia el error tal cual** al reportar. No reintentes con rutas absolutas ni
    intentes instalar nada.
-5. **Versión de la caja**: `sudo media version` debe decir `toolbox=2026.12.4` (imprime también
+5. **Versión de la caja**: `sudo media version` debe decir `toolbox=2026.12.5` (imprime también
    ffmpeg, whisper y piper). Si no coincide, repórtalo tal cual.
 6. **Datos personales**: no transcribas ni publiques grabaciones privadas sin permiso de quien pide.
 
@@ -40,7 +40,7 @@ igual (`media audio recortar` = `media audio cut`, `media video de-imagenes` = `
 | `sudo media voice "texto" --out voz.wav [--mp3]` (alias `voz`) | Locución en español con Piper |
 | `sudo media thumbnail <video> [--at 00:03] [--out]` (alias `miniatura`, `--en`) | Un fotograma como JPG |
 | `sudo media frames <video> [--every 30s] [--dir]` (alias `--cada`) | Fotogramas cada N segundos para revisar el video |
-| `sudo media version` | Versión de la caja (`toolbox=2026.12.4`) y de sus piezas |
+| `sudo media version` | Versión de la caja (`toolbox=2026.12.5`) y de sus piezas |
 
 ## Recetas
 
