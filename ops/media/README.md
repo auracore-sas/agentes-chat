@@ -7,11 +7,11 @@ a través de `sudo`.
 | Área | Herramientas |
 |---|---|
 | Audio/video | **ffmpeg / ffprobe** (libx264, aac, libmp3lame, drawtext, concat), fuentes DejaVu/Liberation/Noto |
-| Transcripción | **faster-whisper 1.2.1** (modelo `small` int8, CPU) |
+| Transcripción | **faster-whisper 1.2.1** (modelos `small` por defecto y `medium` opcional, int8 CPU) |
 | Locución | **piper-tts 1.9.2** (voz `es_ES-davefx-medium`) |
 
 Modelos horneados en el build (revisión de Hugging Face fijada en el `Dockerfile`):
-`Systran/faster-whisper-small` (≈480 MB) y voz Piper `es_ES-davefx-medium` (≈60 MB). Imagen resultado: ≈2,5 GB.
+`Systran/faster-whisper-small` (≈480 MB, por defecto) y `Systran/faster-whisper-medium` (≈1,5 GB, `--model medium`), y voz Piper `es_ES-davefx-medium` (≈60 MB). Imagen resultado: ≈5,5 GB en disco (≈2 GB de modelos).
 
 ## Los comandos que ve el agente
 
@@ -78,7 +78,7 @@ de la caja: `office`, `informe` y **`media`**. Cualquier otro `sudo` sigue recha
 | Actualizar versiones | Subir `FASTER_WHISPER_VERSION` / `PIPER_TTS_VERSION` en el `Dockerfile`, actualizar `package` en `ops/toolbox/inventory.yml`, subir `ops/toolbox/VERSION`, reconstruir y correr `ops/toolbox/status.sh` |
 | Añadir un subcomando | Un comando nuevo en `ops/media/cli.py`, su `case`/documentación en el wrapper si es de nivel superior, entrada en el inventario y en la skill |
 | Ver qué quedó instalado | `sudo media version` en la VPS; `ops/toolbox/status.sh` desde el repo |
-| Espacio | La imagen ocupa ≈2,5 GB; ver `docker images media:1` |
+| Espacio | La imagen ocupa ≈5,5 GB en disco (≈2 GB de modelos con `small` + `medium`); ver `docker images media:1` |
 
 **No** instalar ffmpeg ni Python en el host para esta caja (solo el wrapper y el sudoers). La excepción
 conocida es `ffmpeg`/`ffprobe` en el host que necesita la herramienta interna `review_media` de

@@ -6,7 +6,7 @@
 # Canonical subcommands are English; the Spanish names are aliases kept for the people who type them.
 set -euo pipefail
 IMAGE=${OFFICE_IMAGE:-office:1}
-TOOLBOX_VERSION=2026.12.3
+TOOLBOX_VERSION=2026.12.4
 uid=${SUDO_UID:-$(id -u)}; gid=${SUDO_GID:-$(id -g)}
 [ "$(id -u)" = 0 ] || { echo "office: run it with sudo"; exit 1; }
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "office: image $IMAGE is missing (cd /opt/office && docker build -t $IMAGE .)"; exit 1; }

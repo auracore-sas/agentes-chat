@@ -21,7 +21,7 @@ igual (`media audio recortar` = `media audio cut`, `media video de-imagenes` = `
    sufijos (`-corte`, `-comprimido`, `-miniatura`, `-subtitulos`), o usa `--out`.
 4. Si un comando falla, **copia el error tal cual** al reportar. No reintentes con rutas absolutas ni
    intentes instalar nada.
-5. **Versión de la caja**: `sudo media version` debe decir `toolbox=2026.12.3` (imprime también
+5. **Versión de la caja**: `sudo media version` debe decir `toolbox=2026.12.4` (imprime también
    ffmpeg, whisper y piper). Si no coincide, repórtalo tal cual.
 6. **Datos personales**: no transcribas ni publiques grabaciones privadas sin permiso de quien pide.
 
@@ -35,12 +35,12 @@ igual (`media audio recortar` = `media audio cut`, `media video de-imagenes` = `
 | `sudo media extract-audio <video> [--format mp3\|wav] [--out]` (alias `extraer-audio`) | Saca la pista de audio de un video |
 | `sudo media video slideshow <img...> --audio voz.mp3 [--seconds N] [--fit-audio] [--width 1280 --height 720] [--out video.mp4]` (alias `video de-imagenes`, `--por-imagen`, `--ajustar-audio`, `--ancho`, `--alto`) | Video a partir de imágenes (diapositivas) y una pista de audio; **con `--audio` y sin `--seconds`, reparte la duración del audio entre las imágenes** |
 | `sudo media video compress <in> [--height 720] [--max-mb 10] [--crf 23] [--out]` (alias `video comprimir`, `--altura`) | Baja resolución o fija un techo de tamaño |
-| `sudo media transcribe <audio\|video> [--language es] [--model small] [--contexto "texto guía"]` (alias `transcripcion`, `--idioma`, `--modelo`, `--initial-prompt`) | Voz a texto: deja `nombre.txt` y `nombre.srt`; avisa por stderr si hay que revisar cifras |
+| `sudo media transcribe <audio\|video> [--language es] [--model small\|medium] [--contexto "texto guía"] [--text-out F] [--srt-out F]` (alias `transcripcion`, `--idioma`, `--modelo`, `--initial-prompt`) | Voz a texto: deja `nombre.txt` y `nombre.srt` (o los nombres que des con `--text-out`/`--srt-out`); avisa por stderr si hay que revisar cifras |
 | `sudo media subtitles <video> --srt <archivo.srt> [--soft] [--out]` (alias `subtitular`) | Pega subtítulos (quemados por defecto; `--soft` como pista) |
 | `sudo media voice "texto" --out voz.wav [--mp3]` (alias `voz`) | Locución en español con Piper |
 | `sudo media thumbnail <video> [--at 00:03] [--out]` (alias `miniatura`, `--en`) | Un fotograma como JPG |
 | `sudo media frames <video> [--every 30s] [--dir]` (alias `--cada`) | Fotogramas cada N segundos para revisar el video |
-| `sudo media version` | Versión de la caja (`toolbox=2026.12.3`) y de sus piezas |
+| `sudo media version` | Versión de la caja (`toolbox=2026.12.4`) y de sus piezas |
 
 ## Recetas
 
@@ -80,12 +80,14 @@ sudo media subtitles clase.mp4 --srt clase.srt --out clase-sub.mp4
 
 ## Límites
 
-- La transcripción es voz a texto local (Whisper `small`): la música o el ruido fuerte salen mal. **Revisa los
-  números y años antes de entregar**: con `small`, «dos mil veintiséis» puede salir como «2020». La salida avisa
-  por stderr que se revisen cifras; usa `--contexto` para orientar números, nombres o siglas, o pide otra
-  transcripción si las cifras importan. Un audio de 10 min tarda ~2–4 min; un video de 20 min a 720p, ~1–2 min
-  (según la CPU de la instancia).
-- Solo está horneado el modelo `small`: `--model` con otro nombre responde que no está disponible.
+- La transcripción es voz a texto local (Whisper): la música o el ruido fuerte salen mal. **Revisa los números y
+  años antes de entregar**: con `small`, un monto como «cuarenta y ocho mil setecientos» puede salir mal. La
+  salida avisa por stderr que se revisen cifras.
+- Modelos horneados: **`small` (por defecto, rápido)** y **`medium`** (más preciso en cifras, montos y nombres;
+  más lento: piensa 2–3× `small`). Para un audio donde importan números o nombres usa `--model medium`; si sabes
+  qué cifras vienen, `--contexto "Presupuesto: 48.700 dólares; año 2026"` ayuda mucho incluso con `small`. Otro
+  modelo responde que no está horneado. Un audio de 10 min tarda ~2–4 min con `small` y más con `medium` según
+  la CPU de la instancia.
 - Para un `.xls/.docx/.pdf` o un informe usa `sudo office …` (skill `office-files`); el OCR sigue allá.
 - No hay generación de imágenes ni de video con IA en esta caja; eso se evalúa aparte con el administrador.
 - Si `sudo media` dice que la imagen no existe, avisa al administrador: no instales nada.

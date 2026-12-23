@@ -25,7 +25,7 @@ alias y funcionan igual (`office informe` = `office report`).
 6. **Datos personales**: no imprimas correo, teléfono ni dirección de clientes en un informe salvo que
    te lo pidan expresamente.
 7. **Versión de la caja**: si dudas de qué herramientas hay, corre `sudo office version`; la línea
-   `toolbox=` debe decir `toolbox=2026.12.3`. Si no coincide o falta algo, repórtalo tal cual; ya hay un
+   `toolbox=` debe decir `toolbox=2026.12.4`. Si no coincide o falta algo, repórtalo tal cual; ya hay un
    operador que sincroniza las instancias y no te toca instalar nada.
 
 ## Comandos
@@ -44,7 +44,7 @@ alias y funcionan igual (`office informe` = `office report`).
 | `sudo office pdf split <entrada.pdf> 1-3 <salida.pdf>` | Separar un rango de páginas |
 | `sudo office ocr <archivo.pdf\|imagen> [--image-dpi N]` | OCR español+inglés → `ocr-<nombre>.pdf` (PDF o imagen PNG/JPG directa) |
 | `sudo office edit <verbo> <archivo> ...` (alias `editar`) | OfficeCLI: crear, leer y editar `.docx`, `.xlsx`, `.pptx` (ver más abajo) |
-| `sudo office version` | Versión de la caja y sus piezas (`toolbox=2026.12.3`, `officecli=`, librerías); sirve para reportar qué hay instalado |
+| `sudo office version` | Versión de la caja y sus piezas (`toolbox=2026.12.4`, `officecli=`, librerías); sirve para reportar qué hay instalado |
 
 ## Escaneos e imágenes (OCR)
 

@@ -437,7 +437,7 @@ def build_parser():
     q = sub.add_parser("transcribe", aliases=["transcripcion"], help="voz a texto (txt y srt)")
     q.add_argument("file")
     q.add_argument("--language", "--idioma", default="es")
-    q.add_argument("--model", "--modelo", default="small", help="modelo horneado (por defecto: small)")
+    q.add_argument("--model", "--modelo", default="small", help="modelo horneado: small (por defecto) o medium")
     q.add_argument("--initial-prompt", "--contexto", dest="initial_prompt", default=None,
                    help="texto guía para el modelo (mejora cifras, nombres y años)")
     q.add_argument("--text-out", dest="text_out")

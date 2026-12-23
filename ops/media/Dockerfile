@@ -23,19 +23,26 @@ RUN pip install --no-cache-dir \
       faster-whisper==${FASTER_WHISPER_VERSION} piper-tts==${PIPER_TTS_VERSION}
 
 # Modelos horneados en el build (en ejecución no hay red). Versiones fijadas por revisión de Hugging Face.
-# Whisper small int8 (~480 MB): buena precisión en español y razonable en CPU.
+# Whisper small int8 (~480 MB, default) + medium int8 (~1,5 GB, --model medium para cifras/nombres).
 ARG WHISPER_REPO=Systran/faster-whisper-small
 ARG WHISPER_REVISION=536b0662742c02347bc0e980a01041f333bce120
+ARG WHISPER_MEDIUM_REPO=Systran/faster-whisper-medium
+ARG WHISPER_MEDIUM_REVISION=08e178d48790749d25932bbc082711ddcfdfbc4f
 ARG PIPER_VOICES_REVISION=97f2183611472245675bc257b5849a85ad0e853e
-RUN HF_HUB_OFFLINE=0 WHISPER_REPO="${WHISPER_REPO}" WHISPER_REVISION="${WHISPER_REVISION}" python3 - <<'PY'
+RUN HF_HUB_OFFLINE=0 WHISPER_REPO="${WHISPER_REPO}" WHISPER_REVISION="${WHISPER_REVISION}" \
+    WHISPER_MEDIUM_REPO="${WHISPER_MEDIUM_REPO}" WHISPER_MEDIUM_REVISION="${WHISPER_MEDIUM_REVISION}" python3 - <<'PY'
 import os
 from huggingface_hub import snapshot_download
-snapshot_download(
-    repo_id=os.environ["WHISPER_REPO"],
-    revision=os.environ["WHISPER_REVISION"],
-    local_dir="/opt/models/whisper-small",
-    allow_patterns=["config.json", "model.bin", "tokenizer.json", "vocabulary.*"],
-)
+for repo_key, rev_key, local in (
+    ("WHISPER_REPO", "WHISPER_REVISION", "/opt/models/whisper-small"),
+    ("WHISPER_MEDIUM_REPO", "WHISPER_MEDIUM_REVISION", "/opt/models/whisper-medium"),
+):
+    snapshot_download(
+        repo_id=os.environ[repo_key],
+        revision=os.environ[rev_key],
+        local_dir=local,
+        allow_patterns=["config.json", "model.bin", "tokenizer.json", "vocabulary.*"],
+    )
 PY
 RUN mkdir -p /opt/models/piper \
  && curl -fsSL -o /opt/models/piper/es_ES-davefx-medium.onnx \

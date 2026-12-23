@@ -46,6 +46,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   Skills: `office-files` v8 (GSF)/v7 (Sivasa), `multimedia` v3 (solo Glix en GSF); `status.sh` y `check.sh` en
   `2026.12.3`.
 
+- **Caja `media` con Whisper `medium` (2026-12-23, toolbox `2026.12.4`)**: se hornea también
+  `Systran/faster-whisper-medium` (revisión fijada, ≈1,5 GB) además de `small` (por defecto); `media transcribe
+  --model medium` disponible para audios con cifras/montos/nombres (más lento, ≈2–3× `small`), `large-v3` fuera por
+  ahora. La skill `multimedia` v4 (solo Glix) documenta `medium`, `--text-out/--srt-out` y cuándo usar cada modelo;
+  `media version` informa `whisper_models=small,medium`. Imagen `media:1` en ambas VPS (≈5,5 GB en disco);
+  `office-files` v9 (GSF)/v8 (Sivasa) con la mención de versión `2026.12.4`; `status ok`.
+
 ## [2026.12.2] - 2026-12-15
 
 ### Añadido
