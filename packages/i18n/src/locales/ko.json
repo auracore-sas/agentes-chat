@@ -21810,6 +21810,74 @@
     "desktop_screenshot": {
       "label": "데스크톱 스크린샷 찍기",
       "description": "에이전트 데스크톱 이미지를 에이전트 폴더에 저장해요."
+    },
+    "records_list_tables": {
+      "label": "레코드 테이블 목록",
+      "description": "이 에이전트에 허용된 레코드 테이블을 나열합니다."
+    },
+    "records_describe_table": {
+      "label": "레코드 테이블 설명",
+      "description": "테이블의 필드, 유형, 옵션, 전환을 보여 줍니다."
+    },
+    "records_query": {
+      "label": "레코드 조회",
+      "description": "구조화된 필터로 행을 읽습니다. SQL은 사용하지 않습니다."
+    },
+    "records_get": {
+      "label": "레코드 가져오기",
+      "description": "ID로 한 행을 읽습니다."
+    },
+    "records_history": {
+      "label": "레코드 기록 읽기",
+      "description": "테이블 또는 행의 감사 기록을 읽습니다."
+    },
+    "records_export": {
+      "label": "레코드 내보내기",
+      "description": "활성 행을 Drive의 CSV 파일로 내보냅니다."
+    },
+    "records_insert": {
+      "label": "레코드 삽입",
+      "description": "허용된 레코드 테이블에 행을 추가합니다."
+    },
+    "records_update": {
+      "label": "레코드 업데이트",
+      "description": "행의 필드를 변경합니다. 민감한 전환은 사람의 승인을 요청합니다."
+    },
+    "records_delete": {
+      "label": "레코드 삭제",
+      "description": "행을 논리적으로 삭제합니다(복원 가능). 항상 사람의 승인을 요청합니다."
+    },
+    "records_restore": {
+      "label": "레코드 복원",
+      "description": "삭제된 행을 복원합니다. 항상 사람의 승인을 요청합니다."
+    },
+    "records_create_table": {
+      "label": "레코드 테이블 만들기",
+      "description": "새 논리 레코드 테이블을 제안합니다. 항상 사람의 승인을 요청하며 카드가 확인입니다."
+    },
+    "records_add_field": {
+      "label": "필드 추가",
+      "description": "레코드 테이블에 필드를 추가합니다. 항상 사람의 승인을 요청합니다."
+    },
+    "records_update_field": {
+      "label": "필드 변경",
+      "description": "필드의 레이블, 플래그 또는 설정을 변경합니다(유형 제외). 항상 사람의 승인을 요청합니다."
+    },
+    "records_archive_field": {
+      "label": "필드 보관",
+      "description": "필드를 보관하고 값은 행에 유지합니다. 항상 사람의 승인을 요청합니다."
+    },
+    "records_archive_table": {
+      "label": "레코드 테이블 보관",
+      "description": "논리 테이블을 보관합니다. 항상 사람의 승인을 요청합니다."
+    },
+    "records_grant": {
+      "label": "레코드 접근 권한 부여",
+      "description": "다른 에이전트에 레코드 테이블 접근 권한을 부여합니다. 항상 사람의 승인을 요청합니다."
+    },
+    "records_revoke_grant": {
+      "label": "레코드 접근 권한 취소",
+      "description": "에이전트의 레코드 테이블 권한을 취소합니다. 항상 사람의 승인을 요청합니다."
     }
   },
   "browser": {

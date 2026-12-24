@@ -23932,6 +23932,65 @@ export const en = {
       label: "Delete from the Vault",
       description: "Deletes an item it saved.",
     },
+    records_list_tables: {
+      label: "List records tables",
+      description: "Lists the records tables this agent is granted.",
+    },
+    records_describe_table: {
+      label: "Describe records table",
+      description: "Shows a table's fields, types, options and transitions.",
+    },
+    records_query: { label: "Query records", description: "Reads rows with structured filters, never SQL." },
+    records_get: { label: "Get record", description: "Reads one row by its id." },
+    records_history: {
+      label: "Read records history",
+      description: "Reads the audit history of a table or row.",
+    },
+    records_export: {
+      label: "Export records",
+      description: "Exports live rows to a CSV file in the Drive.",
+    },
+    records_insert: { label: "Insert record", description: "Adds a row to a granted records table." },
+    records_update: {
+      label: "Update record",
+      description: "Changes fields of a row; sensitive transitions ask a person.",
+    },
+    records_delete: {
+      label: "Delete record",
+      description: "Logically deletes a row (restorable). Always asks a person.",
+    },
+    records_restore: {
+      label: "Restore record",
+      description: "Restores a deleted row. Always asks a person.",
+    },
+    records_create_table: {
+      label: "Create records table",
+      description: "Proposes a new logical records table. Always asks a person; the card is the confirmation.",
+    },
+    records_add_field: {
+      label: "Add field",
+      description: "Adds a field to a records table. Always asks a person.",
+    },
+    records_update_field: {
+      label: "Change field",
+      description: "Changes a field's label, flags or config (not its type). Always asks a person.",
+    },
+    records_archive_field: {
+      label: "Archive field",
+      description: "Archives a field, keeping its values in the rows. Always asks a person.",
+    },
+    records_archive_table: {
+      label: "Archive records table",
+      description: "Archives a logical table. Always asks a person.",
+    },
+    records_grant: {
+      label: "Grant records access",
+      description: "Grants another agent access to a records table. Always asks a person.",
+    },
+    records_revoke_grant: {
+      label: "Revoke records access",
+      description: "Revokes an agent's grant on a records table. Always asks a person.",
+    },
     react: {
       label: "React",
       description: "Reacts with an emoji instead of replying to a simple thanks or ok.",

@@ -22612,6 +22612,74 @@
     "desktop_screenshot": {
       "label": "Screenshot van het bureaublad maken",
       "description": "Bewaart een afbeelding van het bureaublad van de agent in diens map."
+    },
+    "records_list_tables": {
+      "label": "Registrantabellen weergeven",
+      "description": "Toont de registrantabellen waarvoor deze agent is gemachtigd."
+    },
+    "records_describe_table": {
+      "label": "Registrantabel beschrijven",
+      "description": "Toont de velden, typen, opties en overgangen van een tabel."
+    },
+    "records_query": {
+      "label": "Registers opvragen",
+      "description": "Leest rijen met gestructureerde filters, nooit SQL."
+    },
+    "records_get": {
+      "label": "Register ophalen",
+      "description": "Leest één rij op id."
+    },
+    "records_history": {
+      "label": "Registergeschiedenis lezen",
+      "description": "Leest de audithistorie van een tabel of rij."
+    },
+    "records_export": {
+      "label": "Registers exporteren",
+      "description": "Exporteert actieve rijen naar een CSV-bestand in de Drive."
+    },
+    "records_insert": {
+      "label": "Register toevoegen",
+      "description": "Voegt een rij toe aan een gemachtigde registrantabel."
+    },
+    "records_update": {
+      "label": "Register bijwerken",
+      "description": "Wijzigt velden van een rij; gevoelige overgangen vragen een persoon."
+    },
+    "records_delete": {
+      "label": "Register verwijderen",
+      "description": "Verwijdert een rij logisch (herstelbaar). Vraagt altijd een persoon."
+    },
+    "records_restore": {
+      "label": "Register herstellen",
+      "description": "Herstelt een verwijderde rij. Vraagt altijd een persoon."
+    },
+    "records_create_table": {
+      "label": "Registrantabel maken",
+      "description": "Stelt een nieuwe logische registrantabel voor. Vraagt altijd een persoon; de kaart is de bevestiging."
+    },
+    "records_add_field": {
+      "label": "Veld toevoegen",
+      "description": "Voegt een veld toe aan een registrantabel. Vraagt altijd een persoon."
+    },
+    "records_update_field": {
+      "label": "Veld wijzigen",
+      "description": "Wijzigt het label, de vlaggen of configuratie van een veld (niet het type). Vraagt altijd een persoon."
+    },
+    "records_archive_field": {
+      "label": "Veld archiveren",
+      "description": "Archiveert een veld en bewaart de waarden in de rijen. Vraagt altijd een persoon."
+    },
+    "records_archive_table": {
+      "label": "Registrantabel archiveren",
+      "description": "Archiveert een logische tabel. Vraagt altijd een persoon."
+    },
+    "records_grant": {
+      "label": "Registertoegang verlenen",
+      "description": "Verleent een andere agent toegang tot een registrantabel. Vraagt altijd een persoon."
+    },
+    "records_revoke_grant": {
+      "label": "Registertoegang intrekken",
+      "description": "Trekt de machtiging van een agent op een registrantabel in. Vraagt altijd een persoon."
     }
   },
   "browser": {

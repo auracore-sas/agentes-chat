@@ -1,10 +1,11 @@
 # B005. Agent records: a typed record store kept by agents, schema as data, granted per agent and audited with the person behind
 
-- Status: Proposed (fork `brand`)
+- Status: Accepted — implemented v1 (fork `brand`, 2026-12-24); the human grid remains v2
 - Date: 2026-12-23
 - Formerly: ADR 0331 (moved here with the fork's ADRs)
-- Code (planned): `packages/db/src/schema/records.ts` (five tables in the `records` schema, one migration),
-  `packages/engine/src/records/*` (`tools.ts` the verbs, `validate.ts` field and state validation, `grants.ts`),
+- Code: `packages/db/src/schema/records.ts` (five tables in the `records` schema, migration `0513_records.sql` with the
+  append-only trigger), `packages/engine/src/records/*` (`tools.ts` the verbs, `validate.ts` field and state validation,
+  `grants.ts`, `store.ts` transactions and audit),
   `packages/engine/src/access.ts` (`records:read`, `records:write`, `records:admin`),
   `apps/server/src/routes/app/records.ts` (the human grid, v2), skill `data-tracker`
   (`docs/skills/data-tracker/SKILL.md`), help page

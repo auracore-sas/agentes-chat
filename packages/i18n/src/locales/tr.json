@@ -22456,6 +22456,74 @@
     "desktop_screenshot": {
       "label": "Masaüstünün ekran görüntüsünü al",
       "description": "Ajanın masaüstünün görüntüsünü kendi klasörüne kaydeder."
+    },
+    "records_list_tables": {
+      "label": "Kayıt tablolarını listele",
+      "description": "Bu aracıya verilen kayıt tablolarını listeler."
+    },
+    "records_describe_table": {
+      "label": "Kayıt tablosunu açıkla",
+      "description": "Bir tablonun alanlarını, türlerini, seçeneklerini ve geçişlerini gösterir."
+    },
+    "records_query": {
+      "label": "Kayıtları sorgula",
+      "description": "Satırları yapılandırılmış filtrelerle okur, asla SQL kullanmaz."
+    },
+    "records_get": {
+      "label": "Kaydı getir",
+      "description": "Bir satırı kimliğine göre okur."
+    },
+    "records_history": {
+      "label": "Kayıt geçmişini oku",
+      "description": "Bir tablonun veya satırın denetim geçmişini okur."
+    },
+    "records_export": {
+      "label": "Kayıtları dışa aktar",
+      "description": "Etkin satırları Drive'da CSV dosyasına aktarır."
+    },
+    "records_insert": {
+      "label": "Kayıt ekle",
+      "description": "İzin verilen kayıt tablosuna bir satır ekler."
+    },
+    "records_update": {
+      "label": "Kaydı güncelle",
+      "description": "Bir satırın alanlarını değiştirir; hassas geçişler bir kişinin onayını ister."
+    },
+    "records_delete": {
+      "label": "Kaydı sil",
+      "description": "Bir satırı mantıksal olarak siler (geri alınabilir). Her zaman bir kişinin onayını ister."
+    },
+    "records_restore": {
+      "label": "Kaydı geri yükle",
+      "description": "Silinmiş bir satırı geri yükler. Her zaman bir kişinin onayını ister."
+    },
+    "records_create_table": {
+      "label": "Kayıt tablosu oluştur",
+      "description": "Yeni bir mantıksal kayıt tablosu önerir. Her zaman bir kişinin onayını ister; kart onaydır."
+    },
+    "records_add_field": {
+      "label": "Alan ekle",
+      "description": "Bir kayıt tablosuna alan ekler. Her zaman bir kişinin onayını ister."
+    },
+    "records_update_field": {
+      "label": "Alanı değiştir",
+      "description": "Bir alanın etiketini, bayraklarını veya yapılandırmasını değiştirir (türünü değil). Her zaman bir kişinin onayını ister."
+    },
+    "records_archive_field": {
+      "label": "Alanı arşivle",
+      "description": "Bir alanı arşivler, değerleri satırlarda kalır. Her zaman bir kişinin onayını ister."
+    },
+    "records_archive_table": {
+      "label": "Kayıt tablosunu arşivle",
+      "description": "Mantıksal bir tabloyu arşivler. Her zaman bir kişinin onayını ister."
+    },
+    "records_grant": {
+      "label": "Kayıt erişimi ver",
+      "description": "Başka bir aracıya kayıt tablosuna erişim verir. Her zaman bir kişinin onayını ister."
+    },
+    "records_revoke_grant": {
+      "label": "Kayıt erişimini iptal et",
+      "description": "Bir aracının kayıt tablosundaki iznini iptal eder. Her zaman bir kişinin onayını ister."
     }
   },
   "browser": {

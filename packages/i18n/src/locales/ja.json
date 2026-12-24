@@ -21818,6 +21818,74 @@
     "desktop_screenshot": {
       "label": "デスクトップのスクリーンショットを撮る",
       "description": "エージェントのデスクトップの画像を自分のフォルダに保存します。"
+    },
+    "records_list_tables": {
+      "label": "レコードテーブルを一覧",
+      "description": "このエージェントに許可されたレコードテーブルを一覧します。"
+    },
+    "records_describe_table": {
+      "label": "レコードテーブルを説明",
+      "description": "テーブルのフィールド、型、選択肢、遷移を表示します。"
+    },
+    "records_query": {
+      "label": "レコードを検索",
+      "description": "構造化フィルターで行を読み取ります。SQL は使いません。"
+    },
+    "records_get": {
+      "label": "レコードを取得",
+      "description": "ID で 1 行を読み取ります。"
+    },
+    "records_history": {
+      "label": "レコード履歴を読む",
+      "description": "テーブルまたは行の監査履歴を読み取ります。"
+    },
+    "records_export": {
+      "label": "レコードをエクスポート",
+      "description": "有効な行を Drive の CSV ファイルにエクスポートします。"
+    },
+    "records_insert": {
+      "label": "レコードを挿入",
+      "description": "許可されたレコードテーブルに行を追加します。"
+    },
+    "records_update": {
+      "label": "レコードを更新",
+      "description": "行のフィールドを変更します。機密の遷移は人の承認を求めます。"
+    },
+    "records_delete": {
+      "label": "レコードを削除",
+      "description": "行を論理削除します（復元可能）。常に人の承認を求めます。"
+    },
+    "records_restore": {
+      "label": "レコードを復元",
+      "description": "削除された行を復元します。常に人の承認を求めます。"
+    },
+    "records_create_table": {
+      "label": "レコードテーブルを作成",
+      "description": "新しい論理レコードテーブルを提案します。常に人の承認を求めます。カードが確認です。"
+    },
+    "records_add_field": {
+      "label": "フィールドを追加",
+      "description": "レコードテーブルにフィールドを追加します。常に人の承認を求めます。"
+    },
+    "records_update_field": {
+      "label": "フィールドを変更",
+      "description": "フィールドのラベル、設定、フラグを変更します（型は不可）。常に人の承認を求めます。"
+    },
+    "records_archive_field": {
+      "label": "フィールドをアーカイブ",
+      "description": "フィールドをアーカイブし、値は行に保持します。常に人の承認を求めます。"
+    },
+    "records_archive_table": {
+      "label": "レコードテーブルをアーカイブ",
+      "description": "論理テーブルをアーカイブします。常に人の承認を求めます。"
+    },
+    "records_grant": {
+      "label": "レコードアクセスを許可",
+      "description": "別のエージェントにレコードテーブルへのアクセスを許可します。常に人の承認を求めます。"
+    },
+    "records_revoke_grant": {
+      "label": "レコードアクセスを取り消す",
+      "description": "エージェントのレコードテーブルへの許可を取り消します。常に人の承認を求めます。"
     }
   },
   "browser": {

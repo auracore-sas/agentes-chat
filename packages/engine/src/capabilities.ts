@@ -33,6 +33,7 @@ const GROUPS: Record<string, string> = {
   browser: "Browser",
   setup: "Workspace setup",
   vault: "Vault",
+  records: "Records",
   github: "GitHub",
   sentry: "Sentry",
   linear: "Linear",

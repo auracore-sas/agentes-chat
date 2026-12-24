@@ -101,6 +101,7 @@ export type InternalArea =
   | "desktop"
   | "dashboards"
   | "vault"
+  | "records"
   | "skills";
 
 /** How much an agent asks before acting (`agents.approvals_level`, ADR 0173). */
@@ -342,6 +343,8 @@ const INTERNAL_BY_SCOPE: Readonly<Record<string, InternalArea>> = {
   "desktop:use": "desktop",
   // Contacts and descriptions in the Vault (ADR 0144): never a value, and an agent deletes only what it saved.
   "vault:write": "vault",
+  // Records rows: schema changes and grants stay sensitive (external-like), rows are the workspace's own internal data.
+  "records:write": "records",
 };
 
 const isReadScope = (scope: string) => /[:.]read$/.test(scope);

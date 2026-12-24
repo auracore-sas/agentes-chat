@@ -23227,6 +23227,74 @@
     "desktop_screenshot": {
       "label": "Fai uno screenshot del desktop",
       "description": "Salva un'immagine del desktop dell'agente nella sua cartella."
+    },
+    "records_list_tables": {
+      "label": "Elenca tabelle di registri",
+      "description": "Elenca le tabelle di registri concesse a questo agente."
+    },
+    "records_describe_table": {
+      "label": "Descrivi tabella di registri",
+      "description": "Mostra campi, tipi, opzioni e transizioni di una tabella."
+    },
+    "records_query": {
+      "label": "Interroga registri",
+      "description": "Legge righe con filtri strutturati, mai SQL."
+    },
+    "records_get": {
+      "label": "Leggi registro",
+      "description": "Legge una riga tramite il suo id."
+    },
+    "records_history": {
+      "label": "Leggi cronologia registri",
+      "description": "Legge la cronologia di audit di una tabella o riga."
+    },
+    "records_export": {
+      "label": "Esporta registri",
+      "description": "Esporta le righe attive in un file CSV nel Drive."
+    },
+    "records_insert": {
+      "label": "Inserisci registro",
+      "description": "Aggiunge una riga a una tabella di registri concessa."
+    },
+    "records_update": {
+      "label": "Aggiorna registro",
+      "description": "Modifica campi di una riga; le transizioni sensibili chiedono l'approvazione di una persona."
+    },
+    "records_delete": {
+      "label": "Elimina registro",
+      "description": "Elimina logicamente una riga (ripristinabile). Chiede sempre l'approvazione di una persona."
+    },
+    "records_restore": {
+      "label": "Ripristina registro",
+      "description": "Ripristina una riga eliminata. Chiede sempre l'approvazione di una persona."
+    },
+    "records_create_table": {
+      "label": "Crea tabella di registri",
+      "description": "Propone una nuova tabella logica di registri. Chiede sempre l'approvazione; la scheda è la conferma."
+    },
+    "records_add_field": {
+      "label": "Aggiungi campo",
+      "description": "Aggiunge un campo a una tabella di registri. Chiede sempre l'approvazione di una persona."
+    },
+    "records_update_field": {
+      "label": "Modifica campo",
+      "description": "Modifica etichetta, flag o configurazione di un campo (non il tipo). Chiede sempre l'approvazione di una persona."
+    },
+    "records_archive_field": {
+      "label": "Archivia campo",
+      "description": "Archivia un campo mantenendo i valori nelle righe. Chiede sempre l'approvazione di una persona."
+    },
+    "records_archive_table": {
+      "label": "Archivia tabella di registri",
+      "description": "Archivia una tabella logica. Chiede sempre l'approvazione di una persona."
+    },
+    "records_grant": {
+      "label": "Concedi accesso ai registri",
+      "description": "Concede a un altro agente l'accesso a una tabella di registri. Chiede sempre l'approvazione di una persona."
+    },
+    "records_revoke_grant": {
+      "label": "Revoca accesso ai registri",
+      "description": "Revoca l'accesso di un agente a una tabella di registri. Chiede sempre l'approvazione di una persona."
     }
   },
   "browser": {

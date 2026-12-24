@@ -22539,6 +22539,74 @@
     "desktop_screenshot": {
       "label": "Screenshot des Desktops machen",
       "description": "Speichert ein Bild des Desktops des Agenten in seinem Ordner."
+    },
+    "records_list_tables": {
+      "label": "Registriertabellen auflisten",
+      "description": "Listet die Registriertabellen auf, für die dieser Agent berechtigt ist."
+    },
+    "records_describe_table": {
+      "label": "Registriertabelle beschreiben",
+      "description": "Zeigt die Felder, Typen, Optionen und Übergänge einer Tabelle."
+    },
+    "records_query": {
+      "label": "Register abfragen",
+      "description": "Liest Zeilen mit strukturierten Filtern, niemals SQL."
+    },
+    "records_get": {
+      "label": "Registereintrag abrufen",
+      "description": "Liest eine Zeile anhand ihrer ID."
+    },
+    "records_history": {
+      "label": "Registerverlauf lesen",
+      "description": "Liest den Prüfverlauf einer Tabelle oder Zeile."
+    },
+    "records_export": {
+      "label": "Register exportieren",
+      "description": "Exportiert aktive Zeilen als CSV-Datei in das Drive."
+    },
+    "records_insert": {
+      "label": "Registereintrag einfügen",
+      "description": "Fügt einer freigegebenen Registriertabelle eine Zeile hinzu."
+    },
+    "records_update": {
+      "label": "Registereintrag aktualisieren",
+      "description": "Ändert Felder einer Zeile; sensible Übergänge fragen eine Person."
+    },
+    "records_delete": {
+      "label": "Registereintrag löschen",
+      "description": "Löscht eine Zeile logisch (wiederherstellbar). Fragt immer eine Person."
+    },
+    "records_restore": {
+      "label": "Registereintrag wiederherstellen",
+      "description": "Stellt eine gelöschte Zeile wieder her. Fragt immer eine Person."
+    },
+    "records_create_table": {
+      "label": "Registriertabelle erstellen",
+      "description": "Schlägt eine neue logische Registriertabelle vor. Fragt immer eine Person; die Karte ist die Bestätigung."
+    },
+    "records_add_field": {
+      "label": "Feld hinzufügen",
+      "description": "Fügt einer Registriertabelle ein Feld hinzu. Fragt immer eine Person."
+    },
+    "records_update_field": {
+      "label": "Feld ändern",
+      "description": "Ändert Bezeichnung, Schalter oder Konfiguration eines Felds (nicht seinen Typ). Fragt immer eine Person."
+    },
+    "records_archive_field": {
+      "label": "Feld archivieren",
+      "description": "Archiviert ein Feld und behält seine Werte in den Zeilen. Fragt immer eine Person."
+    },
+    "records_archive_table": {
+      "label": "Registriertabelle archivieren",
+      "description": "Archiviert eine logische Tabelle. Fragt immer eine Person."
+    },
+    "records_grant": {
+      "label": "Registrierzugriff gewähren",
+      "description": "Gewährt einem anderen Agenten Zugriff auf eine Registriertabelle. Fragt immer eine Person."
+    },
+    "records_revoke_grant": {
+      "label": "Registrierzugriff widerrufen",
+      "description": "Widerruft die Berechtigung eines Agenten für eine Registriertabelle. Fragt immer eine Person."
     }
   },
   "browser": {

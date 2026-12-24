@@ -21896,6 +21896,74 @@
     "desktop_screenshot": {
       "label": "桌面截图",
       "description": "把智能体桌面的截图保存到它的文件夹中。"
+    },
+    "records_list_tables": {
+      "label": "列出记录表",
+      "description": "列出授予此代理的记录表。"
+    },
+    "records_describe_table": {
+      "label": "描述记录表",
+      "description": "显示表的字段、类型、选项和转换。"
+    },
+    "records_query": {
+      "label": "查询记录",
+      "description": "使用结构化筛选读取行，绝不使用 SQL。"
+    },
+    "records_get": {
+      "label": "获取记录",
+      "description": "按 id 读取一行。"
+    },
+    "records_history": {
+      "label": "读取记录历史",
+      "description": "读取表或行的审计历史。"
+    },
+    "records_export": {
+      "label": "导出记录",
+      "description": "将活动行导出到 Drive 中的 CSV 文件。"
+    },
+    "records_insert": {
+      "label": "插入记录",
+      "description": "向已授权的记录表添加一行。"
+    },
+    "records_update": {
+      "label": "更新记录",
+      "description": "更改行的字段；敏感转换需要人员批准。"
+    },
+    "records_delete": {
+      "label": "删除记录",
+      "description": "逻辑删除一行（可恢复）。始终需要人员批准。"
+    },
+    "records_restore": {
+      "label": "恢复记录",
+      "description": "恢复已删除的行。始终需要人员批准。"
+    },
+    "records_create_table": {
+      "label": "创建记录表",
+      "description": "提议新的逻辑记录表。始终需要人员批准；卡片即确认。"
+    },
+    "records_add_field": {
+      "label": "添加字段",
+      "description": "向记录表添加字段。始终需要人员批准。"
+    },
+    "records_update_field": {
+      "label": "更改字段",
+      "description": "更改字段的标签、标记或配置（不能更改类型）。始终需要人员批准。"
+    },
+    "records_archive_field": {
+      "label": "归档字段",
+      "description": "归档字段，值保留在行中。始终需要人员批准。"
+    },
+    "records_archive_table": {
+      "label": "归档记录表",
+      "description": "归档逻辑表。始终需要人员批准。"
+    },
+    "records_grant": {
+      "label": "授予记录访问权限",
+      "description": "授予另一个代理访问记录表的权限。始终需要人员批准。"
+    },
+    "records_revoke_grant": {
+      "label": "撤销记录访问权限",
+      "description": "撤销代理对记录表的授权。始终需要人员批准。"
     }
   },
   "browser": {

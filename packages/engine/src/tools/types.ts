@@ -111,6 +111,11 @@ export interface ToolContext {
    */
   approvedBy?: string;
   /**
+   * The id of the approval card whose approved call is running (`runApproved`), when a person approved this call. Never
+   * set from a call's input: used by records history.
+   */
+  approvalId?: string;
+  /**
    * Set by the gateway for our own tools, never a connected server's (`schedule_action`): asks a person now to
    * approve one exact call for a routine's run later, after every check that call meets then (ADR 0015, ahead).
    */
@@ -222,6 +227,16 @@ export interface ToolDefinition {
   toolPrefix?: string;
   /** Needs a person's approval for every call. Merge, deploy and rollback do by their name too. */
   sensitive?: boolean;
+  /**
+   * A call that always waits for a person, even for an agent that never asks ("Nunca perguntar") or a whole-tool
+   * "Aprovar sempre" rule: records schema changes, grants, deletes and restores (ADR B005 §3).
+   */
+  alwaysAsks?: boolean;
+  /**
+   * Whether this exact call needs a person's approval, judged from its input before the policy runs (a records update
+   * crossing a sensitive transition, ADR B005 §2). Read-only: a failure or false means the tool's own sensitivity.
+   */
+  sensitiveInput?(input: Record<string, unknown>, ctx: ToolContext): boolean | Promise<boolean>;
   /**
    * Set by the gateway's listing, never by a source: this agent never asks (ADR 0173), so a call of this tool opens
    * no card whatever its name or marks say.

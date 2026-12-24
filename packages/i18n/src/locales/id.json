@@ -21875,6 +21875,74 @@
     "desktop_screenshot": {
       "label": "Ambil tangkapan layar desktop",
       "description": "Menyimpan gambar desktop agen di foldernya."
+    },
+    "records_list_tables": {
+      "label": "Daftar tabel catatan",
+      "description": "Menampilkan tabel catatan yang diizinkan untuk agen ini."
+    },
+    "records_describe_table": {
+      "label": "Jelaskan tabel catatan",
+      "description": "Menampilkan bidang, tipe, opsi, dan transisi sebuah tabel."
+    },
+    "records_query": {
+      "label": "Kueri catatan",
+      "description": "Membaca baris dengan filter terstruktur, tidak pernah SQL."
+    },
+    "records_get": {
+      "label": "Ambil catatan",
+      "description": "Membaca satu baris berdasarkan id."
+    },
+    "records_history": {
+      "label": "Baca riwayat catatan",
+      "description": "Membaca riwayat audit sebuah tabel atau baris."
+    },
+    "records_export": {
+      "label": "Ekspor catatan",
+      "description": "Mengekspor baris aktif ke berkas CSV di Drive."
+    },
+    "records_insert": {
+      "label": "Sisipkan catatan",
+      "description": "Menambahkan baris ke tabel catatan yang diizinkan."
+    },
+    "records_update": {
+      "label": "Perbarui catatan",
+      "description": "Mengubah bidang sebuah baris; transisi sensitif meminta persetujuan orang."
+    },
+    "records_delete": {
+      "label": "Hapus catatan",
+      "description": "Menghapus baris secara logis (dapat dipulihkan). Selalu meminta persetujuan orang."
+    },
+    "records_restore": {
+      "label": "Pulihkan catatan",
+      "description": "Memulihkan baris yang dihapus. Selalu meminta persetujuan orang."
+    },
+    "records_create_table": {
+      "label": "Buat tabel catatan",
+      "description": "Mengusulkan tabel catatan logis baru. Selalu meminta persetujuan orang; kartu adalah konfirmasinya."
+    },
+    "records_add_field": {
+      "label": "Tambah bidang",
+      "description": "Menambahkan bidang ke tabel catatan. Selalu meminta persetujuan orang."
+    },
+    "records_update_field": {
+      "label": "Ubah bidang",
+      "description": "Mengubah label, tanda, atau konfigurasi bidang (bukan tipenya). Selalu meminta persetujuan orang."
+    },
+    "records_archive_field": {
+      "label": "Arsipkan bidang",
+      "description": "Mengarsipkan bidang dengan menyimpan nilainya di baris. Selalu meminta persetujuan orang."
+    },
+    "records_archive_table": {
+      "label": "Arsipkan tabel catatan",
+      "description": "Mengarsipkan tabel logis. Selalu meminta persetujuan orang."
+    },
+    "records_grant": {
+      "label": "Beri akses catatan",
+      "description": "Memberi agen lain akses ke tabel catatan. Selalu meminta persetujuan orang."
+    },
+    "records_revoke_grant": {
+      "label": "Cabut akses catatan",
+      "description": "Mencabut izin agen pada tabel catatan. Selalu meminta persetujuan orang."
     }
   },
   "browser": {

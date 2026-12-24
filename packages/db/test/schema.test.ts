@@ -33,8 +33,9 @@ describe("migrations", () => {
     // prices.
     const rows = rowsOf<{ table_name: string }>(
       await db.execute(sql`
-        select t.table_name from information_schema.tables t
-        where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
+        select case when t.table_schema = 'records' then 'records.' || t.table_name else t.table_name end as table_name
+        from information_schema.tables t
+        where t.table_schema in ('public', 'records') and t.table_type = 'BASE TABLE'
           and t.table_name not like 'messages\\_%'
           and t.table_name not in ('users', 'sessions', 'accounts', 'verifications', 'organizations', 'waitlist_entries', 'partner_waitlist_entries', 'push_devices', 'live_activity_devices', 'live_activity_channels', 'instance_telemetry', 'instance_secrets', 'instance_push', 'push_relay_instances', 'signup_settings', 'claude_auth_settings', 'early_access_invitations', 'oauth_app_clients', 'hosts', 'server_processes', 'server_tasks', 'rate_limits', 'site_icons', 'managed_captcha_policy', 'cli_releases', 'learned_models')
           and not exists (

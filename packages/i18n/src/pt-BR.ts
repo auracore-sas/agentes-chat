@@ -23215,6 +23215,68 @@ export const ptBR = {
       label: "Apagar do Cofre",
       description: "Apaga um item que ele salvou.",
     },
+    records_list_tables: {
+      label: "Listar tabelas de registros",
+      description: "Lista as tabelas de registros concedidas a este agente.",
+    },
+    records_describe_table: {
+      label: "Descrever tabela de registros",
+      description: "Mostra os campos, tipos, opções e transições de uma tabela.",
+    },
+    records_query: { label: "Consultar registros", description: "Lê linhas com filtros estruturados, nunca SQL." },
+    records_get: { label: "Ver registro", description: "Lê uma linha pelo id." },
+    records_history: {
+      label: "Ler histórico de registros",
+      description: "Lê o histórico de auditoria de uma tabela ou linha.",
+    },
+    records_export: {
+      label: "Exportar registros",
+      description: "Exporta linhas ativas para um arquivo CSV no Drive.",
+    },
+    records_insert: {
+      label: "Inserir registro",
+      description: "Adiciona uma linha a uma tabela de registros concedida.",
+    },
+    records_update: {
+      label: "Atualizar registro",
+      description: "Altera campos de uma linha; transições sensíveis pedem aprovação de uma pessoa.",
+    },
+    records_delete: {
+      label: "Excluir registro",
+      description: "Exclui logicamente uma linha (restaurável). Sempre pede aprovação.",
+    },
+    records_restore: {
+      label: "Restaurar registro",
+      description: "Restaura uma linha excluída. Sempre pede aprovação.",
+    },
+    records_create_table: {
+      label: "Criar tabela de registros",
+      description: "Propõe uma nova tabela lógica de registros. Sempre pede aprovação; o cartão é a confirmação.",
+    },
+    records_add_field: {
+      label: "Adicionar campo",
+      description: "Adiciona um campo a uma tabela de registros. Sempre pede aprovação.",
+    },
+    records_update_field: {
+      label: "Alterar campo",
+      description: "Altera rótulo, marcações ou configuração de um campo (não o tipo). Sempre pede aprovação.",
+    },
+    records_archive_field: {
+      label: "Arquivar campo",
+      description: "Arquiva um campo mantendo os valores nas linhas. Sempre pede aprovação.",
+    },
+    records_archive_table: {
+      label: "Arquivar tabela de registros",
+      description: "Arquiva uma tabela lógica. Sempre pede aprovação.",
+    },
+    records_grant: {
+      label: "Conceder acesso a registros",
+      description: "Concede a outro agente acesso a uma tabela de registros. Sempre pede aprovação.",
+    },
+    records_revoke_grant: {
+      label: "Revogar acesso a registros",
+      description: "Revoga a permissão de um agente em uma tabela de registros. Sempre pede aprovação.",
+    },
     react: {
       label: "Reagir",
       description: "Reage com um emoji em vez de responder a um simples obrigado ou ok.",

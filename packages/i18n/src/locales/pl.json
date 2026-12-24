@@ -23901,6 +23901,74 @@
     "desktop_screenshot": {
       "label": "Zrób zrzut ekranu pulpitu",
       "description": "Zapisuje obraz pulpitu agenta w jego folderze."
+    },
+    "records_list_tables": {
+      "label": "Listuj tabele rekordów",
+      "description": "Listuje tabele rekordów udostępnione temu agentowi."
+    },
+    "records_describe_table": {
+      "label": "Opisz tabelę rekordów",
+      "description": "Pokazuje pola, typy, opcje i przejścia tabeli."
+    },
+    "records_query": {
+      "label": "Zapytaj rekordy",
+      "description": "Czyta wiersze ze strukturalnymi filtrami, nigdy SQL."
+    },
+    "records_get": {
+      "label": "Pobierz rekord",
+      "description": "Czyta wiersz po identyfikatorze."
+    },
+    "records_history": {
+      "label": "Czytaj historię rekordów",
+      "description": "Czyta historię audytu tabeli lub wiersza."
+    },
+    "records_export": {
+      "label": "Eksportuj rekordy",
+      "description": "Eksportuje aktywne wiersze do pliku CSV na Drive."
+    },
+    "records_insert": {
+      "label": "Wstaw rekord",
+      "description": "Dodaje wiersz do udostępnionej tabeli rekordów."
+    },
+    "records_update": {
+      "label": "Zaktualizuj rekord",
+      "description": "Zmienia pola wiersza; wrażliwe przejścia wymagają zgody osoby."
+    },
+    "records_delete": {
+      "label": "Usuń rekord",
+      "description": "Logicznie usuwa wiersz (można przywrócić). Zawsze wymaga zgody osoby."
+    },
+    "records_restore": {
+      "label": "Przywróć rekord",
+      "description": "Przywraca usunięty wiersz. Zawsze wymaga zgody osoby."
+    },
+    "records_create_table": {
+      "label": "Utwórz tabelę rekordów",
+      "description": "Proponuje nową logiczną tabelę rekordów. Zawsze wymaga zgody osoby; karta jest potwierdzeniem."
+    },
+    "records_add_field": {
+      "label": "Dodaj pole",
+      "description": "Dodaje pole do tabeli rekordów. Zawsze wymaga zgody osoby."
+    },
+    "records_update_field": {
+      "label": "Zmień pole",
+      "description": "Zmienia etykietę, flagi lub konfigurację pola (nie typ). Zawsze wymaga zgody osoby."
+    },
+    "records_archive_field": {
+      "label": "Zarchiwizuj pole",
+      "description": "Archiwizuje pole, zachowując wartości w wierszach. Zawsze wymaga zgody osoby."
+    },
+    "records_archive_table": {
+      "label": "Zarchiwizuj tabelę rekordów",
+      "description": "Archiwizuje logiczną tabelę. Zawsze wymaga zgody osoby."
+    },
+    "records_grant": {
+      "label": "Nadaj dostęp do rekordów",
+      "description": "Nadaje innemu agentowi dostęp do tabeli rekordów. Zawsze wymaga zgody osoby."
+    },
+    "records_revoke_grant": {
+      "label": "Odbierz dostęp do rekordów",
+      "description": "Odbiera uprawnienie agenta do tabeli rekordów. Zawsze wymaga zgody osoby."
     }
   },
   "browser": {

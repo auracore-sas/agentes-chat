@@ -34,4 +34,14 @@ export * from "./migration-guard";
 export * from "./pglite";
 export * as schema from "./schema";
 export type { CaptchaAttemptState, CaptchaChallengeKind } from "./schema/captcha";
+export type {
+  RecordActorKind,
+  RecordFieldConfig,
+  RecordFieldType,
+  RecordGrantLevel,
+  RecordHistoryChange,
+  RecordHistoryKind,
+  RecordSelectOption,
+  RecordTransition,
+} from "./schema/records";
 export * from "./trace";

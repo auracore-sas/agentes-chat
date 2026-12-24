@@ -22660,6 +22660,74 @@
       "label": "Eliminar del Vault",
       "description": "Elimina un elemento que guardó."
     },
+    "records_list_tables": {
+      "label": "Listar tablas de registros",
+      "description": "Lista las tablas de registros concedidas a este agente."
+    },
+    "records_describe_table": {
+      "label": "Describir tabla de registros",
+      "description": "Muestra los campos, tipos, opciones y transiciones de una tabla."
+    },
+    "records_query": {
+      "label": "Consultar registros",
+      "description": "Lee filas con filtros estructurados, nunca SQL."
+    },
+    "records_get": {
+      "label": "Ver registro",
+      "description": "Lee una fila por su id."
+    },
+    "records_history": {
+      "label": "Leer historial de registros",
+      "description": "Lee el historial de auditoría de una tabla o fila."
+    },
+    "records_export": {
+      "label": "Exportar registros",
+      "description": "Exporta filas vigentes a un archivo CSV en el Drive."
+    },
+    "records_insert": {
+      "label": "Insertar registro",
+      "description": "Agrega una fila a una tabla de registros concedida."
+    },
+    "records_update": {
+      "label": "Actualizar registro",
+      "description": "Cambia campos de una fila; las transiciones sensibles piden aprobación de una persona."
+    },
+    "records_delete": {
+      "label": "Borrar registro",
+      "description": "Borra lógicamente una fila (restaurable). Siempre pide aprobación."
+    },
+    "records_restore": {
+      "label": "Restaurar registro",
+      "description": "Restaura una fila borrada. Siempre pide aprobación."
+    },
+    "records_create_table": {
+      "label": "Crear tabla de registros",
+      "description": "Propone una nueva tabla lógica de registros. Siempre pide aprobación; la tarjeta es la confirmación."
+    },
+    "records_add_field": {
+      "label": "Agregar campo",
+      "description": "Agrega un campo a una tabla de registros. Siempre pide aprobación."
+    },
+    "records_update_field": {
+      "label": "Cambiar campo",
+      "description": "Cambia la etiqueta, marcas o configuración de un campo (no su tipo). Siempre pide aprobación."
+    },
+    "records_archive_field": {
+      "label": "Archivar campo",
+      "description": "Archiva un campo conservando sus valores en las filas. Siempre pide aprobación."
+    },
+    "records_archive_table": {
+      "label": "Archivar tabla de registros",
+      "description": "Archiva una tabla lógica. Siempre pide aprobación."
+    },
+    "records_grant": {
+      "label": "Conceder acceso a registros",
+      "description": "Concede a otro agente acceso a una tabla de registros. Siempre pide aprobación."
+    },
+    "records_revoke_grant": {
+      "label": "Revocar acceso a registros",
+      "description": "Revoca el permiso de un agente en una tabla de registros. Siempre pide aprobación."
+    },
     "react": {
       "label": "Reaccionar",
       "description": "Reacciona con un emoji en lugar de responder a un simple gracias u ok."

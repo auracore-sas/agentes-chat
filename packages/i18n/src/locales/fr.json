@@ -23209,6 +23209,74 @@
     "desktop_screenshot": {
       "label": "Prendre une capture du bureau",
       "description": "Enregistre une image du bureau de l'agent dans son dossier."
+    },
+    "records_list_tables": {
+      "label": "Lister les tables de registres",
+      "description": "Liste les tables de registres accordées à cet agent."
+    },
+    "records_describe_table": {
+      "label": "Décrire une table de registres",
+      "description": "Affiche les champs, types, options et transitions d'une table."
+    },
+    "records_query": {
+      "label": "Interroger les registres",
+      "description": "Lit des lignes avec des filtres structurés, jamais SQL."
+    },
+    "records_get": {
+      "label": "Voir un registre",
+      "description": "Lit une ligne par son id."
+    },
+    "records_history": {
+      "label": "Lire l'historique des registres",
+      "description": "Lit l'historique d'audit d'une table ou d'une ligne."
+    },
+    "records_export": {
+      "label": "Exporter les registres",
+      "description": "Exporte les lignes actives vers un fichier CSV dans le Drive."
+    },
+    "records_insert": {
+      "label": "Insérer un registre",
+      "description": "Ajoute une ligne à une table de registres accordée."
+    },
+    "records_update": {
+      "label": "Mettre à jour un registre",
+      "description": "Modifie des champs d'une ligne ; les transitions sensibles demandent l'avis d'une personne."
+    },
+    "records_delete": {
+      "label": "Supprimer un registre",
+      "description": "Supprime logiquement une ligne (restaurable). Demande toujours l'avis d'une personne."
+    },
+    "records_restore": {
+      "label": "Restaurer un registre",
+      "description": "Restaure une ligne supprimée. Demande toujours l'avis d'une personne."
+    },
+    "records_create_table": {
+      "label": "Créer une table de registres",
+      "description": "Propose une nouvelle table logique de registres. Demande toujours l'avis d'une personne ; la carte est la confirmation."
+    },
+    "records_add_field": {
+      "label": "Ajouter un champ",
+      "description": "Ajoute un champ à une table de registres. Demande toujours l'avis d'une personne."
+    },
+    "records_update_field": {
+      "label": "Modifier un champ",
+      "description": "Modifie l'étiquette, les options ou la configuration d'un champ (pas son type). Demande toujours l'avis d'une personne."
+    },
+    "records_archive_field": {
+      "label": "Archiver un champ",
+      "description": "Archive un champ en conservant ses valeurs dans les lignes. Demande toujours l'avis d'une personne."
+    },
+    "records_archive_table": {
+      "label": "Archiver une table de registres",
+      "description": "Archive une table logique. Demande toujours l'avis d'une personne."
+    },
+    "records_grant": {
+      "label": "Accorder l'accès aux registres",
+      "description": "Accorde à un autre agent l'accès à une table de registres. Demande toujours l'avis d'une personne."
+    },
+    "records_revoke_grant": {
+      "label": "Révoquer l'accès aux registres",
+      "description": "Révoque l'accès d'un agent à une table de registres. Demande toujours l'avis d'une personne."
     }
   },
   "browser": {

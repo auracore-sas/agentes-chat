@@ -205,6 +205,19 @@ export const BUILTIN_SCOPES: Record<string, { label: string; description: string
     description:
       "Save and update contact details in the Vault, change a saved login's username or a description, make passwords for accounts it creates, and delete what it saved.",
   },
+  "records:read": {
+    label: "Read records",
+    description: "List, describe, read, audit and export the records tables granted to the agent.",
+  },
+  "records:write": {
+    label: "Write records",
+    description:
+      "Insert and update rows in the records tables granted to the agent; deleting and restoring a row always asks a person.",
+  },
+  "records:admin": {
+    label: "Manage records",
+    description: "Propose schema changes and grants on the records tables it administers; a person approves each one.",
+  },
 };
 
 /**

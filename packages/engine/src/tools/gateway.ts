@@ -167,8 +167,11 @@ const sensitiveByName = (name: string, scope = "") =>
   !opensPullRequestName(name) && (ALWAYS_SENSITIVE.test(name) || ALWAYS_SENSITIVE.test(scope));
 
 export const isSensitive = (
-  tool: Pick<ToolDefinition, "name" | "scope" | "sensitive" | "unasked" | "alwaysApproved">,
-) => !tool.unasked && !tool.alwaysApproved && (tool.sensitive === true || sensitiveByName(tool.name, tool.scope));
+  tool: Pick<ToolDefinition, "name" | "scope" | "sensitive" | "unasked" | "alwaysApproved" | "alwaysAsks">,
+) =>
+  !tool.unasked &&
+  !tool.alwaysApproved &&
+  (tool.sensitive === true || tool.alwaysAsks === true || sensitiveByName(tool.name, tool.scope));
 
 /**
  * Pin a widget's read to the tool the gateway actually resolved. The name alone can move to another connection.
@@ -355,7 +358,13 @@ export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "conn
  * and the tools' own checks all come before or apart from it. A call outside a run (a mission task's) has no level.
  */
 export function unaskedAtNever(level: ApprovalsLevel, tool: ToolDefinition, authority: RunAuthority | null): boolean {
-  return level === "never" && authority !== null && !asksByChoice(tool) && !outsideWrite(authority, tool);
+  return (
+    level === "never" &&
+    authority !== null &&
+    !asksByChoice(tool) &&
+    tool.alwaysAsks !== true &&
+    !outsideWrite(authority, tool)
+  );
 }
 
 /**
@@ -720,7 +729,7 @@ const refreshesWidget = (authority: RunAuthority | null) => authority?.kind === 
  */
 function asListed(tool: ToolDefinition, decision: PolicyDecision, never = false, ruled = false): ToolDefinition {
   // An agent that never asks sees the tool as it runs for it: no card, no `why`.
-  if (never && needsApproval(tool, decision)) return { ...tool, sensitive: false, unasked: true };
+  if (never && !tool.alwaysAsks && needsApproval(tool, decision)) return { ...tool, sensitive: false, unasked: true };
   // A rule someone kept for the whole tool runs every call without a card: listed so, or the agent tells people one
   // opens.
   if (ruled && needsApproval(tool, decision)) return { ...tool, sensitive: false, alwaysApproved: true };
@@ -1609,7 +1618,12 @@ export function createToolGateway(deps: {
         return ranBefore(row ?? approval);
       }
       const approvedBy = approval.decidedByUserId ? { approvedBy: approval.decidedByUserId } : {};
-      output = await run(tool, approval.params, { ...ctx, toolUseId, approved: true, ...approvedBy }, 1);
+      output = await run(
+        tool,
+        approval.params,
+        { ...ctx, toolUseId, approved: true, approvalId: approval.id, ...approvedBy },
+        1,
+      );
       if (output.confidential) {
         const sealed = ctx.runId ? await runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null;
         if (readsConfidential(ctx, sealed)) marks = tool.connectionId ?? null;
@@ -2006,6 +2020,12 @@ export function createToolGateway(deps: {
           );
         }
       }
+      // A call whose input makes it sensitive (a records update crossing a sensitive transition, ADR B005): judged
+      // before the policy so the card always asks, even for an agent that never asks.
+      if (tool.sensitiveInput) {
+        const asksNow = await Promise.resolve(tool.sensitiveInput(call.input, ctx)).catch(() => false);
+        if (asksNow) tool = { ...tool, sensitive: true, alwaysAsks: true };
+      }
       // A call that asks a person says why (shown on its card); the tool itself never sees it. It is
       // asked for last: a call refused for any other reason (its input, a repository outside the agent's
       // list) gets that reason first.
@@ -2087,6 +2107,7 @@ export function createToolGateway(deps: {
       const ruled = tool;
       /** The first saved rule that covers the call, kept for its line in the chat and the audit. */
       const coveredBy = async (kinds: RememberedKind[]) => {
+        if (ruled.alwaysAsks) return false;
         const at = { orgId: ctx.orgId, agentId: ctx.agentId, connectionId: ruled.connectionId ?? null };
         for (const kind of kinds) {
           const rules = await coveringRules(ctx.db, at, kind);
