@@ -7,7 +7,33 @@ del producto que vienen del repositorio oficial no se repiten aquí: están en s
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con el esquema
 `AAAA.MM` de la rama `brand` (`git tag brand-AAAA.MM`).
 
-## [Sin publicar]
+## [2026.12.6] - 2026-12-24
+
+### Añadido
+- **RECORDS (ADR B005, v1)**: almacén de registros tipados en el schema Postgres `records` (`tables`, `fields`, `rows`,
+  `history`, `grants`), migración **`0513_records.sql`** con trigger append-only en `records.history`. Motor en
+  `packages/engine/src/records/` con validación de nombres ASCII `snake_case` derivados del label en el idioma del
+  workspace, tipos (`text`, `long_text`, `number`, `date`, `boolean`, `select`, `multi_select`, `reference`,
+  `attachment`), `required`/`unique`, opciones, máquina de estados en `select` con aristas `sensitive`, referencias con
+  grant de lectura y auditoría con agente + run + persona detrás + aprobador. Permisos en dos capas: scopes
+  `records:read|write|admin` (en `agent_scopes`) y grants por tabla/agente (`records.grants`, con nivel, otorgante,
+  expiración y revocación). Borrado/restauración lógicos y archivado sin hard delete; export CSV a Drive.
+- **17 herramientas `records_*`** en el Tool Gateway (listar/describir/consultar/leer/historial/exportar, insertar,
+  actualizar, borrar/restaurar, crear/editar/archivar tablas y campos, conceder/revocar accesos), cargadas por demanda
+  en el grupo «Records». Aprobación humana obligatoria para esquema, grants, borrar/restaurar y transiciones sensibles
+  (`ToolDefinition.alwaysAsks` y `sensitiveInput`, `ToolContext.approvalId`).
+- **Skill `data-tracker`** (`docs/skills/data-tracker/SKILL.md`) con el árbol de decisión (respuesta puntual / sistema
+  conectado / tablero / records / office / wiki), reglas de idioma y de trabajo con registros.
+- **i18n del área Registros**: etiqueta «Registros» y textos de nivel en el control de acceso (12 locales), orden e
+  icono de tabla en `packages/client`/web.
+- **ADR del fork en `docs/adr/brand/`**: B001–B007 con índice; `docs/adr/` queda idéntico a upstream. B005 pasa a
+  **Accepted — implementado v1** (la grilla humana queda para v2).
+
+### Corregido
+- Las referencias internas a los ADR del fork citan `B00N` (antes 0294/0295/0329/0330/0331) en `ops/`, schema,
+  `command-policy`, tests y `.env.example`.
+
+## [2026.12.5] - 2026-12-23
 
 ### Añadido
 - **OfficeCLI `1.0.166` en la caja `office:1`** (`office-document-edit` en el inventario): `sudo office edit <verbo>`
