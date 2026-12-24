@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { browser, createTestServer, joinByInvitation, signUp, type TestServer } from "./harness";
 
-/* `WORKSPACE_CREATE=owner` (ADR 0294): on a self-hosted server of one workspace, only the installation's own account
+/* `WORKSPACE_CREATE=owner` (ADR B001): on a self-hosted server of one workspace, only the installation's own account
  * (its pinned owner) makes workspaces. A member is refused and `/me` says `canCreateWorkspace: false`, which hides
  * New workspace in every app. */
 

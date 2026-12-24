@@ -1,15 +1,16 @@
-# 0329. The `media` toolbox family and its `sudo` helper (plus `ffmpeg` on the host for `review_media`)
+# B003. The `media` toolbox family and its `sudo` helper (plus `ffmpeg` on the host for `review_media`)
 
 - Status: Accepted (fork `brand`)
 - Date: 2026-12-23
-- Amends: ADR 0295 (`sudo` for the toolbox helpers)
+- Formerly: ADR 0329 (moved here with the fork's ADRs)
+- Amends: ADR B002 (`sudo` for the toolbox helpers)
 - Code: `ops/media/` (`Dockerfile`, `media` wrapper, `cli.py`, `sudoers.d-media`, `skill/SKILL.md`),
   `packages/adapters/src/command-policy.ts` (`SUDO_HELPERS`), `ops/toolbox/{VERSION,check.sh,status.sh,inventory.yml}`
 - Tests: `packages/adapters/test/bad-actor.test.ts`
 
 ## Context
 
-The office family (`office:1`, ADR 0295) covers documents, PDF, sheets and OCR, but agents cannot process audio or
+The office family (`office:1`, ADR B002) covers documents, PDF, sheets and OCR, but agents cannot process audio or
 video: build a educational video from slides and narration, trim/compress audio, extract audio, transcribe local
 speech, subtitle, synthesize a Spanish voice, or take thumbnails/frames. A new family (`media:1`) must follow the
 same model as `office`: one Docker image, no network at runtime, an ephemeral container running as the calling
@@ -28,7 +29,7 @@ so it needs those binaries in the host's PATH; without them it answers `no-ffmpe
 2. **Wrapper `media` with canonical English subcommands and Spanish aliases** (`info`, `audio cut|compress`,
    `extract-audio`, `video slideshow|compress`, `transcribe`, `subtitles`, `voice`, `thumbnail`, `frames`,
    `version`), following the fork language rule. Paths stay inside `/work`; outputs belong to the agent.
-3. **`sudo` policy (amends ADR 0295)**: `SUDO_HELPERS` includes `media` and `/usr/local/bin/media` alongside the
+3. **`sudo` policy (amends ADR B002)**: `SUDO_HELPERS` includes `media` and `/usr/local/bin/media` alongside the
    office helpers; the sudoers rule lives in `/etc/sudoers.d/media`. Everything else through `sudo` remains refused.
 4. **Host `ffmpeg`/`ffprobe` exception**: to make upstream `review_media` work on both VPS, the OS package
    `ffmpeg` (which brings `ffprobe`) is installed with `apt` on each host (Debian 13: 7.1.6 on GSF; Ubuntu:

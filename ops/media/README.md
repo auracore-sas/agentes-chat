@@ -68,7 +68,7 @@ sudo media transcribe voz.mp3
 
 ## Permisos y `command-policy` del fork
 
-El fork (`packages/adapters/src/command-policy.ts`, ADR 0295) permite `sudo` solo para los ayudantes
+El fork (`packages/adapters/src/command-policy.ts`, ADR B002) permite `sudo` solo para los ayudantes
 de la caja: `office`, `informe` y **`media`**. Cualquier otro `sudo` sigue rechazado.
 
 ## Mantenimiento
@@ -82,4 +82,4 @@ de la caja: `office`, `informe` y **`media`**. Cualquier otro `sudo` sigue recha
 
 **No** instalar ffmpeg ni Python en el host para esta caja (solo el wrapper y el sudoers). La excepción
 conocida es `ffmpeg`/`ffprobe` en el host que necesita la herramienta interna `review_media` de
-agentes.chat: se instala con `apt` el paquete `ffmpeg` (ADR 0329), documentado aparte del wrapper.
+agentes.chat: se instala con `apt` el paquete `ffmpeg` (ADR B003), documentado aparte del wrapper.

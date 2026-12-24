@@ -2961,7 +2961,7 @@ function AddWorkspace({ groups }: { groups: WorkspaceGroup[] }) {
         {t("shell.addAccount")}
       </MenuItem>
     );
-  // `WORKSPACE_CREATE=owner` (ADR 0294): a member of the installation makes nothing of their own, so the menu offers
+  // `WORKSPACE_CREATE=owner` (ADR B001): a member of the installation makes nothing of their own, so the menu offers
   // no other sign-in either (only the installation's owner adds accounts there).
   if (me.user.canCreateWorkspace === false) return null;
   const [first, ...more] = addWays(me.user.canCreateWorkspace, groups);

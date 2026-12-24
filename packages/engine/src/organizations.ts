@@ -304,7 +304,7 @@ export function assertInviting(membership: Membership) {
  * With `needsAllowance` (`needsWorkspaceAllowance`) early access must have allowed the account, else
  * `org.create_invite_only` and nothing is made. An allowed account's first workspace is recorded on its invitation.
  * `holdForPayment`: the workspace starts on the `payment` hold (ADR 0079), with no audit row or notification.
- * With `create: "owner"` (`WORKSPACE_CREATE=owner`, ADR 0294) only the installation's pinned owner makes workspaces,
+ * With `create: "owner"` (`WORKSPACE_CREATE=owner`, ADR B001) only the installation's pinned owner makes workspaces,
  * else `org.create_invite_only` and nothing is made.
  * With `onboarding` (the app's), its owner sets it up in the onboarding, already past its first step; while they
  * have one they haven't finished, that one comes back (`existing`) instead of a new one, even one waiting for its
@@ -318,7 +318,7 @@ export async function createOrganization(
     holdForPayment?: boolean;
     needsAllowance?: boolean;
     onboarding?: boolean;
-    /** `WORKSPACE_CREATE`: `owner` = only the installation's pinned owner makes workspaces (ADR 0294). */
+    /** `WORKSPACE_CREATE`: `owner` = only the installation's pinned owner makes workspaces (ADR B001). */
     create?: WorkspaceCreate;
   } = {},
 ) {
@@ -596,7 +596,7 @@ export async function isSignupAllowed(db: Database, email: string, policy: Signu
   return (await signupAdmission(db, email, policy, { now })) !== null;
 }
 
-/** `WORKSPACE_CREATE`: who may make a workspace (ADR 0294). */
+/** `WORKSPACE_CREATE`: who may make a workspace (ADR B001). */
 export type WorkspaceCreate = "open" | "owner";
 
 /** What decides whether making a workspace needs early access (`needsWorkspaceAllowance`) and who may make one. */
@@ -605,7 +605,7 @@ export interface WorkspacePolicy {
   paidMachines: boolean;
   /** `ALLOW_SIGNUP`. */
   allowSignup: boolean;
-  /** `WORKSPACE_CREATE`: `owner` = only the installation's pinned owner makes workspaces (ADR 0294). Unset: `open`. */
+  /** `WORKSPACE_CREATE`: `owner` = only the installation's pinned owner makes workspaces (ADR B001). Unset: `open`. */
   create?: WorkspaceCreate;
 }
 

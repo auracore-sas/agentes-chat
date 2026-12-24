@@ -36,7 +36,9 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get upgrade -y -qq -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold"
-apt-get install -y -qq curl ca-certificates ufw jq git htop unattended-upgrades
+apt-get install -y -qq curl ca-certificates ufw jq git htop unattended-upgrades python3-bs4 python3-lxml
+# python3-bs4 y python3-lxml: kit de parseo web para el terminal de los agentes (ruta del sistema, visible para
+# todos los usuarios de agentes; sin pip en el host lo instala root una vez)
 
 # swap: sin esto, un pico de los contenedores mata procesos por OOM
 if ! swapon --show | grep -q swap; then

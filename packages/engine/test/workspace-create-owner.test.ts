@@ -4,7 +4,7 @@ import { createTestDatabase } from "@agenteschat/db/testing";
 import { canCreateWorkspace, createOrganization, ForbiddenError, type WorkspacePolicy } from "../src";
 
 /**
- * `WORKSPACE_CREATE=owner` (ADR 0294): only the installation's pinned owner makes workspaces. Every other account
+ * `WORKSPACE_CREATE=owner` (ADR B001): only the installation's pinned owner makes workspaces. Every other account
  * (a member invited into a workspace) is refused, and `/me` says `canCreateWorkspace: false` so the apps hide the
  * button. The default (`open`) keeps what any self-hosted server did before.
  */

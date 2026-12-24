@@ -8,13 +8,18 @@
 
 ## Ahora (lo que hay que saber sin preguntar)
 
-- **Multi-marca office para GSF (2026-12-23, toolbox `2026.12.5`)**: marcas como datos en `/opt/office/brands/<slug>/` (sin rebuild): `corporacion-sf` (GSF default), `prontonet` (NEONET, de neonet.ec: #0D1B4B/#223483/#FF9F1C, logo claro para fondo oscuro) y `sivasa` (Sivasa default). Mapeo por agente `/opt/office/agents/<usuario>.brand` (Neo `ag-77f5a242` → `prontonet`; Marcus y Glix default corporacion-sf; sin bloqueo, `--brand` manda). Nuevos `office brand list|show` (sin Docker) y `--brand` en `report`/`render`. Instrucciones de Neo y Marcus apuntan a su slug y a leer `brand.yml` aunque no usen la caja; skills `office-files` v10 GSF / v9 Sivasa, `multimedia` v5. Probado `brand show` (default y override), `render --brand prontonet` con logo. ADR 0330. Pendiente: prueba de Neo con PRONTONET y decidir si se crea skill corta de reglas PRONTONET.
+- **Informe de Glix — partes A y B web aplicadas (2026-12-23)**: `python3-bs4 python3-lxml` instalados como root en **GSF** (bs4 4.13.4 / lxml 5.4.0) y **Sivasa** (bs4 4.14.3 / lxml 6.0.2), verificados con `python3 -c "import bs4, lxml"`; agregados a `ops/new-instance.md` paso 1 para futuras instancias. El **bloque de contexto del grupo** queda solo de búsqueda web y extracción de datos (sin la línea de control de datos/RECORDS, que espera a que B005 exista; texto listo para que Glix/mantenedor lo cargue en el contexto del grupo). Firecrawl/Scrapfly/Puppeteer no se instalan (solo si un caso lo exige). El docx de Glix está en `~/Downloads/…informe-v1.docx` y copia en `~/agentes-local/files/`. Pendiente cuando exista RECORDS: reemplazar en ese contexto la regla de "base operativa con lectura y escritura".
+- **ADR del fork movidos a `docs/adr/brand/` (2026-12-23)**: `docs/adr/` queda idéntico a upstream (su README restaurado con `git checkout upstream/main`), así que una actualización del repo oficial no colisiona archivos ni numeración. Las decisiones del fork se citan como **ADR B001–B005** y viven en `docs/adr/brand/` con su índice (`B001` era 0294, `B002` 0295, `B003` 0329, `B004` 0330, `B005` 0331); cada archivo dice su número anterior. Citas actualizadas en `ops/`, `NEXT_SESSION.md`, `CHANGELOG.md`, `schema.ts` (y `.env.example` regenerado con `bun run docs:env`), comentarios de código y tests del fork. **Ojo**: `packages/engine/src/routine-inbound.ts` y `docs/adr/0181-mcp-caller-identity.md` citan un ADR 0294 de upstream (sistema retirado, archivo borrado allá) — no tocarlos.
+- **ADR B005 (borrador de RECORDS)**: capacidad `records` para controles estructurados de cualquier área (demandas/garantías, instalaciones, etc.) — schema `records` en el Postgres existente de la VPS del cliente, esquema como dato, `records.grants`, transiciones en `select`, `records.history` con agente + persona + aprobador, skill `data-tracker`, grilla humana en v2. Estado **Proposed**; siguiente paso: migración `schema/records.ts` + motor `packages/engine/src/records/` + skill. Idioma: identificador ASCII snake_case en el idioma del workspace, etiqueta libre.
+- **ADR B006 (borrador de CRM nativo, a afinar)**: CRM en el núcleo con esquema fijo en `public` (`crm_stages`, `crm_companies`, `crm_contacts`, `crm_deals`, `crm_activities`), verbos `crm_*` con scopes `crm:read`/`crm:write`, pipeline/lista/ficha con gemela en teléfono, bitácora con agente+run+persona+aprobador, archivar con aprobación. **No** se monta sobre RECORDS (nota añadida en B005); **no** es bandeja de WhatsApp. Estado Proposed con sección "To refine": afinar campos, etapas, visibilidad por dueño, duplicados, pantallas y export antes de codificar. Tareas/Proyectos ya los cubre el tablero (no se adopta kaneo; wacrm/Fabula descartado por segundo VPS; ambos MIT).
+- **ADR B007 (borrador de MIS nativo, a afinar)**: informes gerenciales como capacidad del núcleo, **capa de publicación curada** sobre primitivas existentes (aprobaciones del gateway, roles/audiencias, HTML aislado, links públicos, `office`, Postgres); tabla propia en `public` (`mis_publications`, `mis_versions`, `mis_companies`, `mis_sections`, `mis_portal`, `mis_requirements`, `mis_share_links`, `mis_events`); ciclo `draft` (`mis_publish`, vista previa BORRADOR) → `approved/published` (`mis_release` sensible, versiones inmutables, se conserva la anterior), refresh data-only con QA y frescura, catálogo empresa→sección, informes requeridos con vencimiento, lectores miembros por rol y externos por link secreto, verbos `mis_*` con scopes `mis:read|write|publish`; skill `mis`. **No** es el servicio Python `auracore-mis` (queda como referencia del modelo), **no** se monta sobre RECORDS y **no** es Paneles (dashboards ADR 0135: widgets vivos para miembros, sin aprobación/versiones/catálogo/requeridos). Estado Proposed con sección "To refine".
+- **Multi-marca office para GSF (2026-12-23, toolbox `2026.12.5`)**: marcas como datos en `/opt/office/brands/<slug>/` (sin rebuild): `corporacion-sf` (GSF default), `prontonet` (NEONET, de neonet.ec: #0D1B4B/#223483/#FF9F1C, logo claro para fondo oscuro) y `sivasa` (Sivasa default). Mapeo por agente `/opt/office/agents/<usuario>.brand` (Neo `ag-77f5a242` → `prontonet`; Marcus y Glix default corporacion-sf; sin bloqueo, `--brand` manda). Nuevos `office brand list|show` (sin Docker) y `--brand` en `report`/`render`. Instrucciones de Neo y Marcus apuntan a su slug y a leer `brand.yml` aunque no usen la caja; skills `office-files` v10 GSF / v9 Sivasa, `multimedia` v5. Probado `brand show` (default y override), `render --brand prontonet` con logo. ADR B004. Pendiente: prueba de Neo con PRONTONET y decidir si se crea skill corta de reglas PRONTONET.
 - **`media` con Whisper `medium` (2026-12-23, toolbox `2026.12.4`)**: `media:1` ahora hornea `small` (defecto) y `medium` (`--model medium`, ≈1,5 GB extra, imagen ≈5,5 GB en disco); `large-v3` fuera. Skill `multimedia` v4 (solo Glix) documenta `medium`, `--text-out/--srt-out` y límites; `office-files` v9 GSF / v8 Sivasa (solo bump de versión). Probado `medium` en GSF y Sivasa (2–3× más lento que `small`; las cifras mejoran pero no son garantía: en una prueba `48.700` salió «40 y 8.700», así que siguen el aviso y `--contexto`). `status ok` en las 2 instancias con **2026.12.4**. Pendiente de Glix: repetir prueba de `office ocr`/`validate` con las cajas `2026.12.3+` (sus puntos 1–3 de la sección 5 ya están implementados).
 - **Ajustes post-prueba de Glix (2026-12-23, toolbox `2026.12.3`)**: slideshow de `media` ahora se ajusta a la duración del audio por defecto (`--audio` sin `--seconds` o `--fit-audio`); `transcribe` con `--model` (solo `small` horneado) y `--contexto`, con aviso de cifras por stderr; `office ocr` reescala ×2 imágenes chicas y silencia el traceback de `pikepdf`; `office edit validate` convierte los 4 errores heredados `w:charset` en aviso con RC 0. Skills: `office-files` v8 (GSF)/v7 (Sivasa), `multimedia` v3 (solo Glix); `status ok` en las 2 instancias con **2026.12.3**. Probado slippshow 5,3 s=audio 5,3 s, OCR chico español legible, validate aviso RC 0.
 - **Caja multimedia `media:1` y arreglos `office` (2026-12-23)**: nueva familia `media` en GSF y Sivasa (ffmpeg 7.1.6,
   faster-whisper 1.2.1 + Whisper `small` en CPU, piper-tts 1.9.2 voz `es_ES-davefx-medium`, sin red); wrapper
   `sudo media` (límites por `/etc/default/agentes-media`: GSF 4 CPU/4 GB, Sivasa 2/4), `sudoers.d-media`, política
-  `sudo` ampliada en `command-policy.ts` (ADR 0329) y capacidades `media-*` en el inventario;
+  `sudo` ampliada en `command-policy.ts` (ADR B003) y capacidades `media-*` en el inventario;
   skill `multimedia` v1 **solo para Glix en GSF** (no en Sivasa). `office ocr` ya acepta PNG/JPG (`--image-dpi 150`) y
   devuelve 0 si el PDF salió válido; `office edit view <archivo>` usa `text` por defecto; `office-files` reconciliada con
   las correcciones de Glix (Sivasa v6, GSF v7). `ffmpeg/ffprobe` apt en ambos hosts para `review_media`.
@@ -56,7 +61,7 @@
   **`ghcr.io/auracore-sas/agentes-chat:brand-d498dca`** desplegada en **Sivasa y GSF** (health 200, `version 0.1.34`,
   runner del host actualizado, backups previos automáticos); **6 migraciones nuevas → 465** en ambas. Datos intactos
   (Sivasa 6 agentes/18 canales/213 mensajes; GSF 2/27/586; ambos runners activos). Features del fork preservadas:
-  Help oculto, `WORKSPACE_CREATE=owner`, `sudo office` (ADR 0295), ADRs 0294/0295 sin colisión. Pruebas: backend
+  Help oculto, `WORKSPACE_CREATE=owner`, `sudo office` (ADR B002), ADRs B001/B002 sin colisión. Pruebas: backend
   14.986 pass (3 fallos ambientales conocidos: `co-authors`, `supervisor`/DOCKER_HOST, `tasks`/stub codex), web+ui
   7.448 pass + 4 flaky que pasan aislados; `lint` 12 warnings preexistentes; `typecheck` solo los 2 errores
   preexistentes del runner; `check:boundaries` y `check:migrations` OK. Las llaves SSH de las VPS son ahora
@@ -86,9 +91,9 @@
 - **Upstream actualizado y desplegado 2026-12-20**: `upstream/main` 6581ab672a (**v0.1.34**, 518 commits) mergeado en
   `brand` (commit **`da352cb3b0`**), imagen **`ghcr.io/auracore-sas/agentes-chat:brand-da352cb`** en **Sivasa y GSF**
   (health 200, versión 0.1.34, runners del host actualizados, backups previos automáticos). Conflictos resueltos:
-  `Dockerfile` (capas del fork + `git` para wiki sync + poda de devDependencies), `command-policy.ts` (**ADR 0295**
+  `Dockerfile` (capas del fork + `git` para wiki sync + poda de devDependencies), `command-policy.ts` (**ADR B002**
   portado sobre la política nueva de `sudo` por `approvals_level` de upstream, para que `sudo office` de Marcus siga
-  sin tarjeta), `Sidebar.tsx`/`settings-nav.test.tsx` (**ADR 0294** sobre el Sidebar reescrito). `packages/ui/src/icons/source.ts`
+  sin tarjeta), `Sidebar.tsx`/`settings-nav.test.tsx` (**ADR B001** sobre el Sidebar reescrito). `packages/ui/src/icons/source.ts`
   regenerado y formateado; `.env.example` regenerado. 14 migraciones nuevas aplicadas (459 en `drizzle.__drizzle_migrations`).
   Tests con Bun 1.4.4: `bad-actor` 530/530 (incluye `sudo office`), engine (98/98), web sidebar/settings/help/perfil
   (33/33 y 84/84); `check:boundaries` OK; `lint` OK (12 warnings preexistentes); `typecheck` falla solo en 2 errores
@@ -102,7 +107,7 @@
   (`https://agentes.chat/es/changelog`) y **no** muestra “Enviar comentarios”. Flujo de aprobaciones en DM real con
   Marcus: `sudo true` por `run_code` → tarjeta «Run bash code», **Aprobar** ejecuta (`approved`, ejecutado y falla en
   la contraseña de sudo porque el sudoers solo permite `office`/`informe`); **Rechazar** («Ahora no») deja la fila
-  `refused` sin `executed_at` y el comando no corre; `sudo office --help` corre **sin tarjeta** (ADR 0295) y muestra
+  `refused` sin `executed_at` y el comando no corre; `sudo office --help` corre **sin tarjeta** (ADR B002) y muestra
   el usage (exit 1 por usage). Confirmado en BD (`approved|7`, `refused|1`).
 - **GSF · pendientes previos cerrados (2026-12-20)**: reintento de Marcus con `seguidores.xlsx` verificado en la
   conversación (leyó el archivo y entregó el PDF comparativo y el cuadro); instrucción anti-puertos presente en las
@@ -135,7 +140,7 @@
   **`agentes-brand:2026.12.5`** (respaldo `.env.bak-20261216-0557` y backup `db-20261216T055101Z`), 28 migraciones
   aplicadas (445), runner del host actualizado a 0.13.0 y reconectado, health 200, 6 agentes / 12 canales / 112
   mensajes intactos.
-- **ADR 0295 · `sudo` para los ayudantes office (2026-12-16)**: el agente Marcus en GSF no pudo usar `sudo office`
+- **ADR B002 · `sudo` para los ayudantes office (2026-12-16)**: el agente Marcus en GSF no pudo usar `sudo office`
   porque `badActorReason` (política de comandos) rechaza todo `sudo` («more rights than the agent's own user has»);
   el sudoers ya estaba bien. Fix en el fork: `packages/adapters/src/command-policy.ts` permite `sudo` **solo** cuando
   el programa es `office`/`informe` (`/usr/local/bin/...`), sin `-u/-i/-s/-E`; todo lo demás sigue rechazado. Tests en
@@ -266,9 +271,10 @@
 ## Sesiones
 
 ### 2026-12-23
+- **Diseño de la caja de datos / CRM / MIS (ADR B005, B006, B007) y ADR del fork reorganizados**: `docs/adr/` quedó idéntico a upstream; las decisiones del fork viven en `docs/adr/brand/` como **ADR B001–B007** (antes 0294/0295/0329/0330/0331; índice en `brand/README.md`, línea `Formerly:` en cada uno). Upstream ya cita un ADR 0294 propio (`routine-inbound.ts`, `docs/adr/0181`) que no se toca. **B005 (RECORDS, Proposed)**: registros tipados del workspace en schema `records` del Postgres existente (5 tablas, `org_id`, esquema como dato sin DDL del agente, JSONB validado, estados = `select` con `options`+`transitions` sensibles, scopes `records:read|write|admin` + `records.grants` por tabla/agente con expiración y varios agentes, auditoría append-only con agente+run+`on_behalf_of`+aprobador, borrado lógico/archivado, verbos `records_*` con topes, export CSV → `office`, skill `data-tracker`; idioma = identificador ASCII snake_case en el idioma del workspace y etiqueta libre con tildes, un idioma por workspace). **B006 (CRM nativo, Proposed, borrador a afinar)**: tablas fijas en `public` (`crm_stages`, `crm_companies`, `crm_contacts`, `crm_deals`, `crm_activities`), verbos `crm_*` con `crm:read|write`, pantallas web+teléfono, no sobre records; descartados 2.º VPS con kaneo (duplica el tablero) y wacrm/Fabula (otro servicio), e inbox WhatsApp en v1. **B007 (MIS nativo, Proposed, borrador a afinar)**: capa de publicación gerencial sobre primitivas del producto (aprobaciones, roles/audiencias, HTML aislado, links públicos, `office`, Postgres), `mis_publications/versions/companies/sections/portal/requirements/share_links/events`, borrador (`mis_publish`) → publicado con aprobación (`mis_release`, versiones inmutables y la anterior se conserva), catálogo empresa→sección, requeridos con vencimiento, refresh data-only con QA/frescura, lectores miembros por rol y externos por link secreto; **no** el servicio Python `auracore-mis`, **no** sobre records, **no** Paneles (dashboards ADR 0135). **Hallazgo de la prueba de Glix**: los links públicos de Drive sirven HTML como adjunto a propósito (`DIRECT_MEDIA` solo imágenes/audio/video; `artifacts.ts` "HTML is never served inline"; el visor no previsualiza HTML ni PDF, sí Office/tablas/documentos); MIS nativo es la superficie que lo sirve inline bajo la política aislada (`isolated-page.ts`), anotado en B007; workaround de hoy: `.docx/.xlsx/.pptx`/documento vivo. **Informe de Glix (caja de datos y web)**: aplicadas partes A y B web — `python3-bs4 python3-lxml` instalados en GSF y Sivasa y agregados a `ops/new-instance.md`; bloque de contexto solo de búsqueda web/extracción de datos, sin RECORDS; pendiente afinar los "To refine" de B005/B006/B007 y arrancar migración+motor de RECORDS. `check:boundaries` OK; árbol de trabajo sin commitear.
 - **Whisper `medium` horneado (2026.12.4)**: `ops/media/Dockerfile` descarga `Systran/faster-whisper-medium` (rev `08e178d4…`) junto a `small`; wrapper `media version` muestra `whisper_models=small,medium`; skill `multimedia` v4 en GSF; `office-files` v9/v8; rebuild de `media:1` en GSF y Sivasa; `status ok` en 2026.12.4. Prueba medium: funciona; cifras no siempre exactas (avisar y usar `--contexto`).
 - **Ajustes pedidos tras la prueba de Glix**: implementados en `ops/media/cli.py` (slideshow fit-audio por defecto, `--model/--contexto` y aviso de cifras, miniatura robusta) y `ops/office/office` (OCR imágenes chicas ×2 + sin traceback, `validate` con aviso w:charset RC 0); skills actualizadas a `office-files` v8 (GSF)/v7 (Sivasa) y `multimedia` v3 (Glix); `VERSION=2026.12.3`; wrappers y `cli.py` desplegados en ambas VPS y `status ok`.
-- **Caja `media` + arreglos office + reconciliación de skills**: creada la familia `media` (`ops/media/`), desplegada en GSF y Sivasa (imagen 2.55 GB, pruebas de aceptación OK como usuario agente), alta de skill `multimedia` en GSF solo para Glix; `office ocr` sobre imágenes y código 0 si hay PDF, `office edit view` con modo por defecto; skill `office-files` v6 (Sivasa)/v7 (GSF) con las correcciones de Glix; `ffmpeg` apt en ambos hosts para `review_media`; `check.sh`/`status.sh` multicomponente y versión `2026.12.2`; ADR 0329. Commit y push a `brand`.
+- **Caja `media` + arreglos office + reconciliación de skills**: creada la familia `media` (`ops/media/`), desplegada en GSF y Sivasa (imagen 2.55 GB, pruebas de aceptación OK como usuario agente), alta de skill `multimedia` en GSF solo para Glix; `office ocr` sobre imágenes y código 0 si hay PDF, `office edit view` con modo por defecto; skill `office-files` v6 (Sivasa)/v7 (GSF) con las correcciones de Glix; `ffmpeg` apt en ambos hosts para `review_media`; `check.sh`/`status.sh` multicomponente y versión `2026.12.2`; ADR B003. Commit y push a `brand`.
 - **OfficeCLI en la caja**: binario `1.0.166` (Apache-2.0, release pinneado y checksum verificado en el build) dentro
   de `office:1`; wrapper `sudo office edit|editar <verbo>`; inventario con `office-document-edit`; README de la caja
   y skill `ops/office/skill/SKILL.md` actualizados; `ops/toolbox/check.sh` OK. Imagen reconstruida en Sivasa y GSF
@@ -291,7 +297,7 @@
   dispositivos/browsers, Orca/T3) y confirmación de invariantes del fork.
 - **Upstream**: `upstream/main` 5f86523703 → 5000128fc9 (171 commits, 37 feat / 81 fix; servidor 0.1.34) mergeado en
   `brand` (`764c493d8b`) limpio; 11 migraciones (476 en ambas); 54 archivos del runner; `bun.lock` igual; 6 env nuevas.
-  Merge-tree limpio y features del fork intactas (Help oculto, WORKSPACE_CREATE, sudo office, ADRs 0294/0295).
+  Merge-tree limpio y features del fork intactas (Help oculto, WORKSPACE_CREATE, sudo office, ADRs B001/B002).
 - **Incidente de recursos**: corrí la suite completa de backend en 6 shards (3 a la vez × 2 workers) en paralelo con el
   resto y consumió toda la RAM/CPU de la laptop del usuario (tuvo que apagarla a la fuerza). Lección documentada en
   `ops/AGENTS.md` §5.b: gate local con tests enfocados + checks; suite completa solo en GitHub Actions o de a un shard
@@ -305,7 +311,7 @@
   mergeado en `brand` (`d498dca9df`) **limpio, sin conflictos**; 1042 archivos, 6 migraciones nuevas (0479, 0480, 0481,
   0484, 0486, 0491), 13 archivos del runner, `bun.lock` con `@sapphi-red/web-noise-suppressor@0.4.2`, env nuevas
   `APPS_MCP_CALLS_PER_10_MIN` y `SURFACES`. Features del fork verificadas intactas (Help oculto, WORKSPACE_CREATE,
-  sudo office, ADRs 0294/0295 sin colisión con los números de upstream).
+  sudo office, ADRs B001/B002 sin colisión con los números de upstream).
 - **Verificación**: backend 14.986 pass (13 fallos de la corrida paralela; aislados pasan salvo los 3 ambientales ya
   conocidos), web+ui 7.448 pass/8 skip (4 flaky que pasan aislados), boundaries/migrations OK, lint 12 warnings
   preexistentes, typecheck solo los 2 errores preexistentes del runner.
@@ -338,14 +344,14 @@
 ### 2026-12-20
 - **Upstream v0.1.34**: `upstream/main` 6581ab672a (518 commits) mergeado en `brand` (`da352cb3b0`), imagen
   `brand-da352cb` desplegada en Sivasa y GSF con `ops/deploy.sh --all` (health 200, 14 migraciones nuevas → 459,
-  runners del host actualizados); conflictos en Dockerfile, command-policy (ADR 0295), Sidebar y settings-nav (ADR 0294);
+  runners del host actualizados); conflictos en Dockerfile, command-policy (ADR B002), Sidebar y settings-nav (ADR B001);
   tests tocados + boundaries + lint OK (2 errores de typecheck preexistentes del runner).
 - **GSF · PITR (WAL-G) activado**: bucket R2 propio, compose de upstream con `walspool`/`archive_mode`, imagen
   `agentes-chat-backup:brand-b57effe` del fork (workflow nuevo `brand-backup-image.yml`), runbook y script
   `ops/backup-pitr.{md,sh}`; `backup.sh status/verify` OK; drill de restauración en proyecto temporal aislado OK
   (restaurado hasta 03:24:03Z, counts idénticos a producción, producción intacta); Sivasa DEMO sin PITR.
 - **UI verificada en GSF**: Help menu (contáctanos/correo, docs, changelog, sin feedback) y flujo de aprobaciones
-  (tarjeta → aprobar ejecuta / rechazar no ejecuta; `sudo office` sin tarjeta por ADR 0295) probados por el usuario.
+  (tarjeta → aprobar ejecuta / rechazar no ejecuta; `sudo office` sin tarjeta por ADR B002) probados por el usuario.
 - **Help oculto en la marca**: `.sidebar__help{display:none}` + sin grupo Help en «Ir a» (`7b7db27bab`),
   desplegado en ambas (`brand-7b7db27`).
 - **Pendientes previos de GSF cerrados**: seguidores.xlsx OK, anti-puertos en instrucciones, skill activa, ficha del
@@ -370,7 +376,7 @@
 - **GSF · office y marca**: imagen `office:1`, `sudoers`, `/opt/office/brand/` (Corporación SF · Grupo Sarmiento
   Fernández · dorado `#B8912F`), skill `office-files` clonada a la biblioteca de GSF; contexto del workspace con la
   Presentación Corporativa 2026 (20 empresas, 4 sectores, 5 países, 279.436 clientes).
-- **ADR 0295**: `sudo` permitido solo para `office`/`informe` (la política rechazaba todo `sudo`; Marcus no podía
+- **ADR B002**: `sudo` permitido solo para `office`/`informe` (la política rechazaba todo `sudo`; Marcus no podía
   analizar Excel). Desplegado en ambas (`brand-f2c620c`).
 - **Aislamiento de DMs verificado** (queja de un mensaje "de otra sesión"): todo era de la misma charla; el agente
   había lanzado una tarea de prueba de puerto web que falló y un texto de cierre flojo de DeepSeek flash.

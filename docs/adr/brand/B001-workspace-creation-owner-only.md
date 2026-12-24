@@ -1,7 +1,8 @@
-# 0294. Who may create a workspace: `WORKSPACE_CREATE=owner`
+# B001. Who may create a workspace: `WORKSPACE_CREATE=owner`
 
 - Status: Accepted (fork `brand` only)
 - Date: 2026-12-15
+- Formerly: ADR 0294 (moved here with the fork's ADRs)
 - Amends: ADR 0078 §4 (its rule holds on agentes.chat Cloud alone; this one works on any server)
 - Code: `packages/config/src/schema.ts` (`WORKSPACE_CREATE`), `packages/engine/src/organizations.ts`
   (`WorkspaceCreate`, `WorkspacePolicy.create`, `canCreateWorkspace`, `createOrganization`), `apps/server/src/auth.ts`

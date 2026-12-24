@@ -322,7 +322,7 @@ export const envVars = {
   WORKSPACE_CREATE: {
     schema: z.enum(["open", "owner"]).default("open"),
     description:
-      "Who may create a workspace. `open` (default): any account. `owner`: only the installation's first account (its pinned owner, ADR 0073); everyone else is refused (`org.create_invite_only`) and the apps hide New workspace. For a self-hosted server that belongs to one workspace (ADR 0294).",
+      "Who may create a workspace. `open` (default): any account. `owner`: only the installation's first account (its pinned owner, ADR 0073); everyone else is refused (`org.create_invite_only`) and the apps hide New workspace. For a self-hosted server that belongs to one workspace (ADR B001).",
     section: "Sign-in",
   },
   SESSION_IDLE_DAYS: {

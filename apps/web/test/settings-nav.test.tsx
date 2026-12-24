@@ -163,7 +163,7 @@ describe("finding the settings", () => {
         const sub = screen().getAllByRole("menu")[1] as HTMLElement;
         expect(within(sub).getAllByRole("menuitem").map(itemName)).toEqual([...ways]);
       } else {
-        // `WORKSPACE_CREATE=owner` (ADR 0294): no workspace and no other sign-in either for whoever makes none.
+        // `WORKSPACE_CREATE=owner` (ADR B001): no workspace and no other sign-in either for whoever makes none.
         expect(add).toBeNull();
         expect(within(menu).queryByRole("menuitem", { name: /Criar workspace/ })).toBeNull();
         expect(within(menu).queryByRole("menuitem", { name: "Adicionar outra conta" })).toBeNull();

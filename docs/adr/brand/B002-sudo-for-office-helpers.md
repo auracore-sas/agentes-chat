@@ -1,8 +1,9 @@
-# 0295. `sudo` for the office helpers only (`office`, `informe`)
+# B002. `sudo` for the office helpers only (`office`, `informe`)
 
 - Status: Accepted (fork `brand`)
 - Date: 2026-12-16
-- Amended by: ADR 0329 (adds the `media` wrapper)
+- Formerly: ADR 0295 (moved here with the fork's ADRs)
+- Amended by: ADR B003 (adds the `media` wrapper)
 - Amends: ADR 0053 §3 addendum (run outside a mission: `badActorReason` refuses `sudo`)
 - Code: `packages/adapters/src/command-policy.ts` (`SUDO_HELPERS`, `sudoOfficeHelper`, `commandProblem`)
 - Tests: `packages/adapters/test/bad-actor.test.ts`

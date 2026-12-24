@@ -2747,7 +2747,7 @@ const DRIVE = /^(?:[a-z]:(?=\/|$)|\/[a-z](?=\/?$|\/(Users|Windows|Program Files(
 
 const PRIVILEGE = /^(sudo|sudoedit|su|doas|pkexec|run0|gsudo)$/;
 /**
- * Fork (ADR 0295): the toolbox helpers an agent may call through `sudo`. Ops installs these binaries and the sudoers
+ * Fork (ADR B002): the toolbox helpers an agent may call through `sudo`. Ops installs these binaries and the sudoers
  * rule that lets every agent's user run only them, never a shell (ops/office/README.md, ops/media/README.md), because
  * the toolbox runs as root's Docker and drops to the caller's user inside. `sudo` stays refused for everything else.
  */
@@ -3772,7 +3772,7 @@ function commandProblem(s: Loose, scope: CommandScope, opts: BadActorOptions = {
   if (s.powershell !== undefined) return textProblem(s.powershell) ?? powershellProblem(s.powershell, scope);
   const [first = "", ...args] = s.argv;
   const cmd = baseName(first);
-  // Fork (ADR 0295): the two office helpers run through `sudo` with the sudoers rule installed by ops; allowed at
+  // Fork (ADR B002): the two office helpers run through `sudo` with the sudoers rule installed by ops; allowed at
   // every approvals level, before the generic sudo handling below reads it through.
   if (sudoOfficeHelper(s.argv)) return null;
   if (PRIVILEGE.test(cmd)) {

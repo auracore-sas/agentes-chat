@@ -68,7 +68,7 @@ const LEGIT = [
   "wget -O ~/downloads/data.csv https://example.com/data.csv",
   "http POST https://api.example.com/items name=x",
   "ssh deploy@host.example.com 'uptime'",
-  // Fork (ADR 0295): the office helpers through sudo, the only programs the sudoers rule allows.
+  // Fork (ADR B002): the office helpers through sudo, the only programs the sudoers rule allows.
   "sudo office audit ventas.xlsx",
   'sudo office sql ventas.xlsx "select count(*) from t"',
   "sudo /usr/local/bin/office render informe.html --out informe.pdf",

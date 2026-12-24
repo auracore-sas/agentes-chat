@@ -135,7 +135,7 @@ git status --short                # debe quedar vacío (la regeneración coincid
 ```
 Si hay conflictos, resolver según la tabla del punto 3, `git add -A && git commit` y repetir el script. Verificar que
 siguen las features del fork: Help oculto (`CommandMenu.tsx` sin `useHelpItems` y `.sidebar__help` en `layout.css`),
-`WORKSPACE_CREATE` en `schema.ts`, `SUDO_HELPERS` en `command-policy.ts` y ADRs `0294`/`0295`.
+`WORKSPACE_CREATE` en `schema.ts`, `SUDO_HELPERS` en `command-policy.ts` y ADRs `B001`/`B002`.
 
 **2 · Gate rápido (≈10 min, nunca la suite completa en paralelo: §5.b)**
 ```sh

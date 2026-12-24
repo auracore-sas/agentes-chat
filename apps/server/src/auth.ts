@@ -1317,7 +1317,7 @@ export async function signupOpen(db: Database, config: Config, users: number) {
 
 /**
  * Whether making a workspace needs an account early access allowed (ADR 0078 §4): only on agentes.chat Cloud. And who
- * may make one: `WORKSPACE_CREATE=owner` keeps it to the installation's own account (ADR 0294).
+ * may make one: `WORKSPACE_CREATE=owner` keeps it to the installation's own account (ADR B001).
  */
 export const workspacePolicy = (config: Config): WorkspacePolicy => ({
   paidMachines: config.MACHINE_PROVISIONING === "external" && isAgentesCloud(config.PUBLIC_URL),

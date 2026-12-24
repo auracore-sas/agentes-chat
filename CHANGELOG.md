@@ -27,14 +27,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   horneados en el build (revisiones de Hugging Face fijadas); wrapper `sudo media` con límites por VPS
   (`/etc/default/agentes-media`), `/tmp` 2 GB y `--user` del agente; CLI (`ops/media/cli.py`) con `info`, `audio
   cut|compress`, `extract-audio`, `video slideshow|compress`, `transcribe`, `subtitles`, `voice`, `thumbnail`, `frames`,
-  `version` y alias en español; `sudoers.d-media`, política `sudo` ampliada (ADR 0329) y skill **`multimedia`**
+  `version` y alias en español; `sudoers.d-media`, política `sudo` ampliada (ADR B003) y skill **`multimedia`**
   instalada en GSF solo para Glix. Desplegada en GSF y Sivasa (imagen 2.55 GB). `media version` y `status.sh` en
   `2026.12.2` (verificado en las 2 instancias).
 - **Arreglos en `office`**: `sudo office ocr` acepta imágenes (`--image-dpi 150` por defecto) y devuelve 0 si el PDF
   salió válido pese al aviso de `pikepdf` (código 15); `sudo office edit view <archivo>` usa el modo `text` si no se
   indica otro. Skill `office-files` reconciliada con las correcciones de Glix (`view` con modo, `set` sobre el `run`,
   aviso `w:charset` heredado) y propagada a Sivasa y GSF.
-- **`ffmpeg`/`ffprobe` en el host** (paquete `apt` en GSF y Sivasa, excepción documentada en ADR 0329) para que
+- **`ffmpeg`/`ffprobe` en el host** (paquete `apt` en GSF y Sivasa, excepción documentada en ADR B003) para que
   la herramienta interna `review_media` funcione.
 
 - **Ajustes `media`/`office` (2026-12-23, toolbox `2026.12.3`)**: `media video slideshow` con `--audio` y sin
@@ -59,7 +59,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   `office report` y `office render` y comandos `office brand list|show` (sin Docker). Primera empresa nueva:
   **PRONTONET/NEONET** (desde neonet.ec; azul #0D1B4B/#223483, naranja #FF9F1C, logo claro) para **Neo**
   (`ag-77f5a242` → `prontonet`); Marcus y Glix quedan con Corporación SF por defecto (Glix puede elegir cualquier
-  marca). Instrucciones de Neo y Marcus actualizadas; `office-files` v10/v9 y `multimedia` v5; ADR 0330.
+  marca). Instrucciones de Neo y Marcus actualizadas; `office-files` v10/v9 y `multimedia` v5; ADR B004.
 
 ## [2026.12.2] - 2026-12-15
 

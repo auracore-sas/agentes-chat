@@ -274,7 +274,7 @@ export function AddWorkspacePage() {
           chevron
           onPress={create}
         />
-        {/* ADR 0294: with `WORKSPACE_CREATE=owner` a member of the installation adds no account of their own here. */}
+        {/* ADR B001: with `WORKSPACE_CREATE=owner` a member of the installation adds no account of their own here. */}
         {me?.user.canCreateWorkspace !== false ? (
           <GroupedRow
             icon="person"

@@ -1,10 +1,11 @@
-# 0330. Multi-brand report identity in the `office` box (brands as data, per-agent default, no rebuild)
+# B004. Multi-brand report identity in the `office` box (brands as data, per-agent default, no rebuild)
 
 - Status: Accepted (fork `brand`)
 - Date: 2026-12-23
+- Formerly: ADR 0330 (moved here with the fork's ADRs)
 - Code: `ops/office/office` (brand resolution, `--brand`, `office brand list|show`), `ops/office/README.md`,
   `ops/office/skill/SKILL.md`, `ops/toolbox/inventory.yml`
-- Related: ADR 0295 (office `sudo` wrapper), `ops/reports.md`
+- Related: ADR B002 (office `sudo` wrapper), `ops/reports.md`
 
 ## Context
 
