@@ -13906,7 +13906,8 @@
       "browser": "Browser",
       "setup": "Pengaturan ruang kerja",
       "desktop": "Desktop",
-      "vault": "Vault"
+      "vault": "Vault",
+      "records": "Catatan"
     },
     "areaText": {
       "context": {
@@ -13954,6 +13955,10 @@
       "vault": {
         "read": "Melihat dan menggunakan apa yang dibagikan Vault kepadanya, tanpa melihat kata sandi atau kunci.",
         "write": "Juga menyimpan dan memperbarui kontak di Vault."
+      },
+      "records": {
+        "read": "Membaca tabel dan baris catatan, menelusuri riwayat, dan mengekspornya.",
+        "write": "Membaca catatan, menambah dan memperbarui baris, serta mengusulkan perubahan skema dan akses (setiap perubahan disetujui orang)."
       }
     }
   },

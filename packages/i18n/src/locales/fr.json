@@ -14951,7 +14951,8 @@
       "browser": "Navigateur",
       "setup": "Configuration de l'espace de travail",
       "desktop": "Bureau",
-      "vault": "Vault"
+      "vault": "Vault",
+      "records": "Registres"
     },
     "areaText": {
       "context": {
@@ -14999,6 +15000,10 @@
       "vault": {
         "read": "Voit et utilise ce que le Vault partage avec lui, sans voir les mots de passe ni les clés.",
         "write": "Enregistre et met aussi à jour des coordonnées dans le Vault."
+      },
+      "records": {
+        "read": "Lit les tables et lignes de registres, consulte leur historique et les exporte.",
+        "write": "Lit les registres, insère et met à jour des lignes et propose des changements de schéma et d'accès (chacun approuvé par une personne)."
       }
     }
   },

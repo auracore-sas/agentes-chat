@@ -43,6 +43,7 @@ const AREA_ICON: Record<string, IconName> = {
   context: "search",
   drive: "drive",
   issues: "issues",
+  records: "table",
   calendar: "calendar",
   wiki: "book",
   skills: "bolt",

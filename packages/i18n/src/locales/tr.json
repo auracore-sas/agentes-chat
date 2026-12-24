@@ -14358,7 +14358,8 @@
       "browser": "Tarayıcı",
       "setup": "Çalışma alanı kurulumu",
       "desktop": "Masaüstü",
-      "vault": "Vault"
+      "vault": "Vault",
+      "records": "Kayıtlar"
     },
     "areaText": {
       "context": {
@@ -14406,6 +14407,10 @@
       "vault": {
         "read": "Vault'un onunla paylaştıklarını görür ve kullanır, şifreleri ve anahtarları görmeden.",
         "write": "Vault'ta iletişim bilgilerini de kaydeder ve günceller."
+      },
+      "records": {
+        "read": "Kayıt tablolarını ve satırlarını okur, geçmişini görür ve dışa aktarır.",
+        "write": "Kayıtları okur, satır ekler ve günceller, şema ve erişim değişiklikleri önerir (her biri bir kişi tarafından onaylanır)."
       }
     }
   },

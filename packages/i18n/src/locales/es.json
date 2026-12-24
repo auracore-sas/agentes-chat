@@ -14876,7 +14876,8 @@
       "browser": "Navegador",
       "setup": "Configuración del espacio de trabajo",
       "desktop": "Escritorio",
-      "vault": "Vault"
+      "vault": "Vault",
+      "records": "Registros"
     },
     "areaText": {
       "context": {
@@ -14924,6 +14925,10 @@
       "vault": {
         "read": "Ve y usa lo que el Vault comparte con él, sin ver contraseñas ni claves.",
         "write": "También guarda y actualiza datos de contacto en el Vault."
+      },
+      "records": {
+        "read": "Lee tablas y filas de registros, consulta su historial y los exporta.",
+        "write": "Lee registros, inserta y actualiza filas, y propone cambios de esquema y accesos (cada uno lo aprueba una persona)."
       }
     }
   },

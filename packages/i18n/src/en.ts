@@ -15751,6 +15751,7 @@ export const en = {
       setup: "Workspace setup",
       desktop: "Desktop",
       vault: "Vault",
+      records: "Records",
     },
     areaText: {
       context: {
@@ -15787,6 +15788,11 @@ export const en = {
       vault: {
         read: "Sees and uses what the Vault shares with it, without seeing passwords or keys.",
         write: "Also saves and updates contact details in the Vault.",
+      },
+      records: {
+        read: "Reads records tables and rows, audits them and exports them.",
+        write:
+          "Reads records, inserts and updates rows, and proposes schema and access changes (a person approves each).",
       },
     },
   },

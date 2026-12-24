@@ -15424,6 +15424,7 @@ export const ptBR = {
       setup: "Configurar o workspace",
       desktop: "Tela",
       vault: "Cofre",
+      records: "Registros",
     },
     areaText: {
       context: {
@@ -15456,6 +15457,11 @@ export const ptBR = {
       vault: {
         read: "Vê e usa o que o Cofre compartilha com ele, sem ver senhas nem chaves.",
         write: "Também salva e atualiza contatos no Cofre.",
+      },
+      records: {
+        read: "Lê tabelas e linhas de registros, consulta o histórico e os exporta.",
+        write:
+          "Lê registros, insere e atualiza linhas e propõe mudanças de esquema e acessos (cada uma é aprovada por uma pessoa).",
       },
     },
   },

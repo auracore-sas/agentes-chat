@@ -57,6 +57,7 @@ export const AREA_ORDER = [
   "context",
   "drive",
   "issues",
+  "records",
   "calendar",
   "wiki",
   "skills",

@@ -15508,7 +15508,8 @@
       "browser": "Przeglądarka",
       "setup": "Konfiguracja przestrzeni roboczej",
       "desktop": "Pulpit",
-      "vault": "Vault"
+      "vault": "Vault",
+      "records": "Rekordy"
     },
     "areaText": {
       "context": {
@@ -15556,6 +15557,10 @@
       "vault": {
         "read": "Widzi i używa tego, co Vault mu udostępnia, bez wglądu w hasła i klucze.",
         "write": "Zapisuje też i aktualizuje dane kontaktowe w Vault."
+      },
+      "records": {
+        "read": "Czyta tabele i wiersze rekordów, sprawdza historię i eksportuje je.",
+        "write": "Czyta rekordy, dodaje i aktualizuje wiersze oraz proponuje zmiany schematu i dostępu (każdą zatwierdza osoba)."
       }
     }
   },

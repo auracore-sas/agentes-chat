@@ -14499,7 +14499,8 @@
       "browser": "Browser",
       "setup": "Werkruimte inrichten",
       "desktop": "Bureaublad",
-      "vault": "Vault"
+      "vault": "Vault",
+      "records": "Registers"
     },
     "areaText": {
       "context": {
@@ -14547,6 +14548,10 @@
       "vault": {
         "read": "Ziet en gebruikt wat de Vault met hem deelt, zonder wachtwoorden of sleutels te zien.",
         "write": "Slaat ook contactgegevens in de Vault op en werkt ze bij."
+      },
+      "records": {
+        "read": "Leest registrantabellen en -rijen, hun geschiedenis en exporteert ze.",
+        "write": "Leest registers, voegt rijen toe en werkt ze bij en stelt schemawijzigingen en toegang voor (een persoon keurt elke wijziging goed)."
       }
     }
   },

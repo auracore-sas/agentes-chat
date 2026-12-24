@@ -14431,7 +14431,8 @@
       "browser": "Browser",
       "setup": "Workspace einrichten",
       "desktop": "Desktop",
-      "vault": "Vault"
+      "vault": "Vault",
+      "records": "Register"
     },
     "areaText": {
       "context": {
@@ -14479,6 +14480,10 @@
       "vault": {
         "read": "Sieht und verwendet, was der Vault mit ihm teilt, ohne Passwörter oder Schlüssel zu sehen.",
         "write": "Speichert und aktualisiert außerdem Kontaktdaten im Vault."
+      },
+      "records": {
+        "read": "Liest Registriertabellen und -zeilen, ihren Verlauf und exportiert sie.",
+        "write": "Liest Register, fügt Zeilen ein und aktualisiert sie und schlägt Schema- und Zugriffsänderungen vor (jede wird von einer Person bestätigt)."
       }
     }
   },

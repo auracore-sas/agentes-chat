@@ -13922,7 +13922,8 @@
       "browser": "浏览器",
       "setup": "工作区设置",
       "desktop": "桌面",
-      "vault": "Vault"
+      "vault": "Vault",
+      "records": "记录"
     },
     "areaText": {
       "context": {
@@ -13970,6 +13971,10 @@
       "vault": {
         "read": "查看并使用 Vault 与它共享的内容，但看不到密码或密钥。",
         "write": "还会在 Vault 中保存和更新联系信息。"
+      },
+      "records": {
+        "read": "读取记录表和行、查看历史并导出。",
+        "write": "读取记录、插入和更新行，并提议模式和访问变更（每项由人员批准）。"
       }
     }
   },
