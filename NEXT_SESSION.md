@@ -280,7 +280,7 @@
 - **Revisión del loop de agentes**: informe con evidencia de GSF y borrador **ADR B008** (`docs/adr/brand/B008-agent-answer-quality.md`, `Proposed`); pendiente A/B en DEMO antes de tocar el prompt.
 - **RECORDS v2 · fix `records_update_field`**: al renombrar `name` se migran las claves de `records.rows.data` en todas las filas (incluidas las borradas) dentro de la misma transacción, con `renamed` en el historial y el nombre viejo rechazado; tool description y skill `data-tracker` actualizadas; 13/13 tests de records + gate OK. Falta desplegar.
 - **RECORDS v2 · deploy del fix**: imagen `agentes-brand:records-fix-7281146` desplegada en DEMO y GSF (health 0.1.39, 509 migraciones, runner activo).
-- **GitHub Actions**: causa del silencio desde 12-23 = workflows del fork desactivados por GitHub por escala de uso (banner en la página del workflow); el usuario reactivó Actions y se probó con el push de docs (`brand-image`).
+- **GitHub Actions**: causa del silencio desde 12-23 = workflows del fork desactivados por GitHub por escala de uso (banner en la página del workflow); el usuario los reactivó el 2026-12-27 y el push `c177ea839b` (tag `brand-2026.12.8`) disparó `brand image` + `brand backup image`: build **OK** (~12 min) y `ghcr.io/auracore-sas/agentes-chat:brand-c177ea8` + `brand-latest` publicados (HTTP 200). A partir de ahora el deploy puede bajar del registry (`ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-<sha7>`) sin transferir 5,6 GB por ssh. Si GitHub lo vuelve a desactivar: espejar `brand` en un repo que no sea fork.
 - **TAG**: `brand-2026.12.8`.
 
 ### 2026-12-24
