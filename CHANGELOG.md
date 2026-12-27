@@ -14,6 +14,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ### Operación
 - **GitHub Actions del fork reactivado**: los workflows del fork estaban desactivados por GitHub (*«Workflows are not currently being run on this fork due to the scale of GitHub Actions usage»*, visible en la página del workflow); `auracore-sas` los reactivó el 2026-12-27, así que `brand-image` vuelve a publicar `ghcr.io/auracore-sas/agentes-chat:brand-<sha7>` al empujar a `brand`.
+- **Contextos de workspace**: GSF reemplazó la regla «base operativa con lectura y escritura» por la de RECORDS (`records_*`, skill `data-tracker`) y Sivasa recibió el bloque completo (búsqueda web/extracción de datos + RECORDS), que no tenía.
+
+### Decidido
+- **MIS fuera del núcleo**: después de medir el churn de upstream y el coste de mantenimiento, MIS queda como **proyecto aparte instalado en el mismo VPS** (mismo compose, `/informes` vía Caddy, sesión de agentes.chat, conector MCP custom con JWT firmado, PWA); ADR B007 marcado como rechazado como nativo y brief para su mantenedor en `~/auracore-apps/MIS_BRIEF_FOR_MAINTAINER.md` (fuera de ambos repos).
+- **Calidad de respuesta de los agentes (ADR B008, borrador `Proposed`)**: revisión del loop con evidencia de GSF; pendiente el A/B en DEMO (estilo técnico + modelo fijado) antes de tocar prompt o modelo.
 
 ## [2026.12.6] - 2026-12-24
 
