@@ -141,15 +141,13 @@ export interface ToolContext {
    * call (`releaseVaultKeys`). Unset for a call a rule or an agent that never asks let through.
    */
   approvedBy?: string;
-  /** That approval's id, set with `approvedBy`. One given ahead for a routine is of another run and call than this. */
+  /**
+   * That approval's id, set when a person approved the call or a card let it run: one given ahead for a routine is of
+   * another run and call than this. Used by a personal key's release and by records history (ADR B005).
+   */
   approvalId?: string;
   /** The certificates that approval's card named: its command gets no other (ADR 0144). */
   certificatesApproved?: string[];
-  /**
-   * The id of the approval card whose approved call is running (`runApproved`), when a person approved this call. Never
-   * set from a call's input: used by records history.
-   */
-  approvalId?: string;
   /**
    * Set by the gateway for our own tools, never a connected server's (`schedule_action`): asks a person now to
    * approve one exact call for a routine's run later, after every check that call meets then (ADR 0015, ahead).
