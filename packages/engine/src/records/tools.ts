@@ -842,7 +842,7 @@ export function createRecordsToolSource(deps: RecordsDeps): ToolSource {
     {
       name: "records_update_field",
       description:
-        "Change a field's label, name, required/unique flags or config (options, transitions, default). Its type cannot change: archive it and add a new field.",
+        "Change a field's label, name, required/unique flags or config (options, transitions, default). Renaming `name` moves the field's values to the new key in every row (deleted rows included); `label` is for a text change that keeps the name. Its type cannot change: archive it and add a new field.",
       scope: "records:admin",
       sensitive: true,
       alwaysAsks: true,
@@ -864,7 +864,7 @@ export function createRecordsToolSource(deps: RecordsDeps): ToolSource {
       async execute(input, ctx) {
         try {
           const actor = await actorFor(ctx);
-          const field = await updateRecordField(ctx.db, actor, {
+          const { field, renamed } = await updateRecordField(ctx.db, actor, {
             table: str(input.table),
             field: str(input.field),
             label: typeof input.label === "string" ? input.label : undefined,
@@ -874,8 +874,10 @@ export function createRecordsToolSource(deps: RecordsDeps): ToolSource {
             config: input.config,
           });
           return {
-            content: `Updated field "${field.name}" (${field.label}) in ${str(input.table)}.`,
-            data: { table: str(input.table), field: field.name },
+            content: `Updated field "${field.name}" (${field.label}) in ${str(input.table)}.${
+              renamed ? ` Its values moved from "${renamed.from}" to "${renamed.to}" in ${renamed.rows} row(s).` : ""
+            }`,
+            data: { table: str(input.table), field: field.name, ...(renamed ? { renamed } : {}) },
           };
         } catch (error) {
           return failed(error);

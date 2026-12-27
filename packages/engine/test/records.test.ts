@@ -20,6 +20,7 @@ import {
   restoreRecordRow,
   revokeRecordGrant,
   setRecordGrant,
+  updateRecordField,
   updateRecordRow,
 } from "../src";
 import { isSensitive, unaskedAtNever } from "../src/tools/gateway";
@@ -300,6 +301,42 @@ describe("records: validation, references and transitions", () => {
     await expect(
       insertRecordRow(db, writer, { table: f.name, data: { numero_proceso: "D-3", cliente: client.id } }),
     ).resolves.toMatchObject({ data: { cliente: client.id } });
+  });
+
+  test("renaming a field's name moves its values to the new key in every row, deleted ones included", async () => {
+    const f = await demoTable();
+    const a = actor(f.org.id, f.admin.id);
+    const live = await insertRecordRow(db, a, {
+      table: f.name,
+      data: { numero_proceso: "R-1", monto: 50, estado: "en_tramite" },
+    });
+    const gone = await insertRecordRow(db, a, { table: f.name, data: { numero_proceso: "R-2", monto: 70 } });
+    await deleteRecordRow(db, a, { table: f.name, id: gone.id });
+    const { field, renamed } = await updateRecordField(db, a, { table: f.name, field: "monto", name: "monto_total" });
+    expect(field.name).toBe("monto_total");
+    expect(renamed).toEqual({ from: "monto", to: "monto_total", rows: 2 });
+    const read = await getRecordRow(db, a, { table: f.name, id: live.id });
+    expect(read.row.data.monto_total).toBe(50);
+    expect(read.row.data).not.toHaveProperty("monto");
+    // New writes and reads speak the new name; the old one is an unknown field.
+    await expect(
+      insertRecordRow(db, a, { table: f.name, data: { numero_proceso: "R-3", monto: 1 } }),
+    ).rejects.toMatchObject({ code: "records.unknown_field" });
+    const updated = await updateRecordRow(db, a, { table: f.name, id: live.id, values: { monto_total: 55 } });
+    expect(updated.data.monto_total).toBe(55);
+    // The value of the logically deleted row moved too, so restoring it brings the value back under the new key.
+    await restoreRecordRow(db, a, { table: f.name, id: gone.id });
+    expect((await getRecordRow(db, a, { table: f.name, id: gone.id })).row.data.monto_total).toBe(70);
+    // A label-only change leaves the values where they are and records no rename.
+    const labelled = await updateRecordField(db, a, { table: f.name, field: "monto_total", label: "Monto total" });
+    expect(labelled.renamed).toBeUndefined();
+    expect(labelled.field.name).toBe("monto_total");
+    const history = await historyOf(db, a, { table: f.name });
+    const updates = history.rows.filter((h) => h.kind === "field_updated");
+    expect(updates.length).toBe(2);
+    expect(updates.find((h) => "renamed" in h.changes)?.changes).toMatchObject({
+      renamed: { from: "monto", to: "monto_total", rows: 2 },
+    });
   });
 
   test("archived fields keep their values, accept no new writes and leave describe; archived tables disappear", async () => {

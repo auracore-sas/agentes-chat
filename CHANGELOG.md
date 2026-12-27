@@ -7,6 +7,11 @@ del producto que vienen del repositorio oficial no se repiten aquí: están en s
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con el esquema
 `AAAA.MM` de la rama `brand` (`git tag brand-AAAA.MM`).
 
+## [Unreleased]
+
+### Corregido
+- **RECORDS (ADR B005)**: `records_update_field` al cambiar `name` de un campo ahora migra la clave en `records.rows.data` de todas las filas de la tabla (también las borradas lógicamente) dentro de la misma transacción, dejando el conteo en el historial (`renamed`) y rechazando el nombre anterior como campo desconocido; `label` sigue siendo el cambio solo de texto.
+
 ## [2026.12.6] - 2026-12-24
 
 ### Añadido

@@ -82,7 +82,12 @@ export async function appendHistory(
     rowId?: string | null;
     fieldId?: string | null;
     kind: RecordHistoryKind;
-    changes: { before?: unknown; after?: unknown };
+    changes: {
+      before?: unknown;
+      after?: unknown;
+      /** A field's name changed: the values moved with it, in this many rows. */
+      renamed?: { from: string; to: string; rows: number };
+    };
   },
 ) {
   await db.insert(recordHistory).values({
@@ -437,7 +442,7 @@ export async function updateRecordField(
     unique?: boolean;
     config?: unknown;
   },
-): Promise<RecordFieldRow> {
+): Promise<{ field: RecordFieldRow; renamed?: { from: string; to: string; rows: number } }> {
   assertApproved(actor, "Changing a field");
   return db.transaction(async (tx) => {
     const { table } = await grantedTable(tx, actor.orgId, actor.agentId, input.table, "admin");
@@ -474,13 +479,33 @@ export async function updateRecordField(
       .from(recordFields)
       .where(and(eq(recordFields.orgId, actor.orgId), eq(recordFields.id, current.id)));
     if (!updated) throw new Error("field not updated");
+    // The values live in rows.data under the field's name: the key moves with the rename, logically deleted rows
+    // included, so a restore or a later query finds them under the new name. A stale value already under the new
+    // name is the field's own, so the moved value replaces it.
+    let renamed: { from: string; to: string; rows: number } | undefined;
+    if (nextName !== current.name) {
+      const moved = await tx
+        .update(recordRows)
+        .set({
+          data: sql`(${recordRows.data} - ${current.name}::text) || jsonb_build_object(${nextName}::text, ${recordRows.data} -> ${current.name}::text)`,
+        })
+        .where(
+          and(
+            eq(recordRows.orgId, actor.orgId),
+            eq(recordRows.tableId, table.id),
+            sql`${recordRows.data} ? ${current.name}::text`,
+          ),
+        )
+        .returning({ id: recordRows.id });
+      renamed = { from: current.name, to: nextName, rows: moved.length };
+    }
     await appendHistory(tx, actor, {
       tableId: table.id,
       fieldId: current.id,
       kind: "field_updated",
-      changes: { before, after: fieldSummary(updated) },
+      changes: { before, after: fieldSummary(updated), ...(renamed ? { renamed } : {}) },
     });
-    return updated;
+    return { field: updated, ...(renamed ? { renamed } : {}) };
   });
 }
 

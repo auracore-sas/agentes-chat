@@ -33,6 +33,7 @@ El sistema habla inglés; los datos hablan el idioma del espacio de trabajo. Tab
 - Podrás omitir `name`: el motor lo deriva de la etiqueta (`title`/`label`) de forma determinista; si envías uno que no cumple, el error te dice la forma canónica que sugiere.
 - `title`, `label` y las etiquetas de opciones van libres, tal como la persona los escribe, con tildes: «Número de proceso», «En depósito judicial».
 - Un solo idioma por workspace: no mezcles `estado` con `status` ni `fecha_visita` con `install_date`.
+- Para cambiar solo el texto visible de un campo usa `records_update_field` con `label` (conserva `name` y los datos). Cambiar `name` renombra la clave en todas las filas de la tabla (también las borradas lógicamente): no pierdes valores, pero luego habla con el nombre nuevo en filtros y escrituras.
 
 ### Campos
 
