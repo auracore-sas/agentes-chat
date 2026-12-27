@@ -62,6 +62,7 @@ import {
   shownWidgetTitle,
   sizeFor,
   softCardColor,
+  stripCardHeight,
   tapeStripes,
   testKeyOf,
   testPhase,
@@ -640,6 +641,15 @@ describe("the widget card", () => {
     expect(barValueText(1250000, "en", 20)).toBe("1.3M");
     expect(barValueText(48, "en", 30)).not.toContain("…");
   });
+
+  test("a card on the home's strip grows with the words in it, and stops where they do", () => {
+    expect(stripCardHeight(1)).toBe(176);
+    // Smaller words leave the cards their height, or the strip would have less room for the charts.
+    expect(stripCardHeight(0.8)).toBe(176);
+    expect(stripCardHeight(1.15)).toBe(202);
+    expect(stripCardHeight(1.3)).toBe(229);
+    expect(stripCardHeight(3.1)).toBe(229);
+  });
 });
 
 describe("New widget: the card is the form", () => {
@@ -706,7 +716,7 @@ describe("one of many, on a pushed screen", () => {
     });
     chooseOption("dm");
     expect(applied).toEqual(["dm"]);
-    expect(optionPickNow()?.value).toBe("dm");
+    expect(optionPickNow()).toMatchObject({ value: "dm" });
     closeOptionPick();
     chooseOption("c1");
     expect(applied).toEqual(["dm"]);

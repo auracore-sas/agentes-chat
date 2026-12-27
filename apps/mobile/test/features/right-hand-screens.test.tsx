@@ -41,8 +41,12 @@ const switchOf = (name: string) =>
 const isOn = (name: string) => switchOf(name)?.getAttribute("aria-checked") === "true";
 
 /** What a call sent, and its answer when the test gives it: `answer()`, or a refusal with an error. */
+interface Sent<Args extends unknown[] = unknown[]> {
+  args: Args;
+  answer: (refusal?: Error) => Promise<void>;
+}
 function held<Args extends unknown[], T>(call: (...args: Args) => Promise<T>) {
-  const sent: { args: Args; answer: (refusal?: Error) => Promise<void> }[] = [];
+  const sent: Sent<Args>[] = [];
   const holding = (...args: Args) =>
     new Promise<T>((resolve, reject) => {
       const answer = async (refusal?: Error) => {
@@ -91,14 +95,15 @@ describe("the right hand's settings", () => {
 
   test("the person's switches flip on the tap and save one after the other; a refused one goes back", async () => {
     const state = withSwitches(team([]), "digest", "reminders");
-    let prefs: ReturnType<typeof held> | undefined;
+    let prefs: { sent: Sent[] } | undefined;
     let offline = false;
     await show(screen, {
       state,
       server: (api) => {
         const { teamWeek, setTeamWeek } = api.orgs;
-        prefs = held(setTeamWeek);
-        api.orgs.setTeamWeek = prefs.holding as typeof setTeamWeek;
+        const saves = held(setTeamWeek);
+        prefs = saves;
+        api.orgs.setTeamWeek = saves.holding;
         api.orgs.teamWeek = (org) => (offline ? Promise.reject(new Error("offline")) : teamWeek(org));
       },
     });
@@ -122,12 +127,13 @@ describe("the right hand's settings", () => {
   });
 
   test("the workspace's switch says it is for everyone, saves as the workspace's and goes back when refused", async () => {
-    let settings: ReturnType<typeof held> | undefined;
+    let settings: { sent: Sent[] } | undefined;
     await show(screen, {
       state: withSwitches(team(["configure"]), "teamWatch", "welcomePeople"),
       server: (api) => {
-        settings = held(api.orgs.updateSettings);
-        api.orgs.updateSettings = settings.holding as typeof api.orgs.updateSettings;
+        const saves = held(api.orgs.updateSettings);
+        settings = saves;
+        api.orgs.updateSettings = saves.holding;
       },
     });
     const [watch, welcome] = everyones as [string, string];
@@ -147,11 +153,11 @@ describe("the right hand's settings", () => {
 describe("the AI that answers me", () => {
   test("with nobody to answer them, any member is asked to connect their own plan, there and on its page", async () => {
     await show(<RightHandSettingsScreen />, { state: team([]) });
-    expect(offered("Connect my plan")).toBe(true);
+    expect(offered("Connect an AI")).toBe(true);
     await show(<AgentProfileScreen id={LODI_ID} />, { state: team([]) });
     // Why it is theirs alone is behind its ⓘ.
-    expect(controls().find((name) => name.startsWith("Connect my plan"))).toContain("only yours does");
-    await press("Connect my plan, Nobody answers you here yet");
+    expect(controls().find((name) => name.startsWith("Connect an AI"))).toContain("only yours does");
+    await press("Connect an AI, Nobody answers you here yet");
     expect(phone.opened).toEqual([expect.stringContaining(`agentId=${LODI_ID}`)]);
   });
 
@@ -163,7 +169,7 @@ describe("the AI that answers me", () => {
         api.agents.brain = async (_org, id) => fakeAgentBrain(id, { scope: "mine", workspaceAi });
       },
     });
-    expect([offered("Account"), offered("Connect my plan")]).toEqual([true, false]);
+    expect([offered("Account"), offered("Connect an AI")]).toEqual([true, false]);
   });
 
   test("with a plan of mine, it is one choice: the workspace's first, connecting another last, saved for me alone", async () => {
@@ -190,10 +196,10 @@ describe("the AI that answers me", () => {
     await press("Account");
     const choices = controls();
     expect(choices[0]).toStartWith("The workspace's");
-    expect(choices.at(-1)).toBe("Connect another plan");
+    expect(choices.at(-1)).toBe("Connect an AI");
     // The same screen opened twice in a moment is one double tap (`pushOnce`): the test before this one opened it.
     await Bun.sleep(AGAIN_MS);
-    await press("Connect another plan");
+    await press("Connect an AI");
     expect(phone.opened).toEqual([expect.stringContaining(`agentId=${LODI_ID}`)]);
     await press("Account");
     await press("The workspace's");
@@ -285,7 +291,10 @@ describe("a guard stopped its plan's turn", () => {
     body: "I stopped.",
     mentionedAgentIds: [],
     agentRunId: "r-line",
-    meta: { bodyCode: "no_ai", noAi: { agentId: LODI_ID, forUserId, reason: "plan_tools", intent: "task" } },
+    meta: {
+      bodyCode: "no_ai",
+      noAi: { agentId: LODI_ID, forUserId, reason: "plan_tools", why: "view_image", intent: "task" },
+    },
     createdAt: new Date().toISOString(),
   });
   const waiting = (state: FakeState) =>
@@ -297,6 +306,7 @@ describe("a guard stopped its plan's turn", () => {
     expect(asked(state, "chat.answerNow")).toEqual([[ORG_ID, "m-line"]]);
     await show(<NoAiCard message={stopped("u-joao")} />, { state: waiting(team([])) });
     expect(words()).toContain("Lodi stopped");
+    expect(words()).toContain("(view_image)");
     // Its plan is there: nobody is asked for one.
     expect(words()).not.toContain("connect");
     expect(controls()).toEqual([]);

@@ -20,6 +20,7 @@ import { dropAgySignIns } from "./agy-home";
 import { BrainManager, readyRoom, turnContext } from "./brain";
 import { CodexAppServers } from "./brain-codex-app";
 import { idleCliCandidate, reclaimIdleCli } from "./brain-route";
+import { VoiceBrains } from "./brain-voice";
 import { BrowserManager, type BrowserManagerOptions, launchChrome } from "./browser";
 import type { BrowserPorts } from "./browser-ports";
 import { type Dial, RunnerConnection, type SocketHandlers } from "./connection";
@@ -51,6 +52,7 @@ import {
   type WorkerState,
 } from "./supervisor";
 import { type HostedExit, TaskManager } from "./tasks";
+import { sweepCertificates } from "./vault";
 
 /**
  * System mode: one agent's runner (`agentes-runner worker --agent <id>`),
@@ -84,7 +86,7 @@ export interface WorkerOptions {
   /** Tests: how `agent-browser` and Chrome start, and Chrome's debugging endpoint. */
   browser?: Pick<
     BrowserManagerOptions,
-    "command" | "chrome" | "startChrome" | "isOurChrome" | "fetch" | "windowDrawMs"
+    "command" | "chrome" | "startChrome" | "isOurChrome" | "fetch" | "connectDevtools" | "windowDrawMs"
   >;
 }
 
@@ -127,6 +129,7 @@ function parseWorkerState(f: Record<string, unknown>): WorkerState | null {
         paused,
         limits,
         desktopViewers: viewers,
+        ...(f.desktopInCall === true ? { desktopInCall: true } : {}),
         ...(f.browserKept === true ? { browserKept: true } : {}),
         privateNetwork: f.privateNetwork === true,
         egressProxy,
@@ -558,6 +561,7 @@ export class WorkerLink {
 export async function runWorker(o: WorkerOptions): Promise<number> {
   const { home, log } = o;
   mkdirSync(home, { recursive: true, mode: 0o700 });
+  void sweepCertificates();
   const workspaceReal = prepareWorkspace(o.dir);
   const self = o.self ?? { command: selfCommand(currentProcess()), compiled: isCompiled(currentProcess()) };
   const secretsDir = path.join(home, "secrets");
@@ -632,6 +636,13 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     ...brainLimits(),
     ...(cli ? { spawn: cli, onParked: (pids) => link.parked(parkedClis(pids)) } : {}),
     readyRoom,
+    log,
+  });
+  const voice = new VoiceBrains({
+    root: path.join(home, "voice-brains"),
+    accounts,
+    ...(o.claudeCommand ? { claudeCommand: o.claudeCommand } : {}),
+    ...(cli ? { spawn: cli } : {}),
     log,
   });
   const codexRuns = new Map<string, McpTaskInfo>();
@@ -741,6 +752,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
       ensure: ensureDesktop("browser"),
       session: () => desktop,
       status: () => ({ running: desktop !== null, streams: state.desktopViewers ?? 0 }),
+      inCall: () => state.desktopInCall === true,
     },
     onChange: () => queueMicrotask(lease),
     kept: () => state.browserKept === true,
@@ -767,7 +779,8 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     }
     if (!peek) return { closed: await reclaimIdleCli(brains, codexApp, spare) };
     const idle = idleCliCandidate(brains, codexApp, spare);
-    return { closed: false, ...(idle ? { idle } : {}), ...(spare && brains.warm(spare) ? { warm: true } : {}) };
+    const warm = spare !== undefined && (brains.warm(spare) || voice.warm(spare));
+    return { closed: false, ...(idle ? { idle } : {}), ...(warm ? { warm } : {}) };
   };
   link.onBrowserRoom = (agentId, view) => {
     if (view) viewed.add(agentId);
@@ -817,6 +830,8 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     cacheFill: link.cacheFill,
     tasks,
     brains,
+    voice,
+    warmBrain: async (key) => brains.warm(key) || voice.warm(key),
     codex: {
       runnerHome: home,
       mcp: mcpCommand,
@@ -848,6 +863,8 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     mcp,
     log,
     dial: link.dial,
+    // The link is a pipe to root: no server to spare, so no wait. A turn may already wait for this worker.
+    random: () => 0,
     handler: (ctx, req, scope) => {
       if (req.agent?.id !== o.agentId) {
         return Promise.reject(new RunnerError("not_allowed", "This worker serves another agent"));
@@ -871,7 +888,9 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     // Desktop use needs both switches: its helpers stop with either.
     const use = (s: WorkerState) => s.access.tools.desktop === true && s.access.tools.commands;
     if (use(state) && !use(next)) desktopUse.stopAll();
+    const tabs = state.desktopInCall !== next.desktopInCall;
     state = next;
+    if (tabs) browser.hideTabs(o.agentId);
     setEgressProxy(next.egressProxy ?? null);
     tasks.setLimits({
       maxConcurrent: next.limits.maxConcurrentTasks,
@@ -882,6 +901,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     codexApp.setLimits(codexLimits());
     if (next.account !== undefined) {
       brains.keepAccount(next.account, next.accounts);
+      voice.keepAccount(next.account, next.accounts);
       tasks.keepAccount(next.account, next.accounts);
     }
     // The browser switch went off: the agent's browser closes now, not at its next command.
@@ -895,6 +915,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
   desktopUse.stopAll();
   tasks.close();
   brains.close();
+  voice.close();
   codexApp.close();
   delegated.close();
   await browser.close().catch(() => undefined);

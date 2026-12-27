@@ -20,7 +20,7 @@ import {
 
 const { AgentAiScreen, AgentModelScreen } = await import("../../src/features/ai/AgentAiScreen");
 const { AgentAdvancedScreen } = await import("../../src/features/ai/AgentAdvancedScreen");
-const { default: AgentSetupRoute } = await import("../../app/(app)/(main,sheet)/agent-setup/[id]");
+const { default: AgentSetupRoute } = await import("../../app/(app)/(main)/agent-setup/[id]");
 const { AiChoiceFields } = await import("../../src/features/ai/AiChoice");
 const { EffortRow } = await import("../../src/features/ai/EffortRow");
 
@@ -44,8 +44,9 @@ const account = (id: string, over: Partial<AiAccounts["accounts"][number]> = {})
 });
 const FULL: PlanUsage = {
   windows: [{ kind: "five_hour", usedPercent: 100, resetsAt: new Date(Date.now() + 3_600_000).toISOString() }],
-  updatedAt: new Date().toISOString(),
-} as PlanUsage;
+  source: "probe",
+  at: new Date().toISOString(),
+};
 
 /** Atlas's own login, Ada's (made for her alone), one at its limit, and João's plan. */
 const ACCOUNTS = [
@@ -370,14 +371,14 @@ describe("Use on other agents", () => {
   test("the autonomy goes along only while its switch is on, which says whose it is", async () => {
     for (const along of [true, false]) {
       const { state } = await open();
-      expect(words()).toContain("Doesn't ask, as on this agent. Off: each keeps its own.");
+      expect(words()).toContain("Never ask, as on this agent. Off: each keeps its own.");
       const toggle = () => pressable(/^Include the autonomy/)?.getAttribute("aria-checked");
       expect(toggle()).toBe("true");
       if (!along) {
         await press(/^Include the autonomy/);
         expect(toggle()).toBe("false");
       }
-      await press(/^All/);
+      await press(/^Select all/);
       await press(/^Use on/);
       const sent = asked(state, "agents.applySetup").map(([, input]) => input as { preview?: boolean; setup: object });
       const applied = sent.filter((s) => !s.preview);

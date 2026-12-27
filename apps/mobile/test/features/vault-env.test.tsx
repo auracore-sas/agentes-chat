@@ -3,7 +3,7 @@ import type { ApiClient, VaultKeysImportInput } from "@agenteschat/client";
 import { field, phone, press, pressable, Stacked, show, swipeBack, type, words } from "../render";
 
 const { VaultEnvScreen } = await import("../../src/features/vault/VaultEnvScreen");
-const { default: ReviewRoute } = await import("../../app/(app)/(main,sheet)/settings/vault-env-review");
+const { default: ReviewRoute } = await import("../../app/(app)/(main)/settings/vault-env-review");
 
 const REVIEW = "/settings/vault-env-review";
 
@@ -29,6 +29,8 @@ async function pasted() {
 test("pasted keys reach their review, are saved where they were asked for, and the flow closes without asking", async () => {
   const sent = await pasted();
   expect(phone.opened).toEqual([REVIEW]);
+  expect(words()).toContain("API_KEY");
+  expect(words()).not.toContain("made-up-value");
   await press(/^API_KEY/);
   expect(words()).toContain("made-up-value");
   await press(/^Import|^Save/);

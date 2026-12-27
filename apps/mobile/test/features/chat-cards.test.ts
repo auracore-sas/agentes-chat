@@ -30,8 +30,8 @@ test("a message that asks for a secret shows its card alone, never its text", ()
     status: "pending",
     expiresAt: "2026-12-01T10:00:00Z",
   };
-  expect(hidesBody(message({ body: "I need the deploy key", meta: { secretRequest: ask } }))).toBe(true);
-  expect(hidesBody(message({ body: "I need the deploy key" }))).toBe(false);
+  expect(hidesBody(message({ id: "m1", body: "I need the deploy key", meta: { secretRequest: ask } }))).toBe(true);
+  expect(hidesBody(message({ id: "m1", body: "I need the deploy key" }))).toBe(false);
 });
 
 describe("an agent's offer card is done for everyone once it's done", () => {
@@ -46,7 +46,7 @@ describe("an agent's offer card is done for everyone once it's done", () => {
     expect(routeAgent(link, "a-other")).toBeUndefined();
     expect(routeAgent(link, undefined)).toBeUndefined();
     // The route hands the screen only what `routeAgent` keeps.
-    const route = readFileSync(join(import.meta.dir, "../../app/(app)/(main,sheet)/settings/skills/new.tsx"), "utf8");
+    const route = readFileSync(join(import.meta.dir, "../../app/(app)/(main)/settings/skills/new.tsx"), "utf8");
     expect(route).toContain("forAgentId={routeAgent(file ?? url, agent)}");
     // A .zip sent in the conversation: read on the server from Drive, the agent kept the same way.
     openedFromCard({ url: "f-kit", agentId: "a-dev" });

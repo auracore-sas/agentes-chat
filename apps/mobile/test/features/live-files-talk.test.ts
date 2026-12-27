@@ -172,19 +172,18 @@ describe("comment pins and the way back to the file", () => {
   });
 
   test("a message's line goes back when the file is right under the conversation, else opens it", () => {
-    const routes = [
-      { name: "(tabs)" },
-      { name: "canvas/[id]", params: { id: "f1" } },
-      { name: "chat/[channelId]", params: { channelId: "c1" } },
-    ];
-    expect(fileUnder(routes, "f1")).toBe(true);
-    expect(fileUnder(routes, "f2")).toBe(false);
-    expect(fileUnder([{ name: "chat/[channelId]" }], "f1")).toBe(false);
+    const chat = { name: "chat/[channelId]", params: { channelId: "c1" } };
+    const routes = [{ name: "(tabs)" }, { name: "canvas/[id]", params: { id: "f1" } }, chat];
+    expect(fileUnder({ index: 2, routes }, "f1")).toBe(true);
+    expect(fileUnder({ index: 2, routes }, "f2")).toBe(false);
+    expect(fileUnder({ index: 0, routes: [chat] }, "f1")).toBe(false);
     expect(fileUnder(undefined, "f1")).toBe(false);
     // A PDF's screen under its conversation (ADR 0208) is gone back to as well.
-    expect(fileUnder([{ name: "file/[id]", params: { id: "p1" } }, { name: "chat/[channelId]" }], "p1")).toBe(true);
+    expect(fileUnder({ index: 1, routes: [{ name: "file/[id]", params: { id: "p1" } }, chat] }, "p1")).toBe(true);
+    // A screen made ready for a preview on the way here waits after the conversation: the file is still right under it.
+    expect(fileUnder({ index: 2, routes: [...routes, { name: "widget/[id]" }] }, "f1")).toBe(true);
     // The picture viewer, when the page it is on is that file.
-    const viewer = (at: string) => [{ name: "images", params: { files: "i1@2,i2", at } }, { name: "chat/[channelId]" }];
+    const viewer = (at: string) => ({ index: 1, routes: [{ name: "images", params: { files: "i1@2,i2", at } }, chat] });
     expect(fileUnder(viewer("1"), "i2")).toBe(true);
     expect(fileUnder(viewer("0"), "i2")).toBe(false);
     expect(fileUnder(viewer("0"), "i1")).toBe(true);
@@ -391,7 +390,7 @@ describe("a picture's, a video's and a PDF's conversation (ADR 0208)", () => {
 describe("the conversation pushed over the file (ADR 0208)", () => {
   test("a sent comment's pin stays while it is on its way", () => {
     // A comment on its way keeps its pin: its local copy counts until the server's copy (same clientId) takes its place.
-    const a = { id: "m1", clientId: null };
+    const a: { id: string; clientId: string | null } = { id: "m1", clientId: null };
     const echoed = { id: "m2", clientId: "c2" };
     const waiting = { id: "local-c2", clientId: "c2" };
     const fresh = { id: "local-c3", clientId: "c3" };
@@ -495,7 +494,7 @@ describe("a document's blocks on the phone", () => {
     expect(restyled(p("Título"), "h2")).toEqual({ type: "heading", id: "b1", level: 2, runs: [{ text: "Título" }] });
     expect(blockStyle(restyled(p("x"), "h1"))).toBe("h1");
     expect(restyled(p("x"), "code")).toEqual({ type: "code_block", id: "b1", text: "x" });
-    expect(toggledList(p("x"), "ordered")).toEqual({ ...p("x"), list: "ordered" });
+    expect(toggledList(p("x"), "ordered")).toEqual(p("x", { list: "ordered" }));
     expect(toggledList(p("x", { list: "ordered", level: 1 }), "ordered")).toEqual(p("x"));
     expect(toggledQuote(p("x"))).toEqual({
       type: "blockquote",
