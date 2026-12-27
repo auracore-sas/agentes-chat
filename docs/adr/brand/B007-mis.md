@@ -1,6 +1,6 @@
 # B007. MIS (management reports) in the core: a curated publishing portal over the product's own primitives
 
-- Status: Proposed (fork `brand`) — **reviewed 2026-12-27: delivery open between A (native, this ADR) and B (standalone PWA beside the product, see the addendum)**; refine the open points before building
+- Status: **Rejected as a native capability** (decided 2026-12-27) — the review found the fork would carry ~14 high-churn upstream files; **MIS stays a standalone project installed beside the instance on the same VPS** (same compose, `/informes` path, host session, custom MCP connector with signed caller identity, PWA; see the addendum). The brief for MIS's maintainer lives outside both repos at `~/auracore-apps/MIS_BRIEF_FOR_MAINTAINER.md`. This ADR is kept as the analysis of the model, the native option and the trade-offs. The operating contract, once MIS implements the brief's items, will be `ops/mis.md`.
 - Date: 2026-12-23
 - Code (planned): `packages/db/src/schema/mis.ts` (tables in `public`, one migration),
   `packages/engine/src/mis/*` (`tools.ts` the `mis_*` verbs, `publish.ts` the version lifecycle, `portal.ts` the
