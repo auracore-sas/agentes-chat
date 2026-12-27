@@ -1,6 +1,6 @@
 # B007. MIS (management reports) in the core: a curated publishing portal over the product's own primitives
 
-- Status: Proposed (fork `brand`) — **first draft, to refine with calm before building** (see "To refine")
+- Status: Proposed (fork `brand`) — **reviewed 2026-12-27: delivery open between A (native, this ADR) and B (standalone PWA beside the product, see the addendum)**; refine the open points before building
 - Date: 2026-12-23
 - Code (planned): `packages/db/src/schema/mis.ts` (tables in `public`, one migration),
   `packages/engine/src/mis/*` (`tools.ts` the `mis_*` verbs, `publish.ts` the version lifecycle, `portal.ts` the
@@ -206,3 +206,67 @@ and the isolated HTML of blocks for the report body; it does not rebuild a live 
 - **Public file links alone**: loses catalog, versions, approval, freshness and required reports.
 - **Editing a published report in place**: published versions are immutable; a change is a new version, approved
   and audited.
+
+## Addendum (2026-12-27): two ways to deliver it — measured complexity
+
+The user wants this as an embedded HTML viewer / lightweight BI (PowerBI-like) authored and kept by the agents;
+after the review the delivery is open between **A (native in the fork, this ADR)** and **B (standalone PWA beside the
+product, same login, MCP integration)**. The worry is maintenance inside agentes.chat: every upstream update already
+sends us conflict files, and a native MIS adds ~14 files in high-churn areas. Churn measured over upstream's last 501
+commits (`4ef31fd4bc..194988ee0e`):
+
+| File a native MIS touches | Upstream changes / 501 commits |
+| --- | --- |
+| `packages/db/migrations/meta/_journal.json` | 31 |
+| `packages/engine/src/tools/gateway.ts` | 35 |
+| `packages/engine/src/tools/types.ts` | 16 |
+| `packages/engine/src/tools/run-policy.ts` | 15 |
+| `packages/engine/src/tools/directory.ts` | 10 |
+| `apps/server/src/engine.ts` | 23 |
+| `apps/server/src/app.ts` | 8 |
+| `packages/engine/src/access.ts` | 7 |
+| `packages/db/src/schema/index.ts` | 3 |
+| `packages/i18n/src/en.ts` / `locales/es.json` (×12 locales) | 117 / 116 |
+| `packages/client/src/api/queries.ts` / `types.ts` | 44 / 57 |
+
+Integration points a standalone MIS depends on: `apps/server/src/auth.ts` **0** changes, `connectors/registry.ts` 0,
+`packages/engine/src/connectors/mcp.ts` 15, `docker-compose.yml` 2.
+
+**Option A — native (this ADR).** Build ≈ 8–11 focused days (schema + migration, `mis/*`, 8 tools + scopes +
+approval wiring, portal + reader on an isolated origin, i18n in 12 locales, web + phone twin, tests/gate + skill).
+Per upstream update: conflicts likely in the journal (every migration), i18n files, gateway/types/run-policy and client
+queries/types; each gateway/types conflict is security-relevant and needs its tests; the migration-renumber dance
+(0513 → 0549) repeats whenever upstream and the fork add migrations together. Estimate +2–4 h per update plus
+regression risk. Upside: one timeline/audit, product design/i18n, native sidebar page and phone twin, direct
+role/audience plumbing, live widget embedding inside a published report.
+
+**Option B — standalone PWA beside the product (`auracore-mis`, already v0.8 / 67 tests, to put under git).**
+- **One login**: the portal is served on the same origin under a path (`/informes/…`) through the instance's Caddy;
+  the browser sends the existing Better Auth session cookie; the MIS server validates it by calling
+  `GET /api/auth/get-session` (same origin) and maps the person to audiences (product roles or a per-workspace
+  mapping). No second identity, no SSO/OIDC (the product has none). The Caddy route and a `mis` service live in
+  `/opt/agentes/docker-compose.override.yml` (ops/new-instance.md §10: updates rewrite `docker-compose.yml`, never
+  the override). Fallback if the override cannot replace the inline `caddyfile` config: subdomain + the prototype's
+  magic link (a second login, worse).
+- **PWA**: manifest + service worker (installable, offline shell and last catalog/report); on a phone it installs like
+  an app (no native twin to write).
+- **Agents publish through MCP, no code in agentes.chat**: the MIS server is connected as a **custom MCP server by
+  URL** (ADR 0016 addendum): tools arrive with a level (`read`/`write`/`approval` — from annotations/verb/judge, an
+  admin confirms), so `mis_release`/`mis_unpublish` can be `approval` level and get the product's own approval card;
+  `MCP_CALLER_IDENTITY` (ADR 0181) makes every call carry a signed JWT in `_meta['chat.agentes/caller']` with
+  `org`, `agent`, `run` and `user`, so MIS audits the agent, the run, the person behind and the approver; the `mis`
+  skill is a DB row (an admin or the agent itself creates it) — **zero fork files change**.
+- **Outside readers**: the prototype's secret links (hashed token, scope, expiry, revocation, no login).
+- Build ≈ 4.5–6.5 focused days (git + cleanup, session check + audiences, PWA, MCP server + signed identity + tool
+  levels, override/Caddy + backup of MIS data, skill + demo with a real GSF report). Per upstream update: **0 files
+  in agentes.chat**, 10–15 min smoke (login works, the connector lists its tools, one signed call, one report
+  loads). Risks: `/api/auth/get-session` shape or custom-MCP classification changing upstream (both low churn,
+  caught by the smoke).
+- Trade-offs of B: no native sidebar/menu entry (a link/pinned item, or a tiny single-file fork change later), the
+  portal's own design/i18n (not the product's components), audit split between product tool-call audit and MIS
+  events (linked by the signed run/person), phone as PWA instead of native screens, and no embedding of live Panels
+  widgets inside a report without an iframe/public link.
+
+Decision to take before building: A (native) or B (standalone PWA). The prototype (`~/auracore-apps/auracore-mis`,
+v0.8, without git) stays as the executable specification of the bundle contract, preview→release flow, data-only
+refresh with QA, catalog and required reports either way.
