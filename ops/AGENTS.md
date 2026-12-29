@@ -314,3 +314,11 @@ colapsó el equipo. Gate local = tests enfocados (fork + archivos solapados con 
 - Al conflicto de `WorkspacesPages.tsx` (mobile): reaplicar el guard de **ADR B001** (`me?.user.canCreateWorkspace !== false`) envolviendo la fila `addAccount`; upstream la compactó en una `GroupedRow` de una línea y le quitó el `sub`.
 - Antes de renumerar migraciones mirar `_journal.json` de upstream (`grep -o '"idx": 54[0-9]' …`): en 0.1.42 saltó 0549–0551 y nuestro `0549_records` quedó en su lugar sin tocar; el guard de migraciones compara por `created_at`.
 - El merge puede conflictuar donde las hunks parecían disjuntas (`es.json`/`pt-BR.ts` añadían claves en la misma línea): resolver conservando ambos lados y volver a pasar `bun test packages/i18n/test` (141 tests) y `bun test packages/engine/test/records.test.ts`.
+- **APK interno de Android (fuera de Google Play, sin servidor por defecto)**: el build se hace local, no por Actions:
+  `cd apps/mobile && EXPO_PUBLIC_API_URL="" APP_VARIANT=production APP_PLATFORM=android APP_ID=chat.agentes.app ./node_modules/.bin/expo prebuild --platform android --clean --no-install`, luego en `apps/mobile/android`
+  `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME=$HOME/Android/Sdk EXPO_PUBLIC_API_URL="" APP_VARIANT=production APP_PLATFORM=android APP_ID=chat.agentes.app ./gradlew --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" "-Pkotlin.daemon.jvmargs=-Xmx2g" "-PreactNativeArchitectures=arm64-v8a,armeabi-v7a" assembleRelease`
+  (≈25 min; sin keystore firma con la llave debug local; el APK queda en `app/build/outputs/apk/release/app-release.apk` y
+  NO se versiona). El `EXPO_PUBLIC_API_URL=""` activa el modo sin servidor (`blankServer` en `extra`, arranque en `/scan`) y
+  quita los intent filters https. **Necesita JDK 17 con `javac`** (`sudo apt-get install openjdk-17-jdk-headless`; el JRE
+  `java-17-openjdk-amd64` que había fallaba en `javaCompiler`). Gradle descarga su wrapper 9.4.1 y el SDK instala solo la
+  plataforma 37; con 15 GB de RAM conviene `--max-workers=2` y las dos arquitecturas a la vez (≈152 MB de APK).

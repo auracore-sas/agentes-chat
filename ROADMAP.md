@@ -23,6 +23,10 @@ una credencial · esfuerzo estimado en tiempo de una persona.
       `FILES_DIR` en disco, `WEB_DIR` fuera del repo, `TELEMETRY=off`, `FEEDBACK_RELAY=false`, runner host.
 - [x] **Documentación viva**: `NEXT_SESSION.md` volátil, `CHANGELOG.md` con tags, este ROADMAP, reglas en
       `ops/AGENTS.md` (§7.b, §8). Cero artefactos generados dentro del repositorio: `git status` limpio.
+- [x] **App móvil Android (marca del fork, uso interno)**: Ayuda oculta igual que en la web (botón `?` del menú, fila
+      en «Vocé», búsqueda de ajustes) y build sin servidor por defecto que abre en el escáner QR. APK 0.1.43
+      (`chat.agentes.app`, firma debug local, arm64 + armv7) en `~/Downloads/agentes-interno-0.1.43.apk`, fuera de
+      Google Play; receta en `ops/AGENTS.md` §8.
 
 ## Estado de las instancias (2026-12-29)
 

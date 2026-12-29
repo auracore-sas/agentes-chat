@@ -9,6 +9,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 `brand-AAAA.MM.N` anotado en su encabezado (el tag apunta al commit de cierre de esa versión); el estado actual de
 las instancias y las fases están en `ROADMAP.md`, y la sesión en curso en `NEXT_SESSION.md`.
 
+## [2026.12.11] - 2026-12-29 · tag `brand-2026.12.11`
+
+### App móvil (Android, uso interno)
+- **Ayuda oculta en la marca del fork**, igual que en la web: fuera el botón `?` del pie del menú (`MenuFoot.tsx`), la
+  fila «Ayuda» en «Vocé» (`MeScreen.tsx`) y las entradas «Contáctanos» / «Enviar comentarios» de la búsqueda de ajustes.
+  Interruptor `HELP_SHOWN = false` en `src/features/me/logic.ts` para revertir. Las páginas de políticas
+  (`TERMS_URL`/`PRIVACY_URL`), el formulario de comentarios y el chat de soporte ya no aparecen por la configuración
+  del servidor (`FEEDBACK_RELAY=false`, sin `SUPPORT_CHAT_*`), el mismo mecanismo que en la web.
+- **Build sin servidor por defecto** (`EXPO_PUBLIC_API_URL=""`): `blankServer: true` en `extra`, sin enlaces
+  universales/App Links a ningún sitio (`unpaired.invalid` solo como marcador que ningún parser rechaza) y la primera
+  pantalla es el escáner QR (`/scan`) para elegir el servidor con el código de «Abrir no celular» de la web. Hasta
+  escanear no se llama a ningún servidor; luego queda guardado en el teléfono como cualquier servidor elegido.
+- **APK interno compilado** (fuera de Google Play): `chat.agentes.app` `0.1.43` (versionCode 1), release firmado con
+  la llave debug local, `arm64-v8a` + `armeabi-v7a`, 152 MB, sha256
+  `90953343b2842d1c2d6b6103efbbc4363ed47c9c555c4f944ebe73a5fb28b79f`; copia en
+  `~/Downloads/agentes-interno-0.1.43.apk` (ignorado por git; el proyecto nativo generado vive en `apps/mobile/android/`).
+- **Receta y trampa**: requiere **JDK 17 completo** (`sudo apt-get install openjdk-17-jdk-headless`; el `java-17` previo
+  era solo JRE y Gradle falló en `javaCompiler`), `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`, SDK de Android y
+  ~25 min de build; detalle en `ops/AGENTS.md` §8.
+
 ## [2026.12.10] - 2026-12-29 · tag `brand-2026.12.10`
 
 ### Documentación

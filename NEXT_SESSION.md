@@ -7,19 +7,21 @@
 >
 > Última actualización: **2026-12-29**
 
-## Sesión actual — 2026-12-29
+## Sesión actual — 2026-12-29 (tarde)
 
-- **Upstream v0.1.42**: `upstream/main` `1c8c284421` (174 commits, tags `v0.1.40`–`v0.1.42`) mergeado en `brand`
-  (`f0401c70a3`) con 8 conflictos mecánicos (journal: `0549_records` queda, upstream salta 0549–0551; `db/index.ts`;
-  `access.ts`; `tools/types.ts`; `es.json`/`pt-BR.ts`; `WorkspacesPages.tsx` con guard ADR B001; `bun.lock`).
-  Reglas nuevas de upstream aplicadas: `plain-marks` (sin `;` ni `—` en palabras; 12 locales + en/pt-BR) y
-  `rowsOf()` para `db.execute`. Gate verde; detalle en `CHANGELOG.md` › `2026.12.9`.
-- **Despliegue**: imagen `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` en **Sivasa DEMO** (canario) y **GSF**:
-  health 200 `0.1.42`, 517 migraciones, `records` y PITR intactos, runners del host activos.
-- **Documentación normalizada**: `NEXT_SESSION.md` queda volátil (este archivo); `CHANGELOG.md` completado con los tags
-  que faltaban (`2026.12.3`, `2026.12.4`, `2026.12.7`) y una sección por tag; `ROADMAP.md` con «Estado actual»,
-  «Estado de las instancias» y «Fases activas»; trampas movidas a `ops/AGENTS.md` §8; regla de documentación en
-  `ops/AGENTS.md` §7.b y en el bloque del fork de `AGENTS.md`. Tag `brand-2026.12.10`.
+- **App móvil Android de uso interno (marca del fork)**:
+  - Ayuda oculta igual que la web: botón `?` del pie del menú (`MenuFoot.tsx`), fila «Ayuda» en «Vocé»
+    (`MeScreen.tsx`) y entradas «Contáctanos» / «Enviar comentarios» de la búsqueda de ajustes
+    (`settings-search.ts`), con interruptor `HELP_SHOWN = false` en `apps/mobile/src/features/me/logic.ts`.
+    Políticas y comentarios ya estaban apagados por `.env` del servidor, como en la web.
+  - Build **sin servidor por defecto** (`EXPO_PUBLIC_API_URL=""`): `blankServer` en `extra`, sin enlaces https, arranque
+    en el escáner QR (`/scan`) para escanear el código de «Abrir no celular»; luego el servidor se guarda en el
+    teléfono (`BLANK_SERVER` en `src/config.ts`, `unpairedServer` en `src/lib/server.ts`,
+    `src/lib/server-choice.ts` + `app/+native-intent.tsx` + `app/_layout.tsx`).
+  - **APK interno compilado** (no Play): `chat.agentes.app` 0.1.43 (code 1), firma debug local, arm64-v8a +
+    armeabi-v7a, 152 MB, sha256 `90953343b2842d1c2d6b6103efbbc4363ed47c9c555c4f944ebe73a5fb28b79f` en
+    `~/Downloads/agentes-interno-0.1.43.apk`. Commits `16fa571555`, `bbd562984d` + cierre; receta en `ops/AGENTS.md` §8
+    (requiere `openjdk-17-jdk-headless`, ya instalado).
 
 ## Pendiente / siguiente sesión (por orden)
 
