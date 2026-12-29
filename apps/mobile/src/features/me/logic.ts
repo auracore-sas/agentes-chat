@@ -149,6 +149,13 @@ export function workspacesBeyond(
 /** Affiliates shows only where the server has a referral service (ADR 0192). */
 export const offersReferrals = (server: AuthConfig | undefined) => Boolean(server?.referralsUrl);
 
+/**
+ * Fork (brand): our white-label apps hide Você's Help (the ? on the menu's foot, the row on Você and the settings
+ * search entries), as the web hides its Help tile and the palette's Help group: it links to the upstream docs,
+ * changelog, support chat and feedback form. Set this to true to bring them back.
+ */
+export const HELP_SHOWN = false;
+
 /** A row of Você's Help, in its order. */
 export type HelpRow = "contact" | "docs" | "feedback" | "news";
 

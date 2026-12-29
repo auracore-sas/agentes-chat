@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { controls, on, phone, press, show, words } from "../render";
+import { controls, on, phone, press, pressable, show, words } from "../render";
 
 const { MenuHost } = await import("../../src/features/menu/MenuHost");
 const { useMenu } = await import("../../src/features/menu/control");
@@ -68,7 +68,7 @@ test("the menu shows every place with what it has to say, and a place picked clo
   expect(controls()).not.toContain("Close menu");
 });
 
-test("help is picked at the finger, over the open menu", async () => {
+test("hidden in this brand: the open menu's foot offers no Help", async () => {
   const bar = createBarControl();
   bar.arrive("chats");
   function Title() {
@@ -83,9 +83,6 @@ test("help is picked at the finger, over the open menu", async () => {
     </BarContext.Provider>,
   );
   await press("Open the menu");
-  await press("Help");
-  await press("Help center");
-  expect(phone.links.at(-1)).toContain("docs");
-  // Nothing was left: the menu is where it was.
   expect(controls()).toContain("Close menu");
+  expect(pressable("Help")).toBeNull();
 });

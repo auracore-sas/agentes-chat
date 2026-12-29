@@ -18,6 +18,7 @@ import {
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
 import { SPACE, TOUCH } from "@/ui/rhythm";
+import { HELP_SHOWN } from "../me/logic";
 import { useMyFace } from "../shared/tabHeader";
 import { useMyPerson } from "../status/hooks";
 import { personLine } from "../status/logic";
@@ -89,7 +90,7 @@ export function MenuFoot({ x, width, lag, close }: Way & { lag: number; close: (
           </View>
         </PressScale>
         <View style={styles.ends}>
-          <IconButton soft icon="help" label={t("mobile.me.help")} onPress={help} />
+          {HELP_SHOWN ? <IconButton soft icon="help" label={t("mobile.me.help")} onPress={help} /> : null}
           <IconButton soft icon="cog" label={t("settings.title")} onPress={() => go("/settings")} />
         </View>
       </Lagged>

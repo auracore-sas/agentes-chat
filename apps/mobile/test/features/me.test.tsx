@@ -33,6 +33,11 @@ test("a line of yours reads there, leads to its page and comes off without it", 
   expect(pressable("Status, Available")).not.toBeNull();
 });
 
+test("hidden in this brand: Você offers no Help row", async () => {
+  await show(<MeScreen />);
+  expect(pressable("Help")).toBeNull();
+});
+
 test("the theme is picked by its picture", async () => {
   await show(<MeScreen />);
   const checked = () =>

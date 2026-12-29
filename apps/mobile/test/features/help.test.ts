@@ -37,7 +37,7 @@ describe("Help on Você", () => {
     expect(facts.map(([k]) => k)).toEqual(["App", "System", "Language", "Theme", "Local time"]);
   });
 
-  test("searching settings for help finds Contact us and Send feedback, only where the server has them", () => {
+  test("hidden in this brand: searching settings finds neither Contact us nor Send feedback, even where the server has them", () => {
     const t = (key: string) =>
       ({
         "supportChat.open": "Fale conosco",
@@ -47,9 +47,7 @@ describe("Help on Você", () => {
       })[key] ?? key;
     const found = (reach: { contact?: boolean; feedback?: boolean }, q: string) =>
       findSettings(q, prepareSettings(settingsIndex({ org, ...reach }), t)).map((f) => f.entry.id);
-    expect(found({ contact: true, feedback: true }, "support")).toContain("contact");
-    expect(found({ contact: true, feedback: true }, "bug")).toContain("feedback");
-    expect(found({}, "support")).not.toContain("contact");
-    expect(found({}, "bug")).not.toContain("feedback");
+    expect(found({ contact: true, feedback: true }, "support")).not.toContain("contact");
+    expect(found({ contact: true, feedback: true }, "bug")).not.toContain("feedback");
   });
 });

@@ -31,7 +31,7 @@ import { AboutPage } from "./AboutPage";
 import { AccountPage } from "./AccountPage";
 import { AppearancePage } from "./AppearanceScreen";
 import { SKY, TAKES } from "./head";
-import { offersReferrals } from "./logic";
+import { HELP_SHOWN, offersReferrals } from "./logic";
 import { MeHead, MeHeadSmall, useMySky } from "./MeHead";
 import {
   LanguagePage,
@@ -207,7 +207,7 @@ function Rest() {
   return (
     <>
       <GroupedList>
-        <GroupedRow icon="help" label={t("mobile.me.help")} menu onPress={help} />
+        {HELP_SHOWN ? <GroupedRow icon="help" label={t("mobile.me.help")} menu onPress={help} /> : null}
         {offersReferrals(server) ? (
           <GroupedRow
             icon="wallet"
