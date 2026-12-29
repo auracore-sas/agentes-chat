@@ -4,13 +4,23 @@ import Constants from "expo-constants";
 /** Removes trailing slashes: "https://app.agentes.chat/" → "https://app.agentes.chat". */
 export const trimBase = (url: string) => url.replace(/\/+$/, "");
 
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string; variant?: string };
+const extra = (Constants.expoConfig?.extra ?? {}) as {
+  apiUrl?: string;
+  variant?: string;
+  blankServer?: boolean;
+};
 
 /**
  * The build's server: `extra.apiUrl` from app.config.ts (env `EXPO_PUBLIC_API_URL` at build time). The person
  * can choose another one ("Seu servidor"); read the current one with `serverUrl()` (src/lib/server.ts).
  */
 export const API_URL = trimBase(extra.apiUrl ?? process.env.EXPO_PUBLIC_API_URL ?? CLOUD_SERVER);
+
+/**
+ * Fork (brand): the build carries no server of its own (`EXPO_PUBLIC_API_URL=""`): the first launch opens on the QR
+ * scanner to pick one, and `API_URL` is only the placeholder nothing calls until then (`unpairedServer`).
+ */
+export const BLANK_SERVER = extra.blankServer === true;
 
 /** "development" | "preview" | "production". */
 export const APP_VARIANT = extra.variant ?? "production";

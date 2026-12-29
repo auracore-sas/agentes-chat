@@ -54,6 +54,12 @@ export const currentServer = (saved: string | null, build: string) => (saved ? p
 export const savedServer = (server: string, build: string) => (server === build ? null : server);
 
 /**
+ * Fork (brand): a build with no server of its own (`blank`) whose phone hasn't chosen one yet (still on the build's
+ * placeholder): it opens on the QR scanner and calls nothing.
+ */
+export const unpairedAt = (server: string, build: string, blank: boolean) => blank && server === build;
+
+/**
  * FNV-1a of a server's address, in hex (pure). Only for the prefixes installs already use (`claimedPrefixes`): 32
  * bits are few enough that someone can make an address with another server's, so nothing new is named by it.
  */

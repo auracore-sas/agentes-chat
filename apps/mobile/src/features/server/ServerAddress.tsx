@@ -2,7 +2,7 @@ import { checkServer, normalizeServer, serverHost } from "@agenteschat/client/li
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { API_URL } from "@/config";
+import { API_URL, BLANK_SERVER } from "@/config";
 import { Quiet } from "@/features/auth/sign-in-parts";
 import { addressProblem, connectToServer, problemText } from "@/features/server";
 import { ALLOW_HTTP, serverUrl } from "@/lib/server";
@@ -70,7 +70,7 @@ export function ServerAddress({
       subtitle={t("mobile.auth.server.subtitle")}
       agentMode={busy ? "run" : "idle"}
       footer={
-        custom && !busy ? (
+        custom && !BLANK_SERVER && !busy ? (
           <AuthLink
             label={t("mobile.auth.server.backTo", { host: serverHost(API_URL) })}
             onPress={() => void switchTo(API_URL)}

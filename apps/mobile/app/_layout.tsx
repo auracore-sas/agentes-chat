@@ -48,7 +48,7 @@ import { countStartupFrom, markReady } from "@/lib/perf";
 // and a scripted walk can run (`perf-watch`). Inert in store builds.
 import "@/lib/perf-bench";
 import "@/lib/perf-watch";
-import { useServer } from "@/lib/server";
+import { unpairedServer, useServer } from "@/lib/server";
 import { snapshotStats } from "@/lib/snapshot";
 import { AppProviders } from "@/providers/AppProviders";
 import { useOrgGate } from "@/providers/org";
@@ -142,6 +142,18 @@ function Gate() {
   // "Criar um workspace novo" from Adicionar workspace (ADR 0154): the first run on that server once signed in there,
   // until the new workspace is chosen or they go back.
   const server = useServer();
+  // Fork (brand): a build with no server of its own and none chosen yet opens on the QR scanner, ready for the
+  // code; the server-picking and link screens stay where they are (a connect link lands on its confirmation).
+  const unpaired = unpairedServer(server);
+  const pickingServer =
+    pathname === "/scan" ||
+    pathname === "/server" ||
+    pathname.startsWith("/connect") ||
+    pathname.startsWith("/invite/") ||
+    pathname === "/reset-password";
+  useEffect(() => {
+    if (unpaired && !inApp && !pickingServer) router.replace("/scan");
+  }, [unpaired, inApp, pickingServer]);
   const ask = useNewWorkspaceAsk();
   const openOrg = org.state?.orgId ?? null;
   const asking = ask !== null && ask.server === server && ready && signedIn && !newWorkspaceMade(ask, openOrg);

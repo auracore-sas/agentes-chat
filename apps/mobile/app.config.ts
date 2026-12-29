@@ -36,10 +36,19 @@ const version = platform === "android" ? versions.android : versions.ios;
 const RINGS_FULL_SCREEN = process.env.RINGS_FULL_SCREEN !== "0";
 const suffix = variant === "production" ? "" : `.${variant}`;
 const appId = process.env.APP_ID || "chat.agentes.app";
-const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? "https://app.agentes.chat";
+/**
+ * Fork (brand): a build made with `EXPO_PUBLIC_API_URL=""` carries no server of its own. The first launch opens on
+ * the QR scanner to pick one from the web ("Abrir no celular"). Nothing is called until one is chosen, so the URL
+ * below is only a placeholder no parser rejects, kept out of the app's links: no universal links nor App Links to a
+ * server the build doesn't know.
+ */
+const NO_SERVER_URL = "https://unpaired.invalid";
+const rawApiUrl = process.env.EXPO_PUBLIC_API_URL ?? "https://app.agentes.chat";
+const blankServer = rawApiUrl.trim() === "";
+const apiUrl = blankServer ? NO_SERVER_URL : rawApiUrl.trim();
 // Links to this host open the app (universal links / App Links); the server publishes the matching /.well-known
 // files (apps/server/src/app-links.ts).
-const linkHost = new URL(apiUrl).host;
+const linkHost = blankServer ? null : new URL(apiUrl).host;
 
 /**
  * The website's pages that open the app on Android (its intent filters; `*` is any text), the same list the server
@@ -143,7 +152,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // layout of ADR 0212 (two panes from 600 points, `homeOrientation` free there); also what lets it resize on a Mac.
     supportsTablet: true,
     usesAppleSignIn: true,
-    associatedDomains: [`applinks:${linkHost}`],
+    ...(linkHost ? { associatedDomains: [`applinks:${linkHost}`] } : {}),
     config: { usesNonExemptEncryption: false },
   },
   android: {
@@ -177,18 +186,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // Nor from a library's manifest, in a build that doesn't ask.
       ...(RINGS_FULL_SCREEN ? [] : ["android.permission.USE_FULL_SCREEN_INTENT"]),
     ],
-    intentFilters: [
-      {
-        action: "VIEW",
-        autoVerify: true,
-        data: APP_LINK_PATTERNS.map((pattern) => ({
-          scheme: "https",
-          host: linkHost,
-          pathPattern: pattern.replace(/\*/g, ".*"),
-        })),
-        category: ["BROWSABLE", "DEFAULT"],
-      },
-    ],
+    ...(linkHost
+      ? {
+          intentFilters: [
+            {
+              action: "VIEW",
+              autoVerify: true,
+              data: APP_LINK_PATTERNS.map((pattern) => ({
+                scheme: "https",
+                host: linkHost,
+                pathPattern: pattern.replace(/\*/g, ".*"),
+              })),
+              category: ["BROWSABLE", "DEFAULT"],
+            },
+          ],
+        }
+      : {}),
   },
   // Native permission texts (the OS shows them before the app's i18n runs). Only ready languages
   // (@agenteschat/i18n/locale), here and in `supportedLocales`: the stores list these as the app's languages.
@@ -383,6 +396,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   experiments: { typedRoutes: false },
   extra: {
     apiUrl,
+    blankServer,
     variant,
     // The Xcode an iOS build was made with ("1620", "16C5032a"), for its error reports: expo-constants writes the
     // config the app reads in one of the build's Xcode phases, where Xcode sets these; absent anywhere else.

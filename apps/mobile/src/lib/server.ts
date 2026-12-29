@@ -1,7 +1,7 @@
 import { isPortMove, type ServerCheck } from "@agenteschat/client/lib/server";
 import { randomUUID } from "expo-crypto";
 import { useSyncExternalStore } from "react";
-import { API_URL, APP_VARIANT, STORAGE_PREFIX } from "@/config";
+import { API_URL, APP_VARIANT, BLANK_SERVER, STORAGE_PREFIX } from "@/config";
 import { homeWidgets } from "@/features/home-widgets/store";
 import {
   accountsFrom,
@@ -19,6 +19,7 @@ import {
   serverToReturn,
   sharedAccounts,
   twinPlace,
+  unpairedAt,
   withoutServer,
   withPrefix,
   withServer,
@@ -44,6 +45,9 @@ const listeners = new Set<() => void>();
 
 /** The server the app talks to, read at call time: it changes while the app runs. */
 export const serverUrl = () => serverOf(place);
+
+/** Fork (brand): a build with no server of its own, before one is chosen on the phone (opens on the QR scanner). */
+export const unpairedServer = (server: string = serverUrl()) => unpairedAt(server, API_URL, BLANK_SERVER);
 
 /** The place the app is on, read at call time: whose session and saved values are in use. */
 export const placeKey = () => place;

@@ -7,7 +7,7 @@ import { rememberLink } from "@/features/links/pending";
 import { goesTo } from "@/features/links/place-asked";
 import { firstRunReturn, onboardingNow } from "@/features/onboarding/draft";
 import { SHARE_ROUTE } from "@/features/share/inbox";
-import { placeKey, signedInServers } from "@/lib/server";
+import { placeKey, signedInServers, unpairedServer } from "@/lib/server";
 import { router } from "@/ui/navigation";
 
 /**
@@ -18,6 +18,8 @@ import { router } from "@/ui/navigation";
  * shared through the system's share sheet opens "Compartilhar com…"; the agents' island, the conversation it shows.
  */
 export function redirectSystemPath(asked: { path: string; initial: boolean }): string {
+  // Fork (brand): a build with no server opens on the QR scanner on launch, ready for the web's code.
+  if (asked.initial && (asked.path === "/" || asked.path === "") && unpairedServer()) return "/scan";
   const screen = screenOf(asked);
   const starting = workspaceOnScreen() === null && signedInServers().includes(placeKey());
   const call = asked.initial ? null : callAsked(screen);
