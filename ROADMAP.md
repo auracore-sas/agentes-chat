@@ -1,7 +1,9 @@
 # ROADMAP — dejar agentes.chat bien configurado
 
 Plan de trabajo de esta copia (fork de empresa, marca blanca superficial). El contrato operativo está en
-`ops/AGENTS.md`; el manual de operación, en `ops/README.md`. Este archivo es **qué falta y en qué orden**.
+`ops/AGENTS.md`; el manual de operación, en `ops/README.md`. Este archivo es **qué falta y en qué orden**, más el
+estado actual de las instancias. El histórico de lo hecho, con su tag, está en `CHANGELOG.md`; la sesión en curso, en
+`NEXT_SESSION.md`.
 
 Leyenda: `[ ]` pendiente · `[x]` hecho · **(yo)** lo puedo hacer sin tu intervención · **(tú)** necesito una decisión o
 una credencial · esfuerzo estimado en tiempo de una persona.
@@ -10,63 +12,112 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 
 ## Estado actual (2026-12-29)
 
-- [x] **Upstream al día (v0.1.42)**: `upstream/main` `1c8c284421` mergeado en `brand` (`f0401c70a3`) y desplegado en **Sivasa DEMO** y **GSF** con `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` (health 200 0.1.42, 517 migraciones, `records` y PITR intactos, runners activos). Detalle y pendientes en `NEXT_SESSION.md`.
-- [x] **RECORDS (ADR B005)**: almacén de registros tipados con 17 herramientas `records_*`, auditoría append-only, scopes y grants; desplegado en ambas instancias.
-- [x] Clon limpio en `63be05b3` (10-dic 22:14), ramas `main` (espejo de `upstream/main`) y `brand` (nuestros commits).
-- [x] `ops/update-upstream.sh` + `ops/README.md` + `ops/AGENTS.md` (contrato para agentes).
-- [x] Instancia local: `agentes-pg` (PG 18.7 + pgvector) en `127.0.0.1:55432`, API `:3000`, web `:5173`.
-- [x] **`FILES_DIR` fijado** → `platform file storage: disk` en dev.
-- [x] `WEB_DIR` fuera del repo, `TELEMETRY=off`, `FEEDBACK_RELAY=false`.
-- [x] Este equipo como computador de los agentes (`agentes-runner`, modo host).
-- [x] **Producción (SIVASA)**: VPS Hostinger `72.60.127.131`, `https://sivasa.glix.work`, agentes.chat 0.1.29 con Caddy y
-      Let's Encrypt propio; el VPS es el computador de los agentes; backups diarios **con restauración probada**.
-- [x] **Marca de nivel A en producción** (sin compilar): workspace Sivasa, acento `#c07d0b`, logo, sin feedback ni
-      telemetría, `PRIVACY_URL`/`TERMS_URL`/`SUPPORT_EMAIL` servidos y verificados por `/api/app/auth-config`.
-- [x] **Correo saliente** por SMTP del cPanel propio: invitaciones y reseteos activos, entrega verificada.
-- [x] **Caja de herramientas de los agentes** (`office:1`) y su norma (`ops/toolbox/` + `check.sh`), probada con un
-      usuario sin privilegios.
-- [x] **Runbook** `ops/new-instance.md` para entregar una instancia por empresa.
-- [x] **Gobernanza de agentes**: solo el owner y el rol `Admin` crean/editan; `everyone` sin `create_agents` ni
-      `manage_agents`; los miembros hablan con los agentes.
-- [x] **Caja de oficina en producción, con informes estándar**: `office render` (HTML→PDF), `office report --dir`
-      (renderizador genérico), marca de SIVASA en `/opt/office/brand` (logo, lema y acento de sivasa.com.ec) e
-      informe estándar **`sales`** (6 páginas, QA ok en ~4–7 s). Skill `office-files` v3 activada en Marcus.
-- [x] Cero artefactos generados dentro del repositorio: `git status` limpio.
+- [x] **Upstream al día**: `upstream/main` `1c8c284421` (v0.1.42) mergeado en `brand` (`f0401c70a3`) y desplegado en
+      las dos instancias con `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` (health 200 0.1.42, 517 migraciones).
+      Histórico de cada versión y tag en `CHANGELOG.md`.
+- [x] **RECORDS (ADR B005)**: almacén de registros tipados con 17 herramientas `records_*`, auditoría append-only,
+      scopes y grants; v1 y fix v2 desplegados en ambas instancias.
+- [x] **Herramientas y operación**: `ops/update-upstream.sh`, `ops/deploy.sh` + inventario, GHCR/Actions, manuales en
+      `ops/` (contrato en `ops/AGENTS.md`), marca blanca de nivel A sin compilar, cajas `office`/`media` y skills.
+- [x] **Instancia local**: `agentes-pg` (PG 18.7 + pgvector) en `127.0.0.1:55432`, API `:3000`, web `:5173`,
+      `FILES_DIR` en disco, `WEB_DIR` fuera del repo, `TELEMETRY=off`, `FEEDBACK_RELAY=false`, runner host.
+- [x] **Documentación viva**: `NEXT_SESSION.md` volátil, `CHANGELOG.md` con tags, este ROADMAP, reglas en
+      `ops/AGENTS.md` (§7.b, §8). Cero artefactos generados dentro del repositorio: `git status` limpio.
+
+## Estado de las instancias (2026-12-29)
+
+| Instancia | URL | Host SSH | Imagen desplegada | Datos (aprox.) | Notas |
+|---|---|---|---|---|---|
+| **Sivasa (DEMO)** | https://sivasa.glix.work | `glix-demo` (Hostinger) | `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` | 6 agentes · 18 canales · 238 mensajes · `records` con 5 tablas | 0.1.42, 517 migraciones, runner host activo, respaldo diario 03:30 UTC; sin PITR (DEMO) |
+| **GSF** | https://agentes.powerfin.xyz | `gsf` (Contabo) | `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` | 3 agentes · 57 canales · 1.375 mensajes · `records` con 5 tablas | 0.1.42, 517 migraciones, runner host activo, respaldo diario + **PITR/WAL-G (R2)** |
+
+- **Sivasa**: `WORKSPACE_CREATE=owner`, `ALLOW_SIGNUP=false`, marca de nivel A (acento `#c07d0b`, logo, sin feedback ni
+  telemetría, `PRIVACY_URL`/`TERMS_URL`/`SUPPORT_EMAIL`), correo SMTP del cPanel propio, Help oculto; gobernanza: solo
+  owner y rol `Admin` crean/editan agentes. El computador de los agentes es el propio VPS (modo sistema, un UID por
+  agente). Plan de implementación SIVASA enviado 2026-12-24 (producción 8-ene-2027; ver «Fases activas»).
+- **GSF**: `WORKSPACE_CREATE=owner`, `SOURCE_URL` al fork, SMTP del cPanel propio, contexto de Corporación SF cargado,
+  marca de documentos en `/opt/office` (multi-marca `corporacion-sf`/`prontonet`/`sivasa`), skills `office-files`,
+  `multimedia` (solo Glix) y `data-tracker`.
+- **Caja de herramientas en ambas**: `office:1` (OfficeCLI 1.0.166), `media:1` (Whisper small+medium, piper),
+  `ops/toolbox/status.sh` → `status ok`. Despliegue: `ops/deploy.sh --tag <imagen:tag> --only <empresa>` (respaldo,
+  pull, `AGENTES_IMAGE`, runner del host, health) y verificación de migraciones, conteos y runner (`ops/AGENTS.md` §4.b).
+
+## Fases activas (2026-12)
+
+### RECORDS — ADR B005 (desplegado v1 + fix v2)
+- [x] Schema `records`, motor, 17 herramientas `records_*`, auditoría, scopes/grants, export CSV, skill `data-tracker`.
+- [x] Fix `records_update_field` (renombrar `name` migra la clave en todas las filas) desplegado (2026-12-27).
+- [ ] **(yo)** Rejilla humana v2 (web + teléfono) para ver y editar registros sin herramienta.
+- [ ] **(yo)** Afinar los «To refine» de B005 y decidir próximos verbos.
+
+### CRM — ADR B006 (borrador)
+- [ ] **(tú + yo)** Afinar el borrador (`crm_stages`, `crm_companies`, `crm_contacts`, `crm_deals`, `crm_activities`,
+      verbos `crm_*`, pantallas) antes de implementar.
+
+### MIS — ADR B007 (decidido 2026-12-27: proyecto aparte en el mismo VPS, no nativo)
+- [ ] **(yo)** Lado MIS (`~/auracore-apps/auracore-mis`): `MIS_BASE_PATH=/informes`, validación de sesión contra
+      `/api/auth/get-session` + `/api/app/me`, JWT firmado + anotaciones, PWA instalable.
+- [ ] **(yo)** Lado ops: `docker-compose.override.yml` con el servicio `mis`, ruta Caddy `/informes/`, respaldo en
+      `agentes-backup.sh`, smoke. Brief: `~/auracore-apps/MIS_BRIEF_FOR_MAINTAINER.md`.
+
+### Calidad de respuesta de los agentes — ADR B008 (borrador `Proposed`)
+- [ ] **(yo)** A/B en DEMO sobre 0.1.42: configuración actual vs estilo técnico + modelo fijado; medir antes de tocar
+      `PLAIN_WORDS_LINE`, el juez Automático, el prompt o el historial.
+
+### Implementación SIVASA (plan enviado 2026-12-24, producción 8-ene-2027)
+- [ ] **(tú/cliente)** Contratar el VPS, DNS `agentes.sivasa.com.ec`, listados de usuarios y prioridades de
+      automatización, correo y capacitación (2 h a Lenin Quinche). El DEMO se desmantela 7 días tras aceptación.
+- [ ] **(yo)** Más plantillas de informes (compras, nómina, cobranza, inventario) con un Excel de muestra; activar
+      `office-files` en Caio y demás agentes; revisar los valores por defecto de `sales`; correo del owner
+      (`admin@glix.work` no existe); publicar `privacy.glix.work`/`terms.glix.work` o quitar las variables; decidir si
+      se versionan `brand.yml` + `reports/sales/`; rotar la contraseña de `no-reply@`.
+
+### GSF (pendientes de producto)
+- [ ] **(tú)** Revisar el modelo/workspace (hoy DeepSeek flash, redacción pobre) y crear su informe estándar (pedir un
+      Excel de muestra); opcional logo/acento en Ajustes › General.
+
+### README del fork
+- [ ] **(tú)** Pasar datos/marca; después redactar el bloque al inicio de `README.md` conservando `LICENSE`/`NOTICE`,
+      badge AGPL y atribución del About.
 
 ---
 
-## Fase 0 — Decisiones que condicionan todo (tú, esta semana)
+## Fase 0 — Decisiones que condicionan todo (cerrada el 2026-12-15/16)
 
-- [ ] **Alcance**: ¿espacio de equipo con chat humano + agentes (esta herramienta) o asistentes personales (Octop)?
-      Recomendación registrada: agentes.chat, porque el trabajo sobre archivos/texto compartido es el centro.
-- [ ] **Licencia**: AGPL con atribución (gratis, hay que publicar modificaciones y mantener el About) **o** licencia
-      comercial (`COMMERCIAL.md`). Afecta a si se puede cerrar el código y quitar la atribución.
+- [x] **Alcance**: espacio de equipo con chat humano + agentes (agentes.chat), por el trabajo sobre archivos y texto
+      compartido.
+- [x] **Licencia**: AGPL-3.0-only con atribución (`LICENSE`/`NOTICE` y el About intactos; `SOURCE_URL` al fork). La
+      licencia comercial sigue disponible en `COMMERCIAL.md` si algún día se quiere cerrar el código.
 - [ ] **SSO**: hoy solo email + contraseña (sin OIDC/SAML/SCIM). Decidir: (a) salir así al principio, (b) construir
       OIDC sobre better-auth (**2–4 semanas**), o (c) proxy de identidad delante (solo si el proxy mantiene la sesión
       de la app; verificar antes).
 - [ ] **Retención**: ¿se conserva todo para siempre (auditoría) o se archiva a los 36 meses? Ver Fase 3.
-- [ ] **Marca**: nombre del producto, colores (hex), logo (SVG/PNG). Sin esto no se puede empezar la Fase 2.
+- [x] **Marca**: resuelta a **nivel A** (por datos y env, sin compilar): nombre, logo y acento por instancia, textos,
+      Help oculto (ADR B001). No se creó `packages/brand/`.
 
 ---
 
 ## Fase 1 — Higiene de la instancia (1 día)
 
 - [x] Archivos fuera de Postgres (`FILES_DIR`).
-- [ ] **Backups** con verificación: `pg_dump` diario no sirve a los 100 GB; para producción, físicos (WAL/pgBackRest)
-      y versionado del bucket de archivos. Local, por ahora: `ops/update-upstream.sh --backup` deja el dump en
-      `~/agentes-local/backups/`.
-- [ ] **Restore drill** (una vez, cronometrado): restaurar el dump en una base nueva y comprobar que la app arranca.
+- [x] **Backups**: diarios `agentes-backup.sh` 03:30 UTC (db + archivos + `office` + `.env`, retención 7 días) con
+      restauración probada; **PITR/WAL-G sobre R2 en GSF** (desde 2026-12-20, `ops/backup-pitr.sh`), Sivasa DEMO sin
+      PITR hasta que el cliente lo confirme (ver `ops/backup-pitr.md`).
+- [x] **Restore drill**: restauración probada y drill PITR de GSF en proyecto temporal aislado (2026-12-23, OK).
 - [ ] **Cuotas de almacenamiento** por workspace (`storageBytes`, `uploadBytesPerDay`): definir números reales para 40
       personas (p. ej. 50 GB y 2 GB/día) en vez de dejar el default.
 - [ ] **Métricas**: `OPERATOR_API_TOKEN` + `OPERATOR_API_READ_TOKEN` (solo-lectura, puerto `OPERATOR_API_PORT`), para
       ver runs, coste por agente, errores y latencias sin exponer contenido.
-- [ ] **Altas**: `ALLOW_SIGNUP=false` (ya) + invitaciones; definir quién es owner y quién admin.
+- [x] **Altas**: `ALLOW_SIGNUP=false` + invitaciones y `WORKSPACE_CREATE=owner` (ADR B001): solo el owner fijado crea
+      workspaces.
 - [ ] **Ajuste de Postgres** (cuando salga de dev): `shared_buffers` 25 % de RAM, `work_mem` 8–16 MB,
       `effective_cache_size` 50–75 %, `max_connections` ≥ `DATABASE_POOL_MAX` × procesos.
 
-## Fase 2 — Marca blanca superficial (mañana, ~1 día)
+## Fase 2 — Marca blanca (hecha a nivel A, sin compilar)
 
-Un solo commit (`feat(brand): …`), separado de `ops/`, para poder quitarlo sin tocar el resto.
+> **Resuelto en 2026-12-15/16**: marca de nivel A por datos y env (espacio de trabajo, logo y acento, textos,
+> `SOURCE_URL`, Help oculto). No se creó `packages/brand/`. Lo de abajo queda solo por si algún día se quiere marca
+> por código; para hacerlo, un solo commit (`feat(brand): …`) separado de `ops/`.
 
 - [ ] **(yo)** `packages/brand/` (archivo nuevo): nombre, dominio, correo de soporte, color de acento.
 - [ ] **(yo)** Una línea en `packages/i18n/src/load.ts` que superpone las claves visibles
@@ -103,21 +154,28 @@ Un solo commit (`feat(brand): …`), separado de `ops/`, para poder quitarlo sin
 La norma está en `ops/toolbox/README.md`; `ops/toolbox/inventory.yml` declara cada capacidad y `ops/toolbox/check.sh`
 verifica que el inventario, el wrapper, las skills y las versiones coincidan.
 
-- [x] **Familia `office` en producción**: LibreOffice, pandoc, poppler, qpdf, ghostscript, tesseract (spa+eng), ocrmypdf,
-      ImageMagick, DuckDB, pandas/matplotlib/WeasyPrint; un comando (`office`), una skill y un permiso de sudo acotado.
+- [x] **Caja `office` en producción**: `office:1` con LibreOffice, pandoc, poppler, qpdf, ghostscript, tesseract
+      (spa+eng), ocrmypdf, ImageMagick, DuckDB, pandas/matplotlib/WeasyPrint; un comando (`office`), una skill y un
+      permiso de sudo acotado.
 - [x] **Norma**: familias por confianza, inventario como fuente única, check automático, anti-patrones y prueba como
-      usuario sin privilegios.
+      usuario sin privilegios (`ops/toolbox/check.sh` y `status.sh`).
 - [x] **Renderizador de informes y marca de documentos**: `office render <html> --out <pdf>`, `office report
       <xls|xlsx> --dir <informe>` (carpetas `profile.yml`/`metrics.py`/`template.html` en `/opt/office/reports`,
       marca única en `/opt/office/brand`), QA genérico y `/opt/office` en el backup diario.
 - [x] **Primer informe estándar de SIVASA (`sales`)**: resumen, venta diaria, vendedores, clientes, productos y
       marcas, conclusiones y método; probado con el export de Powerfin ERP de noviembre 2026 (~4–7 s).
+- [x] **OfficeCLI `1.0.166` y multi-marca por datos** (ADR B004): `sudo office edit`, marcas en
+      `/opt/office/brands/<slug>/` (`corporacion-sf`, `prontonet`, `sivasa`), `--brand` y mapeo por agente.
+- [x] **Familia `media` en producción** (ADR B003): `media:1` con ffmpeg, faster-whisper `small`+`medium` y
+      piper-tts; `sudo media`, skill `multimedia` (solo Glix en GSF), `ops/media/`.
 - [ ] **(yo)** **Generar más plantillas de reportes de SIVASA**: compras (`purchasing`), nómina (`payroll`),
-      cobranza (`collections`)… cuando haya un Excel de muestra por cada una.
-- [ ] **`toolbox-base` como capa común (hoy `office` trae lo suyo; se parte cuando exista la familia `media`).
-- [ ] **(yo)** Familias pendientes: `media` (ffmpeg + TTS local piper + subtítulos) y `pdf-edit` (`pikepdf` y 3–4 subcomandos).
+      cobranza (`collections`), inventario… cuando haya un Excel de muestra por cada una.
+- [ ] **`toolbox-base` como capa común** (hoy `office` y `media` traen lo suyo).
+- [ ] **(yo)** Familia pendiente: `pdf-edit` (`pikepdf` y 3–4 subcomandos).
 - [ ] **(yo)** Registry privado + etiquetas inmutables (`office:2026.12`) y tabla de flota: empresa → VPS → etiqueta.
-- [ ] **(tú)** Cargar la skill `office-files` en el resto de agentes (hoy solo la tiene activa **Marcus**), activar "Use skills" y una línea en sus instrucciones.
+- [ ] **(tú)** Cargar la skill `office-files` en el resto de agentes (hoy activa solo en Marcus; en GSF Glix/Marcus),
+      activar "Use skills" y una línea en sus instrucciones.
+- [ ] **(tú)** Probar a Neo la marca **PRONTONET** y decidir si se crea una skill corta de reglas PRONTONET.
 - [ ] **(yo)** Log de uso (`/var/log/toolbox.log`) y poda trimestral de lo que no se use.
 
 ## Fase 5 — Producción para 40 personas (2–4 semanas)

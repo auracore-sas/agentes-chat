@@ -5,9 +5,26 @@ del producto que vienen del repositorio oficial no se repiten aquí: están en s
 `ops/update-upstream.sh`.
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con el esquema
-`AAAA.MM` de la rama `brand` (`git tag brand-AAAA.MM`).
+`AAAA.MM` de la rama `brand` (`git tag brand-AAAA.MM`). Cada sección corresponde al **tag de git**
+`brand-AAAA.MM.N` anotado en su encabezado (el tag apunta al commit de cierre de esa versión); el estado actual de
+las instancias y las fases están en `ROADMAP.md`, y la sesión en curso en `NEXT_SESSION.md`.
 
-## [2026.12.9] - 2026-12-29
+## [2026.12.10] - 2026-12-29 · tag `brand-2026.12.10`
+
+### Documentación
+- **`NEXT_SESSION.md` pasa a ser volátil**: solo apunta lo hecho en la sesión actual y lo pendiente/sugerido para la
+  siguiente; se reescribe al cerrar cada sesión. El histórico de sesiones y el estado acumulado salen de ahí: van al
+  `CHANGELOG.md` (con su tag) y al `ROADMAP.md` (fases y tareas).
+- **`CHANGELOG.md` completo**: se añaden las secciones que faltaban de los tags `brand-2026.12.3`, `brand-2026.12.4`
+  y `brand-2026.12.7`, y cada versión lleva su tag de git en el encabezado.
+- **`ROADMAP.md` al día**: «Estado actual», nuevo «Estado de las instancias» (Sivasa DEMO y GSF) y «Fases activas»
+  con RECORDS/B005, CRM/B006, MIS/B007 (aparte), calidad de respuesta/B008 y la implementación de SIVASA; casillas
+  de las fases 0/1/2/4 puestas al día.
+- **Reglas para agentes**: `ops/AGENTS.md` gana §7.b (qué va en cada documento y cómo no chocar con upstream) y §8
+  (trampas aprendidas, movidas desde `NEXT_SESSION.md`); el bloque del fork de `AGENTS.md` apunta a la regla de los
+  cuatro documentos.
+
+## [2026.12.9] - 2026-12-29 · tag `brand-2026.12.9`
 
 ### Operación
 - **Upstream v0.1.42**: `upstream/main` `1c8c284421` (174 commits, tags `v0.1.40`–`v0.1.42`) mergeado en `brand` (`f0401c70a3`): 8 conflictos mecánicos (`_journal.json` con `0549_records` + 0552–0561 sin renumerar, `packages/db/src/index.ts`, `access.ts`, `tools/types.ts`, i18n `es`/`pt-BR`, `WorkspacesPages.tsx` con el guard ADR B001, `bun.lock`); 8 migraciones nuevas (0552–0561); sin variables de entorno nuevas; features del fork (RECORDS, `WORKSPACE_CREATE`, `SUDO_HELPERS`, Help oculto) verificadas intactas.
@@ -17,7 +34,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **i18n de RECORDS**: las descripciones de `records_update` y `records_create_table` dejan de usar `;` y `—` (regla `plain-marks` nueva de upstream) en los 12 locales, `en.ts`, `pt-BR.ts` y zh-Hans (`；`).
 - **Test de `0549_records`**: `records-migration-idempotent.test.ts` lee las filas con `rowsOf()` porque `db.execute` pasó a devolver `unknown`.
 
-## [2026.12.8] - 2026-12-27
+## [2026.12.8] - 2026-12-27 · tag `brand-2026.12.8`
 
 ### Corregido
 - **RECORDS (ADR B005)**: `records_update_field` al cambiar `name` de un campo ahora migra la clave en `records.rows.data` de todas las filas de la tabla (también las borradas lógicamente) dentro de la misma transacción, dejando el conteo en el historial (`renamed`) y rechazando el nombre anterior como campo desconocido; `label` sigue siendo el cambio solo de texto.
@@ -30,7 +47,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **MIS fuera del núcleo**: después de medir el churn de upstream y el coste de mantenimiento, MIS queda como **proyecto aparte instalado en el mismo VPS** (mismo compose, `/informes` vía Caddy, sesión de agentes.chat, conector MCP custom con JWT firmado, PWA); ADR B007 marcado como rechazado como nativo y brief para su mantenedor en `~/auracore-apps/MIS_BRIEF_FOR_MAINTAINER.md` (fuera de ambos repos).
 - **Calidad de respuesta de los agentes (ADR B008, borrador `Proposed`)**: revisión del loop con evidencia de GSF; pendiente el A/B en DEMO (estilo técnico + modelo fijado) antes de tocar prompt o modelo.
 
-## [2026.12.6] - 2026-12-24
+## [2026.12.7] - 2026-12-26 · tag `brand-2026.12.7`
+
+### Operación
+- **Upstream v0.1.39**: `upstream/main` `194988ee0e` (501 commits; servidor 0.1.34 → **0.1.39**) mergeado en `brand`
+  (`a94c77662d` + `f11090ddfd`); conflictos resueltos en `Dockerfile` (etapas nuevas de fuentes + capas del fork),
+  `CommandMenu.tsx` (Help sigue oculto; se agrega `calls`), `gateway.ts` (`unaskedAtNever` con `PolicyTool`,
+  conservando `alwaysAsks`), `run-policy.ts` (`records` + `meetings`) y `types.ts` (`approvalId` duplicado).
+- **Migración `0549_records`**: nuestro `0513_records` chocaba con `0513_handoff_call` → renumerada a
+  **`0549_records.sql`** (idx 549, snapshot y journal con drizzle-kit), idempotente (`IF NOT EXISTS`,
+  `CREATE OR REPLACE FUNCTION`, trigger en `DO $$`) y con test `packages/db/test/records-migration-idempotent.test.ts`.
+- **Despliegue**: imagen `agentes-brand:0.1.39-f11090d` en **Sivasa DEMO** y **GSF** tras borrar en cada BD la fila 477
+  de `drizzle.__drizzle_migrations` (el guard compara por posición): 509 migraciones, health 0.1.39, datos y `records`
+  intactos, runners del host actualizados y activos, WAL-G/PITR de GSF intacto. Nota de seguridad: el log de arranque
+  imprime `S3_ACCESS_KEY_ID` sin enmascarar (upstream enmascara `*_SECRET/KEY/TOKEN`, no `*_ID`); reportable a upstream.
+
+## [2026.12.6] - 2026-12-24 · tag `brand-2026.12.6`
 
 ### Añadido
 - **RECORDS (ADR B005, v1)**: almacén de registros tipados en el schema Postgres `records` (`tables`, `fields`, `rows`,
@@ -56,7 +88,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Las referencias internas a los ADR del fork citan `B00N` (antes 0294/0295/0329/0330/0331) en `ops/`, schema,
   `command-policy`, tests y `.env.example`.
 
-## [2026.12.5] - 2026-12-23
+## [2026.12.5] - 2026-12-23 · tag `brand-2026.12.5`
 
 ### Añadido
 - **OfficeCLI `1.0.166` en la caja `office:1`** (`office-document-edit` en el inventario): `sudo office edit <verbo>`
@@ -110,7 +142,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   (`ag-77f5a242` → `prontonet`); Marcus y Glix quedan con Corporación SF por defecto (Glix puede elegir cualquier
   marca). Instrucciones de Neo y Marcus actualizadas; `office-files` v10/v9 y `multimedia` v5; ADR B004.
 
-## [2026.12.2] - 2026-12-15
+## [2026.12.4] - 2026-12-21 · tag `brand-2026.12.4`
+
+### Operación
+- **Upstream**: `upstream/main` `6581ab672a` (v0.1.34) → `5f86523703` (102 commits; el servidor sigue en 0.1.34)
+  mergeado en `brand` (`d498dca9df`) limpio; 6 migraciones nuevas (465 en ambas instancias), 13 archivos del runner,
+  `bun.lock` con `@sapphi-red/web-noise-suppressor@0.4.2`, env nuevas `APPS_MCP_CALLS_PER_10_MIN` y `SURFACES`.
+- **Despliegue**: imagen GHCR `brand-d498dca` en Sivasa y GSF con `ops/deploy.sh` (respaldo, pull, runner del host,
+  health 200, 465 migraciones, datos intactos); características del fork (Help oculto, `WORKSPACE_CREATE`, `sudo
+  office`, ADRs B001/B002) verificadas.
+- **Acceso SSH**: tras un bloqueo temporal, las llaves de los servidores pasan a `~/.ssh/hostinger` (Sivasa) y
+  `~/.ssh/agentes-gsf` (GSF), entrando como `root`.
+
+## [2026.12.3] - 2026-12-16 · tag `brand-2026.12.3`
+
+### Añadido
+- **`WORKSPACE_CREATE=owner`** (ADR B001): solo el owner fijado de la instalación crea workspaces; en web y teléfono
+  se ocultan «Adicionar workspace» y «Adicionar otra cuenta» a los miembros; desplegado en Sivasa.
+- **Imagen por capas, GHCR y `ops/deploy.sh`**: `Dockerfile` por capas (manifiestos con `COPY --parents`, build web
+  cacheado), `.github/workflows/brand-image.yml` publica `ghcr.io/auracore-sas/agentes-chat:brand-<sha7>` y
+  `brand-latest`, y `ops/deploy.sh` con inventario `ops/instances.yml` (respaldo, imagen, `AGENTES_IMAGE`, runner del
+  host, health) estrenado en Sivasa.
+- **Producción GSF**: `https://agentes.powerfin.xyz` en VPS Contabo (alias `gsf`), alta en `ops/instances.yml`,
+  `WORKSPACE_CREATE=owner`, `SOURCE_URL` al fork, computador en el propio VPS, caja `office:1` y skill `office-files`
+  adaptada a GSF, marca y contexto de Corporación SF (Presentación Corporativa 2026) y multi-marca después.
+- **ADR B002 (antes 0295)**: `sudo` permitido solo para los ayudantes `office`/`informe` en la política de comandos;
+  `ops/deploy.sh` corregido con `ssh -n` para que `--all` no se comiera la línea siguiente del inventario.
+
+## [2026.12.2] - 2026-12-15 · tag `brand-2026.12.2`
 
 ### Añadido
 - **`office render <html> --out <pdf>`** (`html-to-pdf` en el inventario): cualquier HTML a PDF con WeasyPrint, sin
@@ -186,7 +245,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   impacto de "$0,00"). Ahora detecta el caso (`single_day`), sustituye la página de dinámica diaria por el perfil
   horario con su gráfico, y declara el alcance del informe.
 
-## [2026.12] - 2026-12-11
+## [2026.12] - 2026-12-11 · tag `brand-2026.12`
 - Estructura de operación del fork: ramas `main` (espejo, solo `--ff-only`) y `brand`; `ops/update-upstream.sh`
   con `--dry-run` y `--backup`; `ops/README.md`, `ops/AGENTS.md` y `ROADMAP.md`.
 - Instancia de desarrollo con `FILES_DIR` en disco, feedback y telemetría apagados, runner como computador host.

@@ -1,8 +1,9 @@
 # AGENTS.md — cómo operar esta copia
 
 Este repositorio es un **fork de empresa** de `agentes-chat/agentes-chat` para uso interno (≈40 personas) y con
-**marca blanca superficial**. Léelo antes de tocar nada. **Antes de cualquier tarea, abre `NEXT_SESSION.md`** (estado de
-la última sesión y el siguiente paso; se actualiza al cerrar cada sesión). El manual humano está en `ops/README.md`; este
+**marca blanca superficial**. Léelo antes de tocar nada. **Antes de cualquier tarea, abre `NEXT_SESSION.md`** (sesión
+actual y siguiente paso; es volátil y se reescribe al cerrar cada sesión; el histórico con tags está en
+`CHANGELOG.md`). El manual humano está en `ops/README.md`; este
 archivo es el contrato operativo para agentes. El plan de trabajo (qué falta y en qué orden): **`ROADMAP.md`**.
 **Entregar una instancia nueva en un VPS** (una empresa, una instancia): **`ops/new-instance.md`**.
 **Añadir una herramienta o librería para los agentes**: antes de tocar nada, lee **`ops/toolbox/README.md`** (la norma)
@@ -190,8 +191,10 @@ y para en la primera que falle. Rollback: `AGENTES_IMAGE` al tag anterior en `/o
 respaldo si la migración lo exige (ver `ops/deploy.md`).
 
 **6 · Cierre**
-Actualizar `NEXT_SESSION.md` (sección «Ahora» + entrada en «Sesiones», conservar 5), commit de docs, etiquetar
-`brand-AAAA.MM.N` sobre el commit desplegado y `git push origin brand brand-AAAA.MM.N`.
+Actualizar los cuatro documentos (§7 y §7.b): `NEXT_SESSION.md` (se reescribe: sesión actual + pendiente), `CHANGELOG.md`
+(sección de la versión con su tag), `ROADMAP.md` (casillas, estado y fases) y `ops/AGENTS.md` (reglas o trampas nuevas);
+commit de docs, etiquetar `brand-AAAA.MM.N` (tag ligero sobre el commit de cierre, como los anteriores) y
+`git push origin brand brand-AAAA.MM.N`.
 
 ## 5. Verificación antes de decir "terminado"
 
@@ -246,10 +249,68 @@ colapsó el equipo. Gate local = tests enfocados (fork + archivos solapados con 
 
 ## 7. Convenciones
 
-- **Cierre de sesión**: actualizar `NEXT_SESSION.md` (sección «Ahora» + entrada fechada en «Sesiones», conservando
-  solo las 5 últimas). Es lo primero que lee la sesión siguiente: ahorra tokens y evita preguntar en qué quedamos.
+- **Cierre de sesión (regla de los cuatro documentos)**: al cerrar cada sesión se actualizan **en conjunto**:
+  1. **`NEXT_SESSION.md` — volátil**: se **reescribe** para dejar solo lo hecho en la sesión actual y lo pendiente o
+     sugerido para la siguiente. No acumula historia (si algo es pasado, va al CHANGELOG; si es tarea, al ROADMAP).
+  2. **`CHANGELOG.md` — histórico**: cada cambio relevante en la versión que le toca (`AAAA.MM.N`), con su **tag de
+     git** (`brand-AAAA.MM.N`) anotado en el encabezado de la sección; los cambios que vienen del upstream no se
+     repiten (están en su historial y en `ops/update-upstream.sh`).
+  3. **`ROADMAP.md` — fases y tareas**: casillas puestas al día, «Estado actual» y «Fases activas» con lo hecho y lo
+     pendiente; es donde viven los pendientes de producto y las fases de trabajo, no en NEXT_SESSION.
+  4. **`ops/AGENTS.md` (y el bloque del fork en `AGENTS.md`) — reglas**: toda regla, restricción o trampa nueva se
+     anota aquí el mismo día que se aprende.
+  Regla de forma: `NEXT_SESSION.md`, `CHANGELOG.md` y `ROADMAP.md` **son solo del fork** (upstream no los tiene), así
+  que nunca chocan en un merge; `AGENTS.md` y `CLAUDE.md` **son de upstream** — en `AGENTS.md` solo se toca el bloque
+  del fork del final (si choca al actualizar: se conserva el del upstream y se vuelve a pegar el bloque); el contrato
+  operativo propio va siempre en `ops/AGENTS.md`, que también es solo del fork.
 - **Nombres en inglés**: archivos, directorios, ramas, variables y comandos (`ops/update-upstream.sh`, rama `brand`).
   El contenido de la documentación y los comentarios puede ir en español.
 - Commits en Conventional Commits con scope, cortos: `chore(ops): …`, `feat(brand): …`, `fix(web): …`.
 - Un commit = un cambio. Los cambios de marca van separados de los de funcionalidad, para poder quitarlos sin
   deshacer la marca.
+
+## 7.b Documentación viva: qué va en cada archivo
+
+- `NEXT_SESSION.md`: volátil — sesión actual y pendiente/sugerido para la siguiente; se reescribe cada cierre.
+- `CHANGELOG.md`: histórico de lo hecho por el fork, una versión por tag `brand-AAAA.MM.N`.
+- `ROADMAP.md`: fases, tareas, estado de las instancias y criterios de aceptación.
+- `AGENTS.md` (bloque del fork al final) y este archivo: reglas que los agentes deben cumplir.
+- `docs/adr/brand/`: decisiones del fork (B001–B008) con su índice en `README.md`.
+- `ops/README.md`, `ops/reports.md`, `ops/new-instance.md`, `ops/deploy.md`: manuales de operación.
+
+## 8. Trampas aprendidas (no repetir)
+
+- **No** uses `pkill -f` con un patrón que aparezca en tu propio comando: mata la sesión. Mata por PID:
+  `pid=$(ss -ltnpH "sport = :3000" | grep -o 'pid=[0-9]*' | cut -d= -f2); kill $pid`.
+- **SMTP con cPanel**: un login fallido (535) hace que cPHulk/CSF **bloquee la IP de la VPS**; dejan de responder 465 y
+  587 (ni el banner). Desbloquear y **blanquear** `72.60.127.131` en el WHM antes de reintentar, y no reintentar en bucle.
+- **Carpeta de salida creada por root** en el home de un agente ⇒ `PermissionError: 'figs'`. El contenedor corre con el
+  UID de quien llama; nunca pre-crear carpetas como root en el home del agente.
+- `docker compose -f /opt/agentes/docker-compose.yml …` desde otro directorio **no lee el `.env`**: hacer `cd /opt/agentes`.
+- `agentes-runner status` dice `Not connected` en modo host: **falso negativo** (el token está en un archivo, no en
+  `config.json`). La verdad está en `machines.online` o en Settings › Devices.
+- `bun install --frozen-lockfile` reporta 2 paquetes fallidos (patch de `react-native-screens`, solo la app Expo).
+  Web y servidor compilan igual.
+- Si se borra el directorio de trabajo de la sesión, `bash` deja de funcionar: recrea la ruta con un archivo
+  (`write`) antes de seguir.
+- Disco al ~98 % en el portátil: evitar builds completos innecesarios. Queda `/opt/agentes` (103 MB): `sudo rm -rf /opt/agentes`.
+- El upstream se mueve rápido (276 commits en 43 h): nunca actualizar a mano; usar `ops/update-upstream.sh --backup`.
+- `/app` dentro del contenedor `agentes` es **solo lectura**: scripts ad-hoc van en `/tmp` y se ejecutan con `docker
+  compose exec -T agentes bun /tmp/x.ts` (imports absolutos `/app/packages/...`). Para subir una skill: `saveSkill` +
+  `setAgentSkills` del engine (no INSERT a mano).
+- La imagen `office:1` **no trae `xlrd`**: un `.xls` viejo se convierte con `office convert` o lo hace ya `report.py`
+  (LibreOffice dentro del contenedor). Si se edita el toolkit, rebuild de `office:1` en `/opt/office` (capas cacheadas:
+  0,5 s).
+- `office report --out` debe ser **absoluto** (o el `outdir` se hace absoluto en `report.py`): con ruta relativa los
+  `<img>` no resuelven y el PDF sale sin figuras. El QA genérico ya comprueba cada `<img>`.
+- En `report.py`, el contexto Jinja no puede usar claves que choquen con métodos de `dict` (`items`, `values`, `keys`):
+  la métrica de productos se llama `top_items`.
+- Los estándares (`brand/`, `reports/`) son de `root` (0644/0755) y se montan `:ro`; nunca en la carpeta compartida
+  del runner (`/srv/agentes/shared-…`, group-writable por los agentes) ni en el home de un agente.
+- **Palabras sin `;` ni `—`** (test `plain-marks` de i18n, nuevo en 0.1.42): aplica a `en.ts`, `pt-BR.ts` y los 12 locales (`locales.test.ts` revisa cada idioma); en chino el `；` de ancho completo también cuenta. Textos nuevos (descripciones de tools, etiquetas) van con frases cortas separadas por punto.
+- `db.execute` devuelve `unknown` desde 0.1.42: leer las filas con `rowsOf<T>(resultado)` (exportado de `@agenteschat/db`), no con `.rows as …`.
+- `bun run lint` recorre también cachés ignorados (`.atl/.skill-registry.cache.json` que crean otras herramientas): ahí un JSON minificado rompe el lint con 1 error; formatearlo (`biome check --write .atl/…`) o borrarlo, no viene del repo.
+- **GHCR sin `gh` autenticado**: sondear el manifiesto con token anónimo (`https://ghcr.io/token?scope=repository:auracore-sas/agentes-chat:pull&service=ghcr.io`) y `Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json` cada 20 s; da 404 hasta que termina el build (~5 min) y luego 200.
+- Al conflicto de `WorkspacesPages.tsx` (mobile): reaplicar el guard de **ADR B001** (`me?.user.canCreateWorkspace !== false`) envolviendo la fila `addAccount`; upstream la compactó en una `GroupedRow` de una línea y le quitó el `sub`.
+- Antes de renumerar migraciones mirar `_journal.json` de upstream (`grep -o '"idx": 54[0-9]' …`): en 0.1.42 saltó 0549–0551 y nuestro `0549_records` quedó en su lugar sin tocar; el guard de migraciones compara por `created_at`.
+- El merge puede conflictuar donde las hunks parecían disjuntas (`es.json`/`pt-BR.ts` añadían claves en la misma línea): resolver conservando ambos lados y volver a pasar `bun test packages/i18n/test` (141 tests) y `bun test packages/engine/test/records.test.ts`.

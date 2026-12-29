@@ -106,7 +106,7 @@ Se corre antes de commitear un cambio de la caja. Si falla, no se sube.
 | 3 | Si falta: elegir familia con las cuatro preguntas de la §2 |
 | 4 | Añadir: paquete pinneado → subcomando en el wrapper → entrada en el inventario → skill |
 | 5 | **Definición de hecho**: prueba como usuario sin privilegios, archivo resultante **del usuario**, salida válida (`pdfinfo`, `ffprobe`, `PIL.open`), tiempo medido |
-| 6 | Reconstruir, etiquetar (`office:2026.12`), publicar en el registry privado, actualizar la VPS y registrar en `NEXT_SESSION.md` qué etiqueta corre en qué empresa |
+| 6 | Reconstruir, etiquetar (`office:2026.12`), publicar en el registry privado, actualizar la VPS y registrar en `CHANGELOG.md` (versión/tag) qué etiqueta corre en qué empresa |
 
 ### Prueba mínima obligatoria (no negociable)
 

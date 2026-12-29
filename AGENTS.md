@@ -58,7 +58,7 @@ behaviour changes. Outside contributions come in under the CLA (`CLA.md`).
 
 - La rama de trabajo es **`brand`**. `main` es solo el espejo de `upstream/main` (fast-forward; nada nuestro se
   commitea ahí).
-- **`NEXT_SESSION.md`** primero: estado de la última sesión y el siguiente paso. Al cerrar cada sesión se actualiza.
+- **`NEXT_SESSION.md`** primero: es **volátil** (solo la sesión actual y lo pendiente/sugerido para la siguiente; se reescribe al cerrar). El histórico con tags va en **`CHANGELOG.md`**, las fases/tareas en **`ROADMAP.md`** y las reglas en **`ops/AGENTS.md`** (§7.b). Al cerrar cada sesión se actualizan los cuatro.
 - **`ops/AGENTS.md`** tiene el contrato operativo: la instancia local (puertos, Postgres, runner), cómo se hace la
   marca blanca y qué está prohibido.
 - **Actualizar desde el repositorio oficial y desplegar**: receta paso a paso en `ops/AGENTS.md` §4.b; trabajos

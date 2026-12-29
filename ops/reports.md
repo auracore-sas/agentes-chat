@@ -217,7 +217,7 @@ Nunca: bifurcar `office-files`, meter datos de la empresa en la imagen, ni recom
 | `ops/toolbox/README.md` + `inventory.yml` | La norma y el inventario de capacidades; `check.sh` verifica wrapper ↔ inventario |
 | `ops/new-instance.md` | El runbook de instancia nueva (§7: caja de oficina) |
 | `ops/AGENTS.md` | El contrato; apunta a este archivo |
-| `NEXT_SESSION.md` | Estado de la última sesión y siguiente paso |
+| `NEXT_SESSION.md` | Sesión actual y siguiente paso (volátil; el histórico con tags en `CHANGELOG.md`, las fases en `ROADMAP.md`) |
 | Memoria de Engram (proyecto `agentes-chat`) | Observaciones por tema: `agentes-chat/crear-agente-informes-gerenciales`, `agentes-chat/informes-marca-por-empresa`, `agentes-chat/sales-xls-formato` |
 | La propia instancia | Skill `office-files`, `brand.yml` y carpetas de informe (datos del workspace) |
 
