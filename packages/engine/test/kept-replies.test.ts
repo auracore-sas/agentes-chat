@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import { systemText, textOf } from "@agenteschat/providers";
+import { CHANNEL_JOINED_JOB } from "../src/channel-joins";
+import { addChannelMember, createChannel } from "../src/channels";
 import { heldReplyRead, UNPOSTED_NUDGE } from "../src/continuation";
 import { deliverNotice } from "../src/delivery";
 import { UNHEARD_NOTE } from "../src/executor";
 import { UNPOSTED_ASK } from "../src/hand-off";
 import type { Judge } from "../src/judge";
+import { answerQuestion } from "../src/questions";
 import { closeWorlds, type Turn, type World, world } from "./autonomy/harness";
 import { assertInvariants } from "./autonomy/invariants";
 import { ALL_GITHUB_SCOPES, fakeGithub } from "./tool-fixtures";
@@ -510,6 +513,180 @@ describe("a promise it is sent to keep", () => {
     const after = requestsOf(w, "otto").at(-2) ?? [];
     expect(textOf(after.at(-1)?.content ?? "")).toContain("Posted: they have read your reply above.");
     await assertInvariants(w);
+  });
+
+  describe("worked on and ended without a word", () => {
+    const FIRST = "A exportação do Sul saiu; agora rodo a do Norte e te mando os totais.";
+    const AGAIN = "Falta a do Norte; vou rodar e te mando os totais.";
+    const NOTHING_MORE = "Está tudo na mensagem acima.";
+    const REPORT = "Totais: Sul, 120 linhas; Norte, 80 linhas.";
+    const MORE = { calls: [{ name: "remember", input: { content: "O Norte fecha às quintas.", kind: "fact" } }] };
+    const FOLLOW = {
+      calls: [{ name: "follow_up", input: { minutes: 15, note: "Ver a exportação do Norte.", about: "o Norte" } }],
+    };
+    const run = async (otto: Turn[]) => {
+      const w = await world({
+        agents: ["otto"],
+        judge: {
+          followThrough: (s) => ([FIRST, AGAIN].includes(String(s.reply)) ? "continue" : "done"),
+          heldReply: (s) => ([AGAIN, NOTHING_MORE].includes(String(s.reply)) ? "held" : "reply"),
+        },
+        script: { otto },
+      });
+      await w.say("@otto exporta o Sul e o Norte e me diz os totais");
+      await w.settle();
+      return w;
+    };
+    const posts = async (w: World) => (await w.posts("otto")).map((p) => p.body);
+    const ended = async (w: World) => (await w.runs()).slice(0, 1).flatMap((r) => [r.status, r.error]);
+    /** What the model call `n` (from the end) was told last. */
+    const told = (w: World, n: number) => textOf(requestsOf(w, "otto").at(n)?.at(-1)?.content ?? "");
+
+    test("it is asked once for the answer, which goes out below the promise", async () => {
+      const w = await run([LOOKED, { text: FIRST }, MORE, { text: "" }, { text: REPORT }]);
+      expect(await posts(w)).toEqual([FIRST, REPORT]);
+      expect([await nudges(w, "promise"), await nudges(w, "owed")]).toEqual([1, 1]);
+      expect(told(w, -1)).toContain(FIRST);
+      expect((await w.runs())[0]?.status).toBe("done");
+      await assertInvariants(w);
+    });
+
+    test("with both nudges spent on a promise it only repeated, it is still asked", async () => {
+      const w = await run([LOOKED, { text: FIRST }, MORE, { text: AGAIN }, { text: "" }, { text: REPORT }]);
+      expect(await posts(w)).toEqual([FIRST, REPORT]);
+      expect([await nudges(w, "promise"), await nudges(w, "owed")]).toEqual([2, 1]);
+      // Its repeated words were dropped: it is never told that people read them, nor that it may end without any text.
+      expect(told(w, -2)).toStartWith("Not posted: what you just wrote adds nothing");
+      expect(told(w, -2)).toContain(FIRST);
+      expect(told(w, -2)).not.toContain("end your turn without any text");
+      await assertInvariants(w);
+    });
+
+    test("still nothing: the run failed, never done with only the promise", async () => {
+      const w = await run([LOOKED, { text: FIRST }, MORE, { text: "" }, { text: "" }]);
+      expect(await posts(w)).toEqual([FIRST]);
+      expect((await w.runs())[0]).toMatchObject({ status: "failed", error: "empty_reply" });
+      expect(await nudges(w, "owed")).toBe(1);
+    });
+
+    test("asked, it says its message already gives everything: nothing more is posted, and it is done", async () => {
+      const w = await run([LOOKED, { text: FIRST }, MORE, { text: "" }, { text: NOTHING_MORE }]);
+      expect(await posts(w)).toEqual([FIRST]);
+      expect((await w.runs())[0]?.status).toBe("done");
+      await assertInvariants(w);
+    });
+
+    test("a follow-up brings it back: nothing is asked", async () => {
+      const w = await run([LOOKED, { text: FIRST }, FOLLOW, { text: "" }]);
+      expect(await posts(w)).toEqual([FIRST]);
+      expect(await nudges(w, "owed")).toBe(0);
+      expect((await w.runs())[0]?.status).toBe("done");
+      await assertInvariants(w);
+    });
+
+    test("no work since the promise: it read that its reply may be enough, and ends", async () => {
+      const w = await run([LOOKED, { text: FIRST }, { text: "" }]);
+      expect(await posts(w)).toEqual([FIRST]);
+      expect(await nudges(w, "owed")).toBe(0);
+      expect((await w.runs())[0]?.status).toBe("done");
+      await assertInvariants(w);
+    });
+
+    test("a pass refused because a person wrote meanwhile is no work: nothing is asked", async () => {
+      const w = await world({
+        agents: ["otto"],
+        judge: { followThrough: (s) => (s.reply === FIRST ? "continue" : "done") },
+        route: { "alguém exporta o Sul e o Norte?": { needs: 0.95, scores: { otto: 0.95 } } },
+        script: {
+          otto: ({ n }) =>
+            [
+              { ...LOOKED, hold: n === 1 ? w.say("@otto e me diz os totais") : undefined },
+              { text: FIRST },
+              { calls: [{ name: "pass", input: { reason: "" } }] },
+              { text: "" },
+            ][n - 1],
+        },
+      });
+      await w.say("alguém exporta o Sul e o Norte?");
+      await w.settle();
+      const [pass] = (await w.calls("otto")).filter((c) => c.name === "pass");
+      expect(pass).toMatchObject({ isError: true });
+      expect(pass?.result).toContain("You were addressed directly");
+      expect(await posts(w)).toEqual([FIRST]);
+      expect(await nudges(w, "owed")).toBe(0);
+      expect((await w.runs())[0]?.status).toBe("done");
+      await assertInvariants(w);
+    });
+
+    test("a person's no to what it asked clears the promise: its silence is no failure", async () => {
+      const ASKS = {
+        calls: [
+          {
+            name: "ask_user",
+            input: {
+              question: "Posso exportar o Norte com os clientes inativos?",
+              why: "A planilha do Norte mistura ativos e inativos, e o total muda.",
+              choices: ["Pode", "Não, deixa quieto"],
+            },
+          },
+        ],
+      };
+      const w = await run([LOOKED, { text: FIRST }, ASKS, { text: "" }, { text: "" }]);
+      const [question] = await w.db.select().from(schema.agentQuestions);
+      await answerQuestion({ db: w.db, pubsub: w.f.pubsub }, w.owner.id, w.org.id, question?.id ?? "", {
+        choice: "Não, deixa quieto",
+      });
+      await w.settle();
+      expect(await nudges(w, "owed")).toBe(0);
+      expect(await ended(w)).toEqual(["done", null]);
+      await assertInvariants(w);
+    });
+
+    describe("what it did shows somewhere else", () => {
+      const ELSEWHERE = {
+        calls: [{ name: "post_message", input: { channel: "vendas", text: "Totais: Sul 120, Norte 80." } }],
+      };
+      const REMINDS = {
+        calls: [
+          {
+            name: "schedule_reminder",
+            input: { when: new Date(Date.now() + 2 * 3_600_000).toISOString(), message: "Conferir o Norte." },
+          },
+        ],
+      };
+      const ran = async (otto: Turn[]) => {
+        const w = await world({
+          agents: ["otto"],
+          judge: { followThrough: (s) => (s.reply === FIRST ? "continue" : "done") },
+          script: { otto },
+        });
+        await w.grant("otto", ["schedule:write"]);
+        const vendas = await createChannel(w.db, w.owner.id, w.org.id, { name: "vendas" });
+        await addChannelMember(w.db, w.owner.id, w.org.id, vendas.id, { agentId: w.agents.otto?.id ?? "" });
+        await w.db.delete(schema.outbox).where(eq(schema.outbox.kind, CHANNEL_JOINED_JOB));
+        await w.say("@otto exporta o Sul e o Norte e me diz os totais");
+        await w.settle();
+        return w;
+      };
+
+      for (const [what, call] of [
+        ["a post in another channel", ELSEWHERE],
+        ["a reminder it set", REMINDS],
+      ] as const) {
+        test(`${what}: it is asked to say so once, and its silence is no failure`, async () => {
+          const w = await ran([LOOKED, { text: FIRST }, call, { text: "" }, { text: "" }]);
+          expect((await w.calls("otto")).at(-1)).toMatchObject({ name: call.calls[0]?.name, isError: false });
+          expect(await nudges(w, "owed")).toBe(1);
+          expect(await ended(w)).toEqual(["done", null]);
+          await assertInvariants(w);
+        });
+
+        test(`${what} before the promise says nothing of the work after it: still the run failed`, async () => {
+          const w = await ran([call, { text: FIRST }, MORE, { text: "" }, { text: "" }]);
+          expect(await ended(w)).toEqual(["failed", "empty_reply"]);
+        });
+      }
+    });
   });
 });
 

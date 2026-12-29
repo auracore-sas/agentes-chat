@@ -32,6 +32,7 @@ export * from "./client";
 export * from "./fingerprint";
 export * from "./migration-guard";
 export * from "./pglite";
+export { isAnyOf, planOnce } from "./plan-once";
 export * as schema from "./schema";
 export type { CaptchaAttemptState, CaptchaChallengeKind } from "./schema/captcha";
 export type {
@@ -44,4 +45,5 @@ export type {
   RecordSelectOption,
   RecordTransition,
 } from "./schema/records";
+export * from "./together";
 export * from "./trace";

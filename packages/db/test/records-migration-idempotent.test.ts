@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { migrationsFolder } from "../src/client";
+import { rowsOf } from "../src";
 import { createTestDatabase } from "./pglite";
 
 /**
@@ -17,12 +18,12 @@ test("the records migration re-applies on a database that already has it", async
       const text = statement.trim();
       if (text) await db.execute(sql.raw(text));
     }
-    const [trigger] = (
+    const [trigger] = rowsOf<{ tgname: string }>(
       await db.execute(
         sql`select tgname from pg_trigger where tgname = 'records_history_append_only'
           and tgrelid = '"records"."history"'::regclass`,
-      )
-    ).rows as { tgname: string }[];
+      ),
+    );
     expect(trigger?.tgname).toBe("records_history_append_only");
   } finally {
     await close();
