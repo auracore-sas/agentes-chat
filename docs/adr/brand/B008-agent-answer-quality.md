@@ -53,6 +53,11 @@ the product's value for non-technical chat (the brevity rules stay available as 
 
 ## To refine (before changing code)
 
+- **Update 2026-12-29 (upstream v0.1.42)**: upstream changed `packages/engine/src/auto-model.ts` (a new axis for a
+  person's page shared beside the chat: `PAGE_CRITERIA`, `ACTS_P`, `playsFirst`, `acts`/`thinking`) and
+  `packages/engine/src/context.ts` (+31 lines). `agent-style.ts` (`PLAIN_WORDS_LINE`) and `jev-key.ts` (only
+  `JevOffError` moved to `jev-off.ts`) are unchanged, so the levers below stand; re-run the A/B on 0.1.42 before
+  touching code.
 - Write an **A/B eval set**: 5–10 of the user's own questions (problem solving, proposals, data reading) run in
   DEMO in the same hour with (a) today's configuration and (b) technical style + pinned model; score side by side.
 - Decide where the defaults live: fork config (`AGENT_*` env in `packages/config/src/schema.ts`) or a fork-side

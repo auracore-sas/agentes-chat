@@ -7,6 +7,16 @@ del producto que vienen del repositorio oficial no se repiten aquí: están en s
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con el esquema
 `AAAA.MM` de la rama `brand` (`git tag brand-AAAA.MM`).
 
+## [2026.12.9] - 2026-12-29
+
+### Operación
+- **Upstream v0.1.42**: `upstream/main` `1c8c284421` (174 commits, tags `v0.1.40`–`v0.1.42`) mergeado en `brand` (`f0401c70a3`): 8 conflictos mecánicos (`_journal.json` con `0549_records` + 0552–0561 sin renumerar, `packages/db/src/index.ts`, `access.ts`, `tools/types.ts`, i18n `es`/`pt-BR`, `WorkspacesPages.tsx` con el guard ADR B001, `bun.lock`); 8 migraciones nuevas (0552–0561); sin variables de entorno nuevas; features del fork (RECORDS, `WORKSPACE_CREATE`, `SUDO_HELPERS`, Help oculto) verificadas intactas.
+- **Imagen y despliegue**: `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` construida por `brand-image` y desplegada con `ops/deploy.sh` en **Sivasa DEMO** y **GSF**: health 200 `0.1.42` (`database: ok`), **517 migraciones**, datos y `records` intactos, runners del host activos, WAL-G/PITR de GSF sin tocar, respaldos previos (`2026-12-29T03:08:11Z` y `03:29:52Z`).
+
+### Corregido
+- **i18n de RECORDS**: las descripciones de `records_update` y `records_create_table` dejan de usar `;` y `—` (regla `plain-marks` nueva de upstream) en los 12 locales, `en.ts`, `pt-BR.ts` y zh-Hans (`；`).
+- **Test de `0549_records`**: `records-migration-idempotent.test.ts` lee las filas con `rowsOf()` porque `db.execute` pasó a devolver `unknown`.
+
 ## [2026.12.8] - 2026-12-27
 
 ### Corregido

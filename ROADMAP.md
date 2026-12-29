@@ -8,8 +8,10 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 
 ---
 
-## Estado actual (2026-12-15)
+## Estado actual (2026-12-29)
 
+- [x] **Upstream al día (v0.1.42)**: `upstream/main` `1c8c284421` mergeado en `brand` (`f0401c70a3`) y desplegado en **Sivasa DEMO** y **GSF** con `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` (health 200 0.1.42, 517 migraciones, `records` y PITR intactos, runners activos). Detalle y pendientes en `NEXT_SESSION.md`.
+- [x] **RECORDS (ADR B005)**: almacén de registros tipados con 17 herramientas `records_*`, auditoría append-only, scopes y grants; desplegado en ambas instancias.
 - [x] Clon limpio en `63be05b3` (10-dic 22:14), ramas `main` (espejo de `upstream/main`) y `brand` (nuestros commits).
 - [x] `ops/update-upstream.sh` + `ops/README.md` + `ops/AGENTS.md` (contrato para agentes).
 - [x] Instancia local: `agentes-pg` (PG 18.7 + pgvector) en `127.0.0.1:55432`, API `:3000`, web `:5173`.

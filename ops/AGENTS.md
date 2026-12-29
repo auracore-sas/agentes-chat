@@ -137,6 +137,24 @@ Si hay conflictos, resolver según la tabla del punto 3, `git add -A && git comm
 siguen las features del fork: Help oculto (`CommandMenu.tsx` sin `useHelpItems` y `.sidebar__help` en `layout.css`),
 `WORKSPACE_CREATE` en `schema.ts`, `SUDO_HELPERS` en `command-policy.ts` y ADRs `B001`/`B002`.
 
+**Conflictos vistos en 0.1.42 (2026-12-29)** — esperables en cada update que toque esas zonas:
+
+| Archivo | Nuestro | Resolución |
+|---|---|---|
+| `packages/db/migrations/meta/_journal.json` | `0549_records` | queda donde está (upstream **saltó 0549–0551**); unir 0552–0561 por `idx` |
+| `packages/db/src/index.ts` | exporta tipos de `schema/records` | conservar ambos exports |
+| `packages/engine/src/access.ts` | grupos `records:read/write/admin` | conservar ambos (`vault_make_server_key` + records) |
+| `packages/engine/src/tools/types.ts` | `alwaysAsks`, `sensitiveInput` | conservar ambos (`left()` + nuestros campos) |
+| `packages/i18n/src/locales/es.json`, `pt-BR.ts` | claves de records | conservar ambos lados; revisar `bun test packages/i18n/test` |
+| `apps/mobile/.../WorkspacesPages.tsx` | guard ADR B001 | envolver la fila `addAccount` con `me?.user.canCreateWorkspace !== false` |
+| `bun.lock` | — | tomar el de upstream y `bun install --frozen-lockfile` |
+
+Reglas nuevas de upstream que costaron un gate: **`plain-marks`** (las palabras no llevan `;` ni `—`; también el
+`；` de zh-Hans — corregir textos propios en los 12 locales antes del gate) y **`db.execute` devuelve `unknown`**
+(leer filas con `rowsOf<T>()` de `@agenteschat/db`, no con `.rows as …`). `bun run lint` también revisa cachés
+ignorados (`.atl/.skill-registry.cache.json`): si aparece un error de formato ahí, formatearlo o borrarlo. Antes de
+renumerar una migración, comprobar en `_journal.json` de upstream qué `idx` quedaron libres.
+
 **2 · Gate rápido (≈10 min, nunca la suite completa en paralelo: §5.b)**
 ```sh
 bun run check:boundaries && bun run check:migrations && bun run lint && bun run typecheck
@@ -151,7 +169,9 @@ Errores de `typecheck` solo cuentan si están en archivos **distintos** a `upstr
 git push origin brand              # dispara brand-image.yml → ghcr.io/auracore-sas/agentes-chat:brand-<sha7>
 ```
 Sondear el tag cada 15 s con el header `Accept` correcto (§5.b); retornar apenas dé 200. Si `gh` no tiene sesión, no
-sondear a ciegas: pedir al usuario ver Actions o que haga `gh auth login`.
+sondear a ciegas: pedir al usuario ver Actions o que haga `gh auth login`; alternativa verificada el 2026-12-29: token
+anónimo `https://ghcr.io/token?scope=repository:auracore-sas/agentes-chat:pull&service=ghcr.io` + `Accept` del
+manifiesto (404 hasta que termina el build, ~5 min, luego 200).
 
 **4 · Canario (≈3–4 min por instancia: pull de ~5,3 GB en la VPS)**
 ```sh
