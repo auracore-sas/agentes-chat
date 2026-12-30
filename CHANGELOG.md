@@ -9,6 +9,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 `brand-AAAA.MM.N` anotado en su encabezado (el tag apunta al commit de cierre de esa versión); el estado actual de
 las instancias y las fases están en `ROADMAP.md`, y la sesión en curso en `NEXT_SESSION.md`.
 
+## [2026.12.12] - 2026-12-30 · tag `brand-2026.12.12`
+
+### Operación
+- **Upstream v0.1.44**: `upstream/main` `0f1799c967` (116 commits, tags `v0.1.43`/`v0.1.44`, Android 0.1.44, iOS 0.1.41, extensión 0.3.1)
+  mergeado en `brand` (`aa6e6a60d3`). 5 migraciones nuevas reales (`0562_cli_releases_agents`,
+  `0563_server_calls`, `0564_department_budget`, `0565_agent_mail_signature`, `0567_connection_resources`), 21 archivos
+  del runner, `bun.lock` con React Native `0.88.2`; variables nuevas opcionales `CONNECTOR_REVIEW_USER_IDS`,
+  `AGENT_MAIL_SIGNATURE_ORGS`, `CALLS_SERVICE_URL`. Conflictos esperados solo en `MeScreen.tsx` y `logic.ts`,
+  resueltos conservando `HELP_SHOWN` y la lógica de afiliados de upstream; en la marca se **oculta la nueva fila
+  «Afiliados» del programa Cloud** (enlace a agentees.chat) y se mantiene la Ayuda oculta. `chore`: imports del test
+  `records-migration-idempotent` reordenados (`9ef0914a9d`).
+- **Gate**: `boundaries`, `migrations` y `lint` OK (tras borrar artefactos `android/build` de la compilación del APK,
+  que Biome escanea aunque git los ignore); tests enfocados en verde (RECORDS, i18n 142, workspace-create, help-menu,
+  settings-nav, móvil help/menu/me/blank/server-choice/app-id/native-build). `typecheck` solo reporta 4 errores
+  preexistentes de upstream en `apps/server/runner/{chrome-install,cli-copies,maestri-wire}.ts`, idénticos a
+  `upstream/main`.
+- **Despliegue DEMO (Sivasa)**: imagen `ghcr.io/auracore-sas/agentes-chat:brand-9ef0914` en `sivasa.glix.work`:
+  respaldo `2026-12-30T13:51:40Z`, health 200 `0.1.44`, **522 migraciones**, datos intactos (6 agentes · 18 canales ·
+  260 mensajes), `records` con 5 tablas / 2 filas / 9 de historial, runner del host actualizado y activo, CSS
+  `sidebar__help` presente (Ayuda oculta). **GSF queda en 0.1.42** (`brand-f0401c7`) hasta aprobar el resto.
+- **Observación DEMO**: su `.env` tiene `TERMS_URL=https://terms.glix.work` y `PRIVACY_URL=https://privacy.glix.work`,
+  que no responden (código 000); en un APK que apunte a DEMO los enlaces de políticas del alta/inicio saldrían desde
+  la configuración del servidor salvo quitarlos del `.env`, publicarlos o ocultarlos en código.
+
 ## [2026.12.11] - 2026-12-29 · tag `brand-2026.12.11`
 
 ### App móvil (Android, uso interno)

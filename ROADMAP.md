@@ -10,11 +10,11 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 
 ---
 
-## Estado actual (2026-12-29)
+## Estado actual (2026-12-30)
 
-- [x] **Upstream al día**: `upstream/main` `1c8c284421` (v0.1.42) mergeado en `brand` (`f0401c70a3`) y desplegado en
-      las dos instancias con `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` (health 200 0.1.42, 517 migraciones).
-      Histórico de cada versión y tag en `CHANGELOG.md`.
+- [x] **Upstream al día**: `upstream/main` `0f1799c967` (v0.1.44) mergeado en `brand` (`aa6e6a60d3`, + `9ef0914a9d`);
+      **DEMO ya en `0.1.44`** (`brand-9ef0914`, 522 migraciones) y **GSF pendiente de desplegar** (sigue `0.1.42`,
+      `brand-f0401c7`). Histórico de cada versión y tag en `CHANGELOG.md`.
 - [x] **RECORDS (ADR B005)**: almacén de registros tipados con 17 herramientas `records_*`, auditoría append-only,
       scopes y grants; v1 y fix v2 desplegados en ambas instancias.
 - [x] **Herramientas y operación**: `ops/update-upstream.sh`, `ops/deploy.sh` + inventario, GHCR/Actions, manuales en
@@ -24,19 +24,21 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 - [x] **Documentación viva**: `NEXT_SESSION.md` volátil, `CHANGELOG.md` con tags, este ROADMAP, reglas en
       `ops/AGENTS.md` (§7.b, §8). Cero artefactos generados dentro del repositorio: `git status` limpio.
 - [x] **App móvil Android (marca del fork, uso interno)**: Ayuda oculta igual que en la web (botón `?` del menú, fila
-      en «Vocé», búsqueda de ajustes) y build sin servidor por defecto que abre en el escáner QR. APK 0.1.43
-      (`chat.agentes.app`, firma debug local, arm64 + armv7) en `~/Downloads/agentes-interno-0.1.43.apk`, fuera de
-      Google Play; receta en `ops/AGENTS.md` §8.
+      en «Vocé», búsqueda de ajustes), fila «Afiliados Cloud» oculta y build sin servidor por defecto que abre en el
+      escáner QR. APK 0.1.43 (`chat.agentes.app`, firma debug local, arm64 + armv7) en `~/Downloads/agentes-interno-0.1.43.apk`,
+      fuera de Google Play; receta en `ops/AGENTS.md` §8. **Pendiente recompilar el APK 0.1.44** (el usuario lo dejó
+      para después de la actualización).
 
-## Estado de las instancias (2026-12-29)
+## Estado de las instancias (2026-12-30)
 
 | Instancia | URL | Host SSH | Imagen desplegada | Datos (aprox.) | Notas |
 |---|---|---|---|---|---|
-| **Sivasa (DEMO)** | https://sivasa.glix.work | `glix-demo` (Hostinger) | `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` | 6 agentes · 18 canales · 238 mensajes · `records` con 5 tablas | 0.1.42, 517 migraciones, runner host activo, respaldo diario 03:30 UTC; sin PITR (DEMO) |
-| **GSF** | https://agentes.powerfin.xyz | `gsf` (Contabo) | `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` | 3 agentes · 57 canales · 1.375 mensajes · `records` con 5 tablas | 0.1.42, 517 migraciones, runner host activo, respaldo diario + **PITR/WAL-G (R2)** |
+| **Sivasa (DEMO)** | https://sivasa.glix.work | `glix-demo` (Hostinger) | `ghcr.io/auracore-sas/agentes-chat:brand-9ef0914` | 6 agentes · 18 canales · 260 mensajes · `records` con 5 tablas | 0.1.44, 522 migraciones, runner host activo, respaldo diario 03:30 UTC; sin PITR (DEMO) |
+| **GSF** | https://agentes.powerfin.xyz | `gsf` (Contabo) | `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` | 3 agentes · 57 canales · 1.375 mensajes · `records` con 5 tablas | **0.1.42**, 517 migraciones, runner host activo, respaldo diario + **PITR/WAL-G (R2)**; pendiente desplegar `brand-9ef0914` |
 
 - **Sivasa**: `WORKSPACE_CREATE=owner`, `ALLOW_SIGNUP=false`, marca de nivel A (acento `#c07d0b`, logo, sin feedback ni
-  telemetría, `PRIVACY_URL`/`TERMS_URL`/`SUPPORT_EMAIL`), correo SMTP del cPanel propio, Help oculto; gobernanza: solo
+  telemetría, `SUPPORT_EMAIL`; `PRIVACY_URL`/`TERMS_URL` apuntan a `terms.glix.work`/`privacy.glix.work`, que no
+  responden — quitar del `.env` o publicarlos), correo SMTP del cPanel propio, Help oculto; gobernanza: solo
   owner y rol `Admin` crean/editan agentes. El computador de los agentes es el propio VPS (modo sistema, un UID por
   agente). Plan de implementación SIVASA enviado 2026-12-24 (producción 8-ene-2027; ver «Fases activas»).
 - **GSF**: `WORKSPACE_CREATE=owner`, `SOURCE_URL` al fork, SMTP del cPanel propio, contexto de Corporación SF cargado,
