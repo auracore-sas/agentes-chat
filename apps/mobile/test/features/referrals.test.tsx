@@ -24,16 +24,12 @@ test("Affiliates shows only where the server has a referral service", () => {
   expect(offersReferrals({ ...server, referralsUrl: "https://refer.example.com" })).toBe(true);
 });
 
-test("on a self-hosted server an owner's Android opens the Cloud's affiliate program, asking the server nothing", async () => {
+test("hidden in this brand: self-hosted servers show no Cloud affiliate row on Android, owner or member, nor on iPhone", async () => {
   Platform.OS = "android";
   const { state } = await show(<MeScreen />, { state: selfHosted() });
-  await press("Affiliates");
-  expect(phone.links).toEqual(["https://app.agentes.chat/refer"]);
+  expect(pressable("Affiliates")).toBeNull();
+  expect(phone.links).toEqual([]);
   expect(asked(state, "account.referralsLink")).toEqual([]);
-});
-
-test("a member there has no such row, nor has an iPhone, which leads to no paid service", async () => {
-  Platform.OS = "android";
   const member = selfHosted();
   meWithRole(member, ["configure"]);
   await show(<MeScreen />, { state: member });

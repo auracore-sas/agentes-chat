@@ -34,7 +34,6 @@ import {
   useTasksUnread,
   useUnreadThreads,
 } from "@agenteschat/client";
-import { CLOUD_AFFILIATES_URL, showsCloudAffiliates } from "@agenteschat/client/lib/about";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
 import {
@@ -2771,16 +2770,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
             {t("referrals.open")}
           </MenuItem>
         )}
-        {showsCloudAffiliates(server, org) && (
-          <MenuItem
-            icon="coin"
-            hint={<Icon name="external" size={14} inline />}
-            // No referrer: the Cloud never learns this server's address.
-            onSelect={() => window.open(CLOUD_AFFILIATES_URL, "_blank", "noopener,noreferrer")}
-          >
-            {t("referrals.open")}
-          </MenuItem>
-        )}
+        {/* Fork (brand): no link to agentes.chat Cloud's affiliate program in our white-label apps. */}
         {/* What a sign-in page's code points to: one click from the name, not three pages deep (ADR 0265). */}
         <MenuItem icon="phone" onSelect={openAfter(() => setPhone(true), OpenOnPhoneDialog.load)}>
           {t("openOnPhone.title")}

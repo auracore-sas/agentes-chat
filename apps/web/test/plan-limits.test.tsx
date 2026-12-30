@@ -206,7 +206,6 @@ describe("the account menu", () => {
       expect(names(await openMenu()).slice(1)).toEqual([
         "Definir status",
         "Configurações",
-        "Afiliados",
         "Abrir em outro dispositivo",
         "Sair",
       ]);

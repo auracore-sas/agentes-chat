@@ -55,7 +55,7 @@ describe("Afiliados in the account menu", () => {
     expect(left).toEqual(["https://refer.example.com/link?t=v1"]);
   });
 
-  test("a self-hosted server: its owner opens the Cloud's affiliate program, asking this server nothing", async () => {
+  test("hidden in this brand: a self-hosted server's owner is offered no Cloud affiliate link", async () => {
     const opened: unknown[][] = [];
     const original = window.open;
     window.open = ((...args: unknown[]) => {
@@ -66,12 +66,8 @@ describe("Afiliados in the account menu", () => {
       const state = seedState({ authConfig: { cloud: false } });
       await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
       await settle(6);
-      const menu = await openMenu();
-      const items = names(menu);
-      expect(items[items.indexOf("Configurações") + 1]).toBe("Afiliados");
-      within(menu).getByRole("menuitem", { name: "Afiliados" }).focus();
-      await press("Enter");
-      expect(opened).toEqual([["https://app.agentes.chat/refer", "_blank", "noopener,noreferrer"]]);
+      expect(names(await openMenu())).not.toContain("Afiliados");
+      expect(opened).toEqual([]);
       expect(minted(state)).toEqual([]);
     } finally {
       window.open = original;
