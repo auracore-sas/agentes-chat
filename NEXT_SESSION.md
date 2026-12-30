@@ -15,10 +15,14 @@
   «Afiliados» del programa Cloud. Gate OK salvo 4 errores de `typecheck` preexistentes de upstream en archivos del
   runner (`runner/{chrome-install,cli-copies,maestri-wire}.ts`, idénticos a `upstream/main`). Test
   `records-migration-idempotent` reordenado para lint (`9ef0914a9d`).
-- **Desplegado solo en DEMO (Sivasa)**: `brand-9ef0914` → health 200 `0.1.44`, **522 migraciones**, datos intactos
+- **Desplegado solo en DEMO (Sivasa)**: `brand-39b50f2` → health 200 `0.1.44`, **522 migraciones**, datos intactos
   (6 agentes · 18 canales · 260 mensajes), `records` 5 tablas / 2 filas / 9 historial, runner del host actualizado y
-  activo, Ayuda oculta verificada en el CSS (`sidebar__help`). Respaldo `2026-12-30T13:51:40Z` y `.env.bak-20261230T135330Z`.
-- **GSF sin tocar**: sigue en `0.1.42` (`brand-f0401c7`), pendiente de aprobación para desplegar `brand-9ef0914`.
+  activo, Ayuda oculta verificada en el CSS (`sidebar__help`). Respaldos `2026-12-30T13:51:40Z` y
+  `.env.bak-20261230T140704Z`.
+- **Enlace «Afiliados» del programa Cloud oculto en web y móvil** (`39b50f27bc`): en web se quitó del menú de cuenta
+  (`Sidebar.tsx`) y se actualizaron sus tests; en móvil ya se había ocultado la fila en el merge. El `/refer` propio del
+  servidor y `showsCloudAffiliates` siguen intactos.
+- **GSF sin tocar**: sigue en `0.1.42` (`brand-f0401c7`), pendiente de aprobación para desplegar `brand-39b50f2`.
 - **Android/Build móvil en pausa** (pedido del usuario): el APK 0.1.44 se recompila después. Se borraron
   `apps/mobile/android` y `apps/mobile/modules/*/android/build` (generados por la compilación anterior) porque Biome
   los escanea y rompía `lint`; son regenerables con `expo prebuild`. JDK 17 ya instalado.
@@ -29,8 +33,8 @@
 
 ## Pendiente / siguiente sesión (por orden)
 
-1. **(tú + yo)** Validar DEMO 0.1.44 y, si va bien, desplegar **GSF** con
-   `ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-9ef0914 --only gsf` (respaldo + migraciones 517→522 +
+1. **(tú + yo)** Validar DEMO 0.1.44 (ya revisada) y desplegar **GSF** con
+   `ops/deploy.sh --tag ghcr.io/auracore-sas/agentes-chat:brand-39b50f2 --only gsf` (respaldo + migraciones 517→522 +
    runner + health; mismo chequeo de datos y `records`).
 2. **(yo, cuando lo pidas)** Recompilar el **APK interno 0.1.44**: `EXPO_PUBLIC_API_URL="" APP_VARIANT=production
    APP_PLATFORM=android APP_ID=chat.agentes.app` en prebuild y Gradle con JDK 17 (receta y trampas en `ops/AGENTS.md`

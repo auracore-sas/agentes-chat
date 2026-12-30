@@ -13,8 +13,8 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 ## Estado actual (2026-12-30)
 
 - [x] **Upstream al día**: `upstream/main` `0f1799c967` (v0.1.44) mergeado en `brand` (`aa6e6a60d3`, + `9ef0914a9d`);
-      **DEMO ya en `0.1.44`** (`brand-9ef0914`, 522 migraciones) y **GSF pendiente de desplegar** (sigue `0.1.42`,
-      `brand-f0401c7`). Histórico de cada versión y tag en `CHANGELOG.md`.
+      **DEMO ya en `0.1.44`** (`brand-39b50f2`, Afiliados Cloud oculto, 522 migraciones) y **GSF pendiente de
+      desplegar** (sigue `0.1.42`, `brand-f0401c7`). Histórico de cada versión y tag en `CHANGELOG.md`.
 - [x] **RECORDS (ADR B005)**: almacén de registros tipados con 17 herramientas `records_*`, auditoría append-only,
       scopes y grants; v1 y fix v2 desplegados en ambas instancias.
 - [x] **Herramientas y operación**: `ops/update-upstream.sh`, `ops/deploy.sh` + inventario, GHCR/Actions, manuales en
@@ -33,7 +33,7 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 
 | Instancia | URL | Host SSH | Imagen desplegada | Datos (aprox.) | Notas |
 |---|---|---|---|---|---|
-| **Sivasa (DEMO)** | https://sivasa.glix.work | `glix-demo` (Hostinger) | `ghcr.io/auracore-sas/agentes-chat:brand-9ef0914` | 6 agentes · 18 canales · 260 mensajes · `records` con 5 tablas | 0.1.44, 522 migraciones, runner host activo, respaldo diario 03:30 UTC; sin PITR (DEMO) |
+| **Sivasa (DEMO)** | https://sivasa.glix.work | `glix-demo` (Hostinger) | `ghcr.io/auracore-sas/agentes-chat:brand-39b50f2` | 6 agentes · 18 canales · 260 mensajes · `records` con 5 tablas | 0.1.44, 522 migraciones, runner host activo, respaldo diario 03:30 UTC; sin PITR (DEMO); Afiliados Cloud oculto en web y móvil |
 | **GSF** | https://agentes.powerfin.xyz | `gsf` (Contabo) | `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` | 3 agentes · 57 canales · 1.375 mensajes · `records` con 5 tablas | **0.1.42**, 517 migraciones, runner host activo, respaldo diario + **PITR/WAL-G (R2)**; pendiente desplegar `brand-9ef0914` |
 
 - **Sivasa**: `WORKSPACE_CREATE=owner`, `ALLOW_SIGNUP=false`, marca de nivel A (acento `#c07d0b`, logo, sin feedback ni

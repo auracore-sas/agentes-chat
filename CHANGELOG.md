@@ -9,6 +9,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 `brand-AAAA.MM.N` anotado en su encabezado (el tag apunta al commit de cierre de esa versión); el estado actual de
 las instancias y las fases están en `ROADMAP.md`, y la sesión en curso en `NEXT_SESSION.md`.
 
+## [2026.12.13] - 2026-12-30 · tag `brand-2026.12.13`
+
+### Marca blanca
+- **Enlace «Afiliados» de agentes.chat Cloud oculto también en la web**: el ítem que upstream agregó al menú de cuenta
+  (`Sidebar.tsx`, `AccountMenu`) para dueños de servidores self-hosted ya no se pinta (`39b50f27bc`); los tests de
+  menú (`referrals`, `profile-menu`, `sidebar-personal`, `plan-limits`) y el de móvil (`referrals.test.tsx`) ahora
+  verifican que la fila no aparece. La lógica `showsCloudAffiliates`/`offersCloudAffiliates` y el `/refer` propio del
+  servidor quedan intactos.
+- **Desplegado en DEMO (Sivasa)**: `ghcr.io/auracore-sas/agentes-chat:brand-39b50f2` → health 200 `0.1.44`,
+  522 migraciones, datos intactos (6 agentes · 18 canales · 260 mensajes), `records` 5 tablas, runner activo;
+  respaldo `.env.bak-20261230T140704Z`. **GSF sigue en 0.1.42** (`brand-f0401c7`).
+
 ## [2026.12.12] - 2026-12-30 · tag `brand-2026.12.12`
 
 ### Operación
