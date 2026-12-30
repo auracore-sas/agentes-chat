@@ -154,6 +154,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     usesAppleSignIn: true,
     ...(linkHost ? { associatedDomains: [`applinks:${linkHost}`] } : {}),
     config: { usesNonExemptEncryption: false },
+    // The clock and the battery take the look the app asks of them (`StatusBar`) through its controllers alone: iOS 27
+    // hears an app built with its SDK no other way (patches/expo-screen-orientation).
+    infoPlist: { UIViewControllerBasedStatusBarAppearance: true },
   },
   android: {
     package: `${appId}${suffix}`,

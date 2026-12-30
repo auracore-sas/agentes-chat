@@ -217,6 +217,7 @@ function Rest() {
             onPress={() => referrals.mutate()}
           />
         ) : null}
+        {/* Fork (brand): no link to agentes.chat Cloud's affiliate program in our white-label apps. */}
         {showsAbout(server) ? row("/me/about", "info", t("settings.section.about")) : null}
       </GroupedList>
       <Gap />

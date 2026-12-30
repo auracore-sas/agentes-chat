@@ -42,6 +42,7 @@ import {
   callStep,
   captchaJobHandlers,
   captchaReporter,
+  checkGroupBudget,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
@@ -191,6 +192,7 @@ import {
   resolveSummaryModel,
   type SandboxDeps,
   type ScheduleReader,
+  type ServerCalls,
   type ServerModel,
   type SiteIcons,
   type SkillDeps,
@@ -278,6 +280,8 @@ export interface EngineOptions {
   };
   /** Error reports (ADR 0104) for failures nothing logs: learning's (`reportLearnFailure`). */
   errors?: ErrorReporter;
+  /** Calls through agentes.chat's voice service (`serverCallsOf`); absent: this server has no id to ask with. */
+  serverCalls?: ServerCalls;
   /** Tests: where integration apps' webhooks are sent (default: `outboundFetch`). */
   integrationFetch?: typeof fetch;
 }
@@ -286,6 +290,7 @@ export interface EngineOptions {
 export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
   on: config.CLI_RELEASES,
   channel: config.CLI_CHANNEL,
+  agentsFollow: !config.OPERATOR_API_TOKEN,
 });
 
 /** The embeddings servers the settings name; undefined when they name none, and search goes on words alone. */
@@ -326,10 +331,12 @@ export function buildEngine(o: EngineOptions) {
     keyWrappers,
     providers: o.modelProviders,
     platformCredentials: adapters.platformCredentials,
+    platformKeysAreOwn: !isAgentesCloud(config.PUBLIC_URL),
     onBudgetThreshold: async (e) => {
       await notifyOwnerOnBudget(adapters.pubsub, db)(e);
       await queueBudgetEmail(db, config.PUBLIC_URL, e);
     },
+    onGroupSpend: (e) => checkGroupBudget(db, e),
     embeddings,
     errors: o.errors,
   });
@@ -1211,6 +1218,7 @@ export function buildEngine(o: EngineOptions) {
     : undefined;
   const jobDeps: JobDeps = {
     calls,
+    serverCalls: o.serverCalls,
     feedbackBlobs: adapters.platformBlobs,
     feedbackFetch: o.http,
     accountEmails: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, support: config.SUPPORT_EMAIL } : null,

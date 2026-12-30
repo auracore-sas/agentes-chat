@@ -76,6 +76,7 @@ import { REQUEST_EDGES, SPACE, TOOL_H } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { SparkCheck } from "@/ui/SparkCheck";
 import { os } from "@/ui/Text";
+import { drawnAt } from "@/ui/text-scale";
 import { weightOn, weights } from "@/ui/type-scale";
 import { waitingApprovals } from "../approvals/logic";
 import { approvalTitleText } from "../approvals/parts";
@@ -863,7 +864,7 @@ export function AskCard({
   const quietSize = said ? chatQuietOf(said, page) : null;
   // The title's first line as the system's text size draws it (a conversation's words grow up to their cap).
   const { fontScale } = useWindowDimensions();
-  const titleLineHeight = (titleSize?.lineHeight ?? TITLE_LINE) * Math.min(fontScale, CHAT_TEXT_MAX_SCALE);
+  const titleLineHeight = drawnAt(titleSize?.lineHeight ?? TITLE_LINE, Math.min(fontScale, CHAT_TEXT_MAX_SCALE));
   // What titles it (`askTitleOf`): what it asks for, the agent's words when they are what it asks, or its kind.
   const titled = askTitleOf({ kind, heading: Boolean(heading), lead, headless });
   const leadTitles = titled === "lead";
@@ -1532,7 +1533,8 @@ export function AskDone({
 /**
  * A request still waiting for someone, as one pill like the decided ones (`AskDone`), never a card: its sentence in
  * ink. Waiting for the viewer (`forMe`), the breathing square as its mark and what it asks for as an
- * `EventPillAction primary` ("Connect", "Continue now"), the other actions plain; for someone else, `mark` quiet and no
+ * `EventPillAction primary` ("Connect", "Continue now"), the other actions and a side offer ("Use another AI") plain, so
+ * the line stays as tall as its words; for someone else, `mark` quiet and no
  * main action. What the sentence leaves out (the agent's why, an address, a command, who may press) goes `below`, in
  * `EventPillText`.
  */

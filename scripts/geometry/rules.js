@@ -192,13 +192,19 @@
     return { left: Math.min(...rects.map((r) => r.left)), right: Math.max(...rects.map((r) => r.right)) };
   };
 
-  /** A text node in `box` laid out on more than one line. */
+  /** Words in `box` laid out on more than one line: a text node's, or a sentence's that breaks beside a name in it. */
   const wraps = (box) => {
     const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!n.textContent.trim()) continue;
       const tops = new Set([...textRange(n).getClientRects()].map((r) => Math.round(r.top)));
       if (tops.size > 1) return true;
+      const sentence = n.parentElement;
+      if (sentence.childElementCount === 0 || /flex|grid/.test(style(sentence).display)) continue;
+      const pieces = [];
+      const inside = document.createTreeWalker(sentence, NodeFilter.SHOW_TEXT);
+      for (let p = inside.nextNode(); p; p = inside.nextNode()) if (p.textContent.trim()) pieces.push(...textRects(p));
+      if (lineCount(pieces) > 1) return true;
     }
     return false;
   };
@@ -1025,9 +1031,9 @@
       // where the app draws them on Windows (`.ac-winbtn`, and `.cover__winbtn` on the cover, which loads no kit) are
       // Windows' size, 46 wide and as tall as the bar (ADR 0306).
       // The call card's buttons share its row's width, as a segmented control's parts do (ADR 0260 addendum of
-      // 2026-12-17).
+      // 2026-12-17). A picture picker's tile has its pictures' shape, also with an icon where a picture will be.
       const parts =
-        "[role=combobox],[aria-haspopup=listbox],.ac-select__trigger,.ac-seg__item,[role=tab],[role=radio],.cnv-bar__pick,.sl-tools__pair > .sl-tools__open,.ac-split > .ac-btn--icon:not(:first-child),.ac-voice-toggle__more,.ac-voice-conn__acts > .ac-btn,.ac-winbtn,.cover__winbtn";
+        "[role=combobox],.ac-picture-tile,[aria-haspopup=listbox],.ac-select__trigger,.ac-seg__item,[role=tab],[role=radio],.cnv-bar__pick,.sl-tools__pair > .sl-tools__open,.ac-split > .ac-btn--icon:not(:first-child),.ac-voice-toggle__more,.ac-voice-conn__acts > .ac-btn,.ac-winbtn,.cover__winbtn";
       for (const el of document.querySelectorAll("button,a.ac-btn,[role=button]")) {
         if (!seen(el) || el.matches(parts) || hasWords(el)) continue;
         // One glyph: two side by side (a face and a +) are a pill of their own.
@@ -2042,8 +2048,9 @@
      */
     fieldwidth(out) {
       const LABEL = ".ac-field__label,.ac-field__label-row,.ac-hintline";
+      // A row of pictures to pick one of is as tall as its pictures.
       const TOGGLE =
-        "[role=checkbox],[role=radio],[role=switch],[role=radiogroup],input[type=checkbox],input[type=radio]";
+        "[role=checkbox],[role=radio],[role=switch],[role=radiogroup],input[type=checkbox],input[type=radio],.ac-picture-tile";
       const heightOf = (c) => {
         const h = c.getBoundingClientRect().height;
         if (c.matches("textarea") || c.querySelector("textarea")) return h;
@@ -2486,18 +2493,23 @@
     },
     /** Optional logos, actions or switches must not move the other columns in an aligned settings section. */
     settingcols(out) {
+      const ACTION = ".ac-setrow__end > :not(.ac-switch, .ac-more, .ac-setrow__value)";
       for (const section of document.querySelectorAll(".ac-section--aligned")) {
         const rtl = style(section).direction === "rtl";
+        // Narrow, the actions stand under the titles, on one start edge instead of one end edge.
+        const under = (el) =>
+          el.getBoundingClientRect().top >=
+          el.closest(".ac-setrow").querySelector(".ac-setrow__title").getBoundingClientRect().bottom;
         for (const [selector, edge] of [
           [".ac-setrow__text .ac-setrow__title", rtl ? "right" : "left"],
-          [".ac-setrow__end > :not(.ac-switch, .ac-more, .ac-setrow__value)", rtl ? "left" : "right"],
+          [ACTION, rtl ? "left" : "right"],
           [".ac-setrow__end:has(> .ac-switch) > .ac-setrow__value", rtl ? "left" : "right"],
           [".ac-setrow__end > .ac-switch", rtl ? "left" : "right"],
         ]) {
           let first;
           for (const el of section.querySelectorAll(`:scope > .ac-setrow > ${selector}`)) {
             if (!seen(el)) continue;
-            const x = el.getBoundingClientRect()[edge];
+            const x = el.getBoundingClientRect()[selector === ACTION && under(el) ? (rtl ? "right" : "left") : edge];
             first ??= x;
             const px = Math.abs(x - first);
             if (px > 0.5) out.push({ rule: "settingcols", node: el, el: sig(el), box: sig(section), px });
@@ -3802,6 +3814,29 @@
       }
     },
     /**
+     * A quiet word button right after a small plated one, last in a card's line of buttons (`.ac-card > .ac-acts`), has
+     * that one's room around its words: its plate, shown on hover, is never the narrow one of the two.
+     */
+    quietpad(out) {
+      for (const el of document.querySelectorAll(
+        ".ac-card > .ac-acts > .ac-btn--sm:not(.ac-btn--ghost,.ac-btn--icon) + .ac-btn--sm.ac-btn--ghost:last-child:not(.ac-btn--icon,[aria-pressed])",
+      )) {
+        const plated = el.previousElementSibling;
+        if (!seen(el) || !seen(plated) || !sameLine(el.getBoundingClientRect(), plated.getBoundingClientRect()))
+          continue;
+        const short = parseFloat(style(plated).paddingLeft) - parseFloat(style(el).paddingLeft);
+        if (short > 0.5)
+          out.push({
+            rule: "quietpad",
+            node: el,
+            el: sig(el),
+            box: sig(plated),
+            px: +short.toFixed(1),
+            text: words(el),
+          });
+      }
+    },
+    /**
      * A ghost at an end of a row of actions (`.ac-acts`) reaches out by its plate, so its icon or words sit on the
      * row's padding line: its plate, shown on hover, still stands `EDGE_MIN` from the sides of the row or card around
      * it. A padding thinner than the plate and those 8 puts the plate on the edge. Where something hovers (a pointer's
@@ -4133,8 +4168,10 @@
       };
       const control = (el) => el.matches(CONTROL) || !!el.querySelector(CONTROL);
       for (const row of document.body.querySelectorAll("*")) {
-        // A settings row's end (its value, its control) stays on the row's end side, under the words or not.
-        if (!seen(row) || row.matches(".ac-setrow")) continue;
+        if (!seen(row)) continue;
+        // Words and what they name (a setting's value or control): the words fill their line, and what is under them, a
+        // lone control too, starts at their edge.
+        const named = row.matches(".ac-setrow, .ac-actrow, .ac-access__row");
         const s = style(row);
         if (!s.display.includes("flex") || s.flexDirection !== "row" || s.flexWrap !== "wrap" || s.direction === "rtl")
           continue;
@@ -4157,11 +4194,11 @@
         const firstOf = (line) => line.kids[0];
         const lastOf = (line) => line.kids[line.kids.length - 1];
         const anchored = lines.filter((l) => firstOf(l)[1].left <= start + 2 && lastOf(l)[1].right < end - 2);
-        if (!anchored.length) continue;
+        if (!anchored.length && !named) continue;
         const acts = anchored.some((l) => l.kids.some(([kid]) => control(kid)));
         for (const line of lines) {
           const [kid, k] = firstOf(line);
-          if (k.left > start + 2 && (toEnd || auto(kid)) && (acts || !control(kid)))
+          if (k.left > start + 2 && (toEnd || auto(kid)) && (acts || named || !control(kid)))
             out.push({
               rule: "strayend",
               node: kid,

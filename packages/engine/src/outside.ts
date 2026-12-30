@@ -24,6 +24,9 @@ export const prunedHarnessTried = (transcript: SQL) => sql`case when exists (
       then ${transcript} -> 'harnessTried' else '[]'::jsonb end) line where line ~ ${HARNESS_OUTSIDE_SQL})
   then '{"harnessTried": ["WebFetch"]}'::jsonb else '{}'::jsonb end`;
 
+/** Whether a computer brain's own call (its `callLine`) reads from outside. */
+export const harnessReadsOutside = (line: string) => HARNESS_OUTSIDE.test(line);
+
 export type OutsideRun = AuthorityRun;
 
 /** How many of a channel's newest top-level messages count as a top-level run's conversation (`runReadOutside`). */
@@ -109,8 +112,9 @@ async function conversationScope(db: Executor, run: Pick<OutsideRun, "orgId" | "
 /**
  * Whether the run's conversation holds words neither `person` typed (`ownTyped`) nor `agentId` wrote: a colleague's,
  * another agent's, an app's or a relayed message. The agent's own `send_dm` posts (`meta.agentDm`, `meta.surfaceRelay`)
- * carry what someone else asked it to pass on, so they count as others' words. They are in the agent's context, so a change made in that turn may
- * be theirs rather than the person's (ADR 0092 §5).
+ * carry what someone else asked it to pass on, so they count as others' words, unless they went to the person's own
+ * outside chat (`own`). They are in the agent's context, so a change made in that turn may be theirs rather than the
+ * person's (ADR 0092 §5).
  */
 export async function conversationHasOthers(
   db: Executor,
@@ -128,7 +132,7 @@ export async function conversationHasOthers(
         scope.where,
         sql`not coalesce((${messages.authorUserId} = ${person} and ${ownTypedSql()})
           or (${messages.authorType} = 'agent' and ${messages.authorAgentId} = ${agentId}
-            and not ${messages.meta} ? 'agentDm' and not ${messages.meta} ? 'surfaceRelay'), false)`,
+            and not ${messages.meta} ? 'agentDm' and not (${messages.meta} ? 'surfaceRelay' and not coalesce(${messages.meta}->'surfaceRelay' ? 'own', false))), false)`,
       ),
     )
     .limit(1);
@@ -170,14 +174,16 @@ export async function runReadOutside(
 async function readOutsideItself(db: Executor, run: OutsideRun): Promise<boolean> {
   const tried = run.transcript?.harnessTried;
   return (
-    (Array.isArray(tried) && tried.some((l) => typeof l === "string" && HARNESS_OUTSIDE.test(l))) ||
+    (Array.isArray(tried) && tried.some((l) => typeof l === "string" && harnessReadsOutside(l))) ||
     stepReadOutside(db, run)
   );
 }
 
 /**
- * One of the run's tool results came from outside, or a message carrying outside content (`carriesOutside`: a
- * forwarded one, say) was steered into it while it worked. One statement for both: every run asks this.
+ * One of the run's tool results came from outside, a computer turn still at work began a call of its own that reads
+ * there (`readOutside` on its trail: `harnessTried` has it only once the turn ended), or a message carrying outside
+ * content (`carriesOutside`: a forwarded one, say) was steered into it while it worked. One statement: every run asks
+ * this.
  */
 async function stepReadOutside(db: Executor, run: OutsideRun): Promise<boolean> {
   const [step] = await db
@@ -190,9 +196,9 @@ async function stepReadOutside(db: Executor, run: OutsideRun): Promise<boolean> 
           and(eq(agentRunSteps.kind, "tool_result"), sql`${agentRunSteps.data}->'data'->>'outside' = 'true'`),
           and(
             eq(agentRunSteps.kind, "context"),
-            sql`exists (select 1 from messages m
+            sql`(${agentRunSteps.data}->>'readOutside' = 'true' or exists (select 1 from messages m
               where m.org_id = ${run.orgId} and ${carriesOutsideSql(sql.raw("m.meta"))}
-                and m.id in (select jsonb_array_elements_text(${agentRunSteps.data}->'steeredMessageIds')::uuid))`,
+                and m.id in (select jsonb_array_elements_text(${agentRunSteps.data}->'steeredMessageIds')::uuid)))`,
           ),
         ),
       ),

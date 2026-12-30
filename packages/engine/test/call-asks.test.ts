@@ -53,7 +53,8 @@ import {
 import { callAnswer, saidWhole, voiceChat } from "../src/calls/bridge";
 import { setScreenBy } from "../src/calls/calls";
 import { pausedWork } from "../src/calls/now";
-import { CALL_SCREEN_EMPTY_NOTE, CALL_SCREEN_OFF_NOTE, callOfRun, showAskedScreen } from "../src/calls/tools";
+import { CALL_SCREEN_EMPTY_NOTE, CALL_SCREEN_OFF_NOTE, showAskedScreen } from "../src/calls/tools";
+import { callOfRun } from "../src/calls/waiting";
 import { deliverNotice } from "../src/delivery";
 import { executeRun } from "../src/executor";
 import { steerTopic } from "../src/live-steer";
@@ -367,17 +368,35 @@ test("what is said out loud while the agent's question is open gets a turn of it
   await endCall(calls, call.id, "empty");
 });
 
-test("what was said out loud as the run was writing its question doesn't wait behind it either", async () => {
-  const { call, asked, said, runOf } = await askingInDm("dm-asks-race");
-  const run = await runOf(asked.id);
-  if (!run) throw new Error("no run");
+test("what was said out loud as the call's own run was writing its question doesn't wait behind it either", async () => {
+  const { call, handlers, asked, said, runOf } = await askingInDm("dm-asks-race");
+  const first = await said("What was our MRR, which month was it?");
+  await drainOutbox(f.db, handlers);
+  const run = await runOf(first.messageId);
+  if (run?.status !== "waiting_input") throw new Error("no question");
   await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, run.id));
   const { messageId } = await said("And who closed the biggest deal?");
-  expect(await runOf(asked.id)).toMatchObject({ pendingMessageIds: [messageId] });
+  expect((await runOf(first.messageId))?.pendingMessageIds).toEqual([messageId]);
   await f.db.update(schema.agentRuns).set({ status: "waiting_input" }).where(eq(schema.agentRuns.id, run.id));
   await releaseHeldInbox(f.db, f.pubsub, run.id);
-  expect(await runOf(asked.id)).toMatchObject({ status: "waiting_input", pendingMessageIds: [] });
+  expect((await runOf(first.messageId))?.pendingMessageIds).toEqual([]);
   expect(await runOf(messageId)).toBeDefined();
+  expect((await runOf(asked.id))?.pendingMessageIds).toEqual([]);
+  await endCall(calls, call.id, "empty");
+});
+
+test("what is said out loud while the agent works on a typed message gets a run of its own, answered in the call", async () => {
+  const { call, handlers, asked, said, runOf } = await askingInDm("dm-asks-typed");
+  const run = await runOf(asked.id);
+  await f.db
+    .update(schema.agentRuns)
+    .set({ status: "running" })
+    .where(eq(schema.agentRuns.id, run?.id ?? ""));
+  const { messageId } = await said("And who closed the biggest deal?");
+  expect((await runOf(asked.id))?.pendingMessageIds).toEqual([]);
+  expect(await runOf(messageId)).toBeDefined();
+  await drainOutbox(f.db, handlers);
+  expect(voice.said.at(-1)).toMatchObject({ callId: call.id, text: "Sure." });
   await endCall(calls, call.id, "empty");
 });
 
@@ -789,6 +808,19 @@ test("a step says what the tool does and on which site: never an address, what i
   );
   expect(await stepOf({ name: "web_search", scope: "" }, { query: "red chairs" })).toBe("Searching the web");
   expect(await stepOf({ name: "web_fetch", scope: "" }, { url: address })).toBe("Reading a page in shop.example.com");
+  // Every other tool of ours by the name people read, and nothing of what it was asked.
+  expect(await stepOf({ name: "search_context", scope: "context:read" }, { query: "Ana's pay" })).toBe(
+    "Search what the team knows",
+  );
+  expect(await stepOf({ name: "ask_agent", scope: "" }, { agent: "Ada", question: "how many?" })).toBe(
+    "Ask another agent",
+  );
+  // The Vault keeps contacts too: nobody hears of a password that isn't one.
+  expect(await stepOf({ name: "vault_save", scope: "vault:write" }, { title: "Ana's address" })).toBe(
+    "Save to the Vault",
+  );
+  expect(await stepOf({ name: "post_update", scope: "" }, {})).toBeUndefined();
+  expect(await stepOf({ name: "share_call_screen", scope: "" }, {})).toBeUndefined();
   const app = { name: "acme_list_orders", scope: "custom:1", connectionId: "c1", connectorLabel: "Acme" };
   expect(await stepOf(app, { customer: "Ana" })).toBe("Using Acme: acme list orders");
   expect(await stepOf({ ...app, ownerUserId: f.owner.id }, {})).toBeUndefined();

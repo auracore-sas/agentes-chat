@@ -7,6 +7,7 @@ import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { NodeFS } from "@electric-sql/pglite/nodefs";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { pgDump } from "@electric-sql/pglite-tools/pg_dump";
+import { storeAnyText } from "./storable";
 
 /**
  * The database built into the server (native mode, ADR 0060 §2): PGlite, Postgres compiled to
@@ -240,6 +241,7 @@ class FolderPGlite extends PGlite {
       extensions: PGLITE_EXTENSIONS,
       startParams: [...DURABLE_START, ...LOG_KEPT],
     });
+    storeAnyText(this.serializers);
     this.waitReady.then(
       () => {
         this.#started = true;
@@ -335,6 +337,45 @@ export function openPglite(folder: string): { pg: PGlite; ready: Promise<void> }
 }
 
 /**
+ * Whether `bytes` end where a message of PostgreSQL's protocol does. Each is a byte for its kind, then its length, which
+ * counts itself; the first of a connection has no kind, and its length begins with a zero, which is no kind's.
+ */
+function endsWhole(bytes: Uint8Array): boolean {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let at = 0;
+  while (at < bytes.length) {
+    const length = bytes[at] === 0 ? at : at + 1;
+    if (length + 4 > bytes.length) return false;
+    at = length + Math.max(4, view.getUint32(length));
+  }
+  return at === bytes.length;
+}
+
+/**
+ * What `pgDump` asks of a PGlite, a message at a time. `pgDump` sends its write in 8 KiB pieces, and PGlite answers
+ * nothing to a part of a message, so a longer one, as the LOCK of some 300 tables is, was waited for without end.
+ */
+function inWholeMessages(pg: PGlite): PGlite {
+  let held = new Uint8Array(0);
+  const asked: Pick<PGlite, "query" | "exec" | "execProtocolRawStream"> = {
+    query: pg.query.bind(pg),
+    exec: pg.exec.bind(pg),
+    execProtocolRawStream(part, options) {
+      const bytes = new Uint8Array(held.length + part.length);
+      bytes.set(held);
+      bytes.set(part, held.length);
+      if (!endsWhole(bytes)) {
+        held = bytes;
+        return Promise.resolve();
+      }
+      held = new Uint8Array(0);
+      return pg.execProtocolRawStream(bytes, options);
+    },
+  };
+  return asked as PGlite;
+}
+
+/**
  * The whole database as plain SQL, with INSERTs instead of COPY: `restorePglite` and `psql` both run it,
  * so it also moves the data to a Postgres server (the Docker install's). No owners or grants, which name
  * roles that only exist where the dump was made.
@@ -343,16 +384,47 @@ export async function dumpPglite(folder: string): Promise<string> {
   const { pg, ready } = openPglite(folder);
   try {
     await ready;
-    const file = await pgDump({ pg, args: ["--rows-per-insert=100", "--no-owner", "--no-privileges"] });
+    const file = await pgDump({
+      pg: inWholeMessages(pg),
+      args: ["--rows-per-insert=100", "--no-owner", "--no-privileges"],
+    });
     return await file.text();
   } finally {
     await pg.close();
   }
 }
 
-/** Runs a dump (`dumpPglite`, or `pg_dump --inserts` of a Postgres server) into a new database in `folder`. */
+/** `pg_dump`'s archives, which only `pg_restore` reads, by how they begin: `-Fc`, and the first file of a `-Ft`. */
+const ARCHIVE = /^(?:PGDMP|toc\.dat\0)/;
+/**
+ * The line that opens a block of COPY rows, or what may hold one that isn't: a quoted text, a name, a comment, a
+ * function's body. A doubled quote reads as two quoted texts side by side, which skips the same characters.
+ */
+const COPY_OR_QUOTED = /'[^']*'|"[^"]*"|--[^\n]*|(\$\w*\$)[\s\S]*?\1|^COPY .+ FROM stdin;\r?$/gm;
+
+function holdsCopy(dump: string): boolean {
+  for (const [piece] of dump.matchAll(COPY_OR_QUOTED)) if (piece.startsWith("COPY ")) return true;
+  return false;
+}
+
+/** The dump isn't SQL PGlite can run: `pg_dump` writes one only when asked to. */
+export class DumpFormatError extends Error {
+  constructor(found: string) {
+    super(
+      `This dump ${found}, which can't be restored here. Make it again with: pg_dump --inserts --no-owner --no-privileges`,
+    );
+    this.name = "DumpFormatError";
+  }
+}
+
+/**
+ * Runs a dump (`dumpPglite`, or `pg_dump --inserts --no-owner --no-privileges` of a Postgres server) into a new
+ * database in `folder`. One with COPY blocks, or an archive, is refused with a `DumpFormatError` before it is created.
+ */
 export async function restorePglite(folder: string, dump: string): Promise<void> {
   if (!isEmptyFolder(folder)) throw new Error(`${folder} already holds a database`);
+  if (ARCHIVE.test(dump)) throw new DumpFormatError("is a pg_dump archive (-Fc or -Ft)");
+  if (holdsCopy(dump)) throw new DumpFormatError("has its rows in COPY blocks");
   const { pg, ready } = openPglite(folder);
   try {
     await ready;

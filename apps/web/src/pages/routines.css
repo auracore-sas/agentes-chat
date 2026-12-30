@@ -246,7 +246,7 @@
   height: 4px;
   margin-top: 6px;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  background: color-mix(in srgb, var(--ink) calc(8% + var(--tint-lift)), transparent);
 }
 .routine-details__usage-pause {
   display: flex;
@@ -476,6 +476,10 @@
 .routine-runs__node--running {
   background: var(--agent);
   color: var(--on-agent);
+}
+/* The outcome and the way out of what holds it. */
+.routine-runs__line {
+  font-size: var(--text-sm);
 }
 /* "Esperando sua aprovação" opens the request; "Abrir na conversa", the agent's message. */
 .routine-runs__link {
