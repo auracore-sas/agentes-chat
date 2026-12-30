@@ -9,6 +9,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 `brand-AAAA.MM.N` anotado en su encabezado (el tag apunta al commit de cierre de esa versión); el estado actual de
 las instancias y las fases están en `ROADMAP.md`, y la sesión en curso en `NEXT_SESSION.md`.
 
+## [2026.12.15] - 2026-12-30 · tag `brand-2026.12.15`
+
+### Operación
+- **GSF desplegado en `0.1.44`** (`ghcr.io/auracore-sas/agentes-chat:brand-39b50f2`): respaldo
+  `2026-12-30T22:16:31Z`, `.env.bak-20261230T221633Z`, **522 migraciones**, datos intactos (3 agentes · 65 canales ·
+  1.553 mensajes), `records` 5 tablas / 0 filas, runner del host actualizado (`runner-actualizado`) y activo, health
+  200 `0.1.44`. La imagen se transfirió desde DEMO (`docker save | ssh gsf docker load`) porque el `docker pull` fallaba
+  por IPv6 roto hacia el CDN de GitHub en GSF.
+- **Voz configurada también en GSF** (solo configuración, `.env.bak-20261230T222019Z`): misma receta que DEMO
+  (`COMPOSE_PROFILES=https,backup,speech`, `AGENTES_SPEECH_IMAGE=ghcr.io/agentes-chat/speech@sha256:1790611809…c712`,
+  `SPEECH_LANGUAGE_MIN=0`, `SPEECH_ENGINES=local`, `LOCAL_SPEECH_URL=http://speech:8000/v1`). El servicio `speech`
+  (imagen 2,21 GB) arrancó healthy con modelos cargados en 6,3 s (~873 MB RAM); la app reporta
+  `voice messages engines: ["local"]`. GSF queda con 5 contenedores sanos (`agentes`, `speech`, `postgres`, `caddy`,
+  `backup`).
+- **Trampa de red en GSF**: su IPv6 hacia `ghcr.io`/`pkg-containers.githubusercontent.com` se corta a mitad de
+  descarga (`connection reset by peer`; `curl -6` falla). Solución temporal: añadir las IPs IPv4 de `ghcr.io` y
+  `pkg-containers.githubusercontent.com` en `/etc/hosts` durante el `docker pull` y restaurar después; alternativa
+  probada: transferir la imagen desde DEMO con `docker save | ssh gsf 'docker load'` (sin `-n` en el receptor).
+
 ## [2026.12.14] - 2026-12-30 · tag `brand-2026.12.14`
 
 ### Voz (reconocimiento de voz) en DEMO

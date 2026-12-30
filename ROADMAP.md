@@ -13,8 +13,8 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 ## Estado actual (2026-12-30)
 
 - [x] **Upstream al día**: `upstream/main` `0f1799c967` (v0.1.44) mergeado en `brand` (`aa6e6a60d3`, + `9ef0914a9d`);
-      **DEMO ya en `0.1.44`** (`brand-39b50f2`, Afiliados Cloud oculto, 522 migraciones) y **GSF pendiente de
-      desplegar** (sigue `0.1.42`, `brand-f0401c7`). Histórico de cada versión y tag en `CHANGELOG.md`.
+      **DEMO y GSF ya en `0.1.44`** (`brand-39b50f2`, Afiliados Cloud oculto, 522 migraciones). Histórico de cada
+      versión y tag en `CHANGELOG.md`.
 - [x] **RECORDS (ADR B005)**: almacén de registros tipados con 17 herramientas `records_*`, auditoría append-only,
       scopes y grants; v1 y fix v2 desplegados en ambas instancias.
 - [x] **Herramientas y operación**: `ops/update-upstream.sh`, `ops/deploy.sh` + inventario, GHCR/Actions, manuales en
@@ -34,7 +34,7 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 | Instancia | URL | Host SSH | Imagen desplegada | Datos (aprox.) | Notas |
 |---|---|---|---|---|---|
 | **Sivasa (DEMO)** | https://sivasa.glix.work | `glix-demo` (Hostinger) | `ghcr.io/auracore-sas/agentes-chat:brand-39b50f2` | 6 agentes · 18 canales · 260 mensajes · `records` con 5 tablas | 0.1.44, 522 migraciones, runner host activo, respaldo diario 03:30 UTC; sin PITR (DEMO); Afiliados Cloud oculto en web y móvil; **voz operativa** con servicio `speech` (Parakeet, ~1,1 s/nota) |
-| **GSF** | https://agentes.powerfin.xyz | `gsf` (Contabo) | `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` | 3 agentes · 57 canales · 1.375 mensajes · `records` con 5 tablas | **0.1.42**, 517 migraciones, runner host activo, respaldo diario + **PITR/WAL-G (R2)**; pendiente desplegar `brand-9ef0914` |
+| **GSF** | https://agentes.powerfin.xyz | `gsf` (Contabo) | `ghcr.io/auracore-sas/agentes-chat:brand-39b50f2` | 3 agentes · 65 canales · 1.553 mensajes · `records` con 5 tablas | 0.1.44, 522 migraciones, runner host activo, respaldo diario + **PITR/WAL-G (R2)**; **voz operativa** con servicio `speech` (Parakeet, ~873 MB RAM); 5 contenedores sanos |
 
 - **Sivasa**: `WORKSPACE_CREATE=owner`, `ALLOW_SIGNUP=false`, marca de nivel A (acento `#c07d0b`, logo, sin feedback ni
   telemetría, `SUPPORT_EMAIL`; `PRIVACY_URL`/`TERMS_URL` apuntan a `terms.glix.work`/`privacy.glix.work`, que no
@@ -45,7 +45,9 @@ una credencial · esfuerzo estimado en tiempo de una persona.
   cortos en español. Plan de implementación SIVASA enviado 2026-12-24 (producción 8-ene-2027; ver «Fases activas»).
 - **GSF**: `WORKSPACE_CREATE=owner`, `SOURCE_URL` al fork, SMTP del cPanel propio, contexto de Corporación SF cargado,
   marca de documentos en `/opt/office` (multi-marca `corporacion-sf`/`prontonet`/`sivasa`), skills `office-files`,
-  `multimedia` (solo Glix) y `data-tracker`.
+  `multimedia` (solo Glix) y `data-tracker`. **Voz**: misma configuración que DEMO con el servicio `speech` del
+  compose (imagen pinneada por digest, `SPEECH_LANGUAGE_MIN=0`). Su IPv6 hacia el CDN de GitHub falla: para bajar
+  imágenes usar `/etc/hosts` IPv4 temporal o transferirlas desde DEMO.
 - **Caja de herramientas en ambas**: `office:1` (OfficeCLI 1.0.166), `media:1` (Whisper small+medium, piper),
   `ops/toolbox/status.sh` → `status ok`. Despliegue: `ops/deploy.sh --tag <imagen:tag> --only <empresa>` (respaldo,
   pull, `AGENTES_IMAGE`, runner del host, health) y verificación de migraciones, conteos y runner (`ops/AGENTS.md` §4.b).
@@ -85,9 +87,8 @@ una credencial · esfuerzo estimado en tiempo de una persona.
       Excel de muestra); opcional logo/acento en Ajustes › General.
 
 ### Voz y app móvil
-- [ ] **(yo)** Desplegar en GSF `brand-39b50f2` (0.1.44) y aplicar la misma configuración de voz de DEMO (imagen
-      `speech` pinneada por digest, `COMPOSE_PROFILES=https,speech`, `LOCAL_SPEECH_URL`, `SPEECH_ENGINES=local`,
-      `SPEECH_LANGUAGE_MIN=0`; quitar helper local si existe).
+- [x] **GSF en 0.1.44 y voz aplicada** (2026-12-30): `brand-39b50f2`, 522 migraciones, servicio `speech` healthy
+      (~873 MB RAM), `engines: ["local"]`, runner actualizado y activo.
 - [ ] **(yo, cuando lo pida el usuario)** Recompilar **APK interno 0.1.44** (con Ayuda y Afiliados Cloud ocultos y
       arranque en escáner QR); decidir antes si ocultar `TERMS_URL`/`PRIVACY_URL` o quitarlos del `.env` de DEMO.
 - [ ] **(yo, opcional)** Spike de **dictado en vivo con `tinyasr`** en Android (modelo es/en/pt ~32 MB, módulo nativo
