@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sql } from "drizzle-orm";
-import { migrationsFolder } from "../src/client";
 import { rowsOf } from "../src";
+import { migrationsFolder } from "../src/client";
 import { createTestDatabase } from "./pglite";
 
 /**
