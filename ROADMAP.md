@@ -33,14 +33,16 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 
 | Instancia | URL | Host SSH | Imagen desplegada | Datos (aprox.) | Notas |
 |---|---|---|---|---|---|
-| **Sivasa (DEMO)** | https://sivasa.glix.work | `glix-demo` (Hostinger) | `ghcr.io/auracore-sas/agentes-chat:brand-39b50f2` | 6 agentes · 18 canales · 260 mensajes · `records` con 5 tablas | 0.1.44, 522 migraciones, runner host activo, respaldo diario 03:30 UTC; sin PITR (DEMO); Afiliados Cloud oculto en web y móvil |
+| **Sivasa (DEMO)** | https://sivasa.glix.work | `glix-demo` (Hostinger) | `ghcr.io/auracore-sas/agentes-chat:brand-39b50f2` | 6 agentes · 18 canales · 260 mensajes · `records` con 5 tablas | 0.1.44, 522 migraciones, runner host activo, respaldo diario 03:30 UTC; sin PITR (DEMO); Afiliados Cloud oculto en web y móvil; **voz operativa** con servicio `speech` (Parakeet, ~1,1 s/nota) |
 | **GSF** | https://agentes.powerfin.xyz | `gsf` (Contabo) | `ghcr.io/auracore-sas/agentes-chat:brand-f0401c7` | 3 agentes · 57 canales · 1.375 mensajes · `records` con 5 tablas | **0.1.42**, 517 migraciones, runner host activo, respaldo diario + **PITR/WAL-G (R2)**; pendiente desplegar `brand-9ef0914` |
 
 - **Sivasa**: `WORKSPACE_CREATE=owner`, `ALLOW_SIGNUP=false`, marca de nivel A (acento `#c07d0b`, logo, sin feedback ni
   telemetría, `SUPPORT_EMAIL`; `PRIVACY_URL`/`TERMS_URL` apuntan a `terms.glix.work`/`privacy.glix.work`, que no
   responden — quitar del `.env` o publicarlos), correo SMTP del cPanel propio, Help oculto; gobernanza: solo
   owner y rol `Admin` crean/editan agentes. El computador de los agentes es el propio VPS (modo sistema, un UID por
-  agente). Plan de implementación SIVASA enviado 2026-12-24 (producción 8-ene-2027; ver «Fases activas»).
+  agente). **Voz**: servicio `speech` del compose activo (`COMPOSE_PROFILES=https,speech`, `LOCAL_SPEECH_URL=http://speech:8000/v1`,
+  `SPEECH_ENGINES=local`, `SPEECH_LANGUAGE_MIN=0`, imagen pinneada por digest) tras fallar el helper local con audios
+  cortos en español. Plan de implementación SIVASA enviado 2026-12-24 (producción 8-ene-2027; ver «Fases activas»).
 - **GSF**: `WORKSPACE_CREATE=owner`, `SOURCE_URL` al fork, SMTP del cPanel propio, contexto de Corporación SF cargado,
   marca de documentos en `/opt/office` (multi-marca `corporacion-sf`/`prontonet`/`sivasa`), skills `office-files`,
   `multimedia` (solo Glix) y `data-tracker`.
@@ -81,6 +83,17 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 ### GSF (pendientes de producto)
 - [ ] **(tú)** Revisar el modelo/workspace (hoy DeepSeek flash, redacción pobre) y crear su informe estándar (pedir un
       Excel de muestra); opcional logo/acento en Ajustes › General.
+
+### Voz y app móvil
+- [ ] **(yo)** Desplegar en GSF `brand-39b50f2` (0.1.44) y aplicar la misma configuración de voz de DEMO (imagen
+      `speech` pinneada por digest, `COMPOSE_PROFILES=https,speech`, `LOCAL_SPEECH_URL`, `SPEECH_ENGINES=local`,
+      `SPEECH_LANGUAGE_MIN=0`; quitar helper local si existe).
+- [ ] **(yo, cuando lo pida el usuario)** Recompilar **APK interno 0.1.44** (con Ayuda y Afiliados Cloud ocultos y
+      arranque en escáner QR); decidir antes si ocultar `TERMS_URL`/`PRIVACY_URL` o quitarlos del `.env` de DEMO.
+- [ ] **(yo, opcional)** Spike de **dictado en vivo con `tinyasr`** en Android (modelo es/en/pt ~32 MB, módulo nativo
+      Expo/JNI, ~3–6 días); mientras tanto dictado con Gboard y notas de voz con transcripción del servidor.
+- [ ] **(tú, opcional)** Limpieza de imágenes viejas de Docker en DEMO (~85 GB recuperables; conservar `office:1`,
+      `media:1`, `speech` por digest, `postgres`, `caddy`, `snap-bi`, imagen actual y anterior de `agentes-chat`).
 
 ### README del fork
 - [ ] **(tú)** Pasar datos/marca; después redactar el bloque al inicio de `README.md` conservando `LICENSE`/`NOTICE`,

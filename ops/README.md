@@ -50,6 +50,11 @@ Se edita `.env` y se reinicia. Ejemplos: apagar el feedback (`FEEDBACK_RELAY=fal
 legales, `SOURCE_URL`, telemetría, `FILES_DIR`, proveedores. Lista completa en `.env.example`
 (se regenera con `bun run docs:env`; no editar ese archivo a mano).
 
+**Notas de voz**: en DEMO la transcripción corre en el servicio `speech` del compose (`COMPOSE_PROFILES=https,speech`,
+`LOCAL_SPEECH_URL=http://speech:8000/v1`, `SPEECH_ENGINES=local`, `SPEECH_LANGUAGE_MIN=0`, imagen
+`ghcr.io/agentes-chat/speech` pinneada por digest; Parakeet local, sin nube). El helper descargable de *Ajustes › Voz*
+falla con audios cortos en español y descarga el modelo al quedar inactivo; detalle y receta en `ops/AGENTS.md` §8.
+
 ### 2. Marca blanca superficial (una rama, commits pequeños)
 
 | Qué | Archivo | Coste de merge |

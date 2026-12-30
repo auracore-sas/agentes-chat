@@ -9,6 +9,36 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 `brand-AAAA.MM.N` anotado en su encabezado (el tag apunta al commit de cierre de esa versión); el estado actual de
 las instancias y las fases están en `ROADMAP.md`, y la sesión en curso en `NEXT_SESSION.md`.
 
+## [2026.12.14] - 2026-12-30 · tag `brand-2026.12.14`
+
+### Voz (reconocimiento de voz) en DEMO
+- **Diagnóstico**: el helper local descargable (`agentes-speech`, Rust/sherpa-onnx) que estaba en marcha en DEMO fallaba con
+  audios cortos en español: Whisper tiny adivinaba `ta`/`tl` (tamil/tagalo) y el helper respondía `422 unsupported_language`,
+  dejando las notas de voz con `noWords: true` («(voice message: the words could not be made out)»); además descarga los
+  modelos tras 600 s de inactividad, por lo que la primera nota tras una pausa tardaba 32–40 s.
+- **Corrección solo de configuración en DEMO (sin tocar código)**: se cambió al **servicio `speech` del compose** (Parakeet
+  TDT 0.6B v3 siempre cargado) pinneando la imagen oficial
+  `ghcr.io/agentes-chat/speech@sha256:1790611809403caf8a9ea3887241f19fad1b8aa22a30e9b2519ad7065cc3c712` y poniendo en
+  `.env` (respaldo `.env.bak-20261230T210805Z`): `COMPOSE_PROFILES=https,speech`, `LOCAL_SPEECH_URL=http://speech:8000/v1`,
+  `SPEECH_ENGINES=local`, `SPEECH_LANGUAGE_MIN=0`; se borraron los archivos del helper viejo en `/data/speech` y se
+  recreó `agentes`. Verificado: `agentes-speech-1` healthy (~948 MB RAM), app `voice messages engines: ["local"]`, health
+  200 `0.1.44`, y los dos audios de prueba transcritos en **~1,1 s** («Hola clics» / «Hola Glitz.»). El audio no sale del
+  VPS; para GSF queda pendiente aplicar la misma configuración.
+- **Arquitectura**: la voz es un modelo **ASR** (Parakeet 0.6B int8 + Whisper tiny solo para detectar idioma) local, no un
+  LLM; el LLM del agente solo responde al texto ya transcrito. Notas de voz funcionan igual en web y móvil; el APK no
+  cambia. `SPEECH_LANGUAGE_MIN=0` es ideal para español/inglés; para idiomas fuera de Europa añadir motor de respaldo.
+- **Evaluación de `tinyasr`** (`dkaraush/tinyasr`, Apache-2.0, Rust/C API, modelos INT4 de ~30–38 MB, español en
+  `en-es-it-pt` ~32 MB, ~120 MB RAM, sin AAR/JNI listo): candidato para **dictado en vivo en el APK Android** (módulo
+  nativo Expo + JNI/cargo-ndk + AudioRecord PCM 16 kHz) o transcripción en el teléfono; estimado 3–6 días de spike.
+  Hoy no hay dictado dentro del campo: se usa el micrófono de Gboard o la nota de voz.
+
+### Operación
+- **Estado Docker de DEMO**: 5 contenedores corriendo y sanos (`agentes-agentes-1`, `agentes-speech-1`,
+  `agentes-postgres-1`, `agentes-caddy-1`, `agentes-snapbi-1`), 27 imágenes (~108 GB, ~85 GB recuperables) y ~11 GB de
+  caché de build. `office:1` (2,38 GB) y `media:1` (5,5 GB) son cajas **bajo demanda** (`docker run --rm` vía wrappers
+  `sudo office`/`sudo media`), no servicios: no aparecen en `docker ps` y se conservan. Limpieza de imágenes viejas
+  ofrecida y pendiente de aprobación.
+
 ## [2026.12.13] - 2026-12-30 · tag `brand-2026.12.13`
 
 ### Marca blanca
