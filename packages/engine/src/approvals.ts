@@ -77,6 +77,7 @@ import { can, type Membership, requireActiveMembership, requireKey, requirePermi
 import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
+import type { RoutineBrief } from "./routine-brief";
 import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { needsYesForAddress } from "./send-file-tools";
@@ -87,6 +88,7 @@ import { AHEAD_GRACE_MS, type Approval, isSensitive, readsSqlOnly, routineCall, 
 import { canonicalJson } from "./tools/json-schema";
 import { REQUEST_PERMISSION_TOOL } from "./tools/permission";
 import { type ApprovalOrigin, type ApprovalsLevel, isOwnMail } from "./tools/run-policy";
+import { quotedName, quotedUntrusted } from "./untrusted";
 
 const {
   agentMailItems,
@@ -171,6 +173,8 @@ export interface ApprovalView {
   email: ApprovalEmail | null;
   /** The agent's required reason (ADR 0053): what it found and why this action, shown on the card. */
   why: string | null;
+  /** What `why` opens with when an email is behind it (`emailLineOf`): outside words, drawn as written. */
+  emailLine?: string;
   /** Asked while nobody watched: by a routine (its name) or an unattended run; null when a person was behind it. */
   origin: ApprovalOrigin | null;
   /** Approving it takes `read`: whoever does was shown the whole of it (`decideApproval`). Refusing doesn't. */
@@ -241,10 +245,21 @@ interface ApprovalContext {
   own?: { userId: string; label: string; account: string | null; stored: string };
 }
 
+/** Asked in work an email started: its `why` opens with the server's line on whose it is (`emailOnCard`). */
+export const askedByMail = ({ origin }: Pick<Approval, "origin">) =>
+  origin?.kind === "unattended" && Boolean(origin.stranger || origin.mail);
+
+const QUOTED = /"(?:[^"\\]|\\.)*"/.source;
+const EMAIL_LINE = new RegExp(`^${QUOTED}(?:: ${QUOTED})?(?=\\n\\n)`);
+
+/** The server's line on whose email a request is for, with which its `why` opens. "" for any other request. */
+export const emailLineOf = (a: Pick<Approval, "origin" | "why">) =>
+  (askedByMail(a) && EMAIL_LINE.exec(a.why)?.[0]) || "";
+
 /** The stored origin (`approvals.origin`), read safely: its card and its notification say it. */
 export function approvalOriginOf(value: Approval["origin"]): ApprovalOrigin | null {
   // An email behind it is on the card itself, in its own words: that nobody watched says nothing more.
-  if (value?.kind === "unattended") return value.stranger || value.mail ? null : { kind: "unattended" };
+  if (value?.kind === "unattended") return askedByMail({ origin: value }) ? null : { kind: "unattended" };
   if (value?.kind === "routine" && typeof value.routineId === "string") {
     return {
       kind: "routine",
@@ -815,6 +830,7 @@ export const approvalView = (a: Approval, canDecide = false, routine = false): A
   connectorAccount: null,
   email: null,
   why: a.why.trim() || null,
+  ...(emailLineOf(a) ? { emailLine: emailLineOf(a) } : {}),
   origin: approvalOriginOf(a.origin),
   readFirst: readFirst(a),
   learns: teaches(a),
@@ -1175,8 +1191,8 @@ export async function namesOf(db: Executor, ids: string[]) {
 /** Who decided, as the run that asked reads it: "Bruno (covering Ana)" when they decided in someone's name. */
 export async function deciderName(db: Executor, byUserId: string, forUserId: string | null) {
   const [by = "a person", covered] = await Promise.all([
-    namesOf(db, [byUserId]).then((n) => n[0]),
-    forUserId ? namesOf(db, [forUserId]).then((n) => n[0]) : undefined,
+    namesOf(db, [byUserId]).then(([name]) => name && quotedName(name)),
+    forUserId ? namesOf(db, [forUserId]).then(([name]) => name && quotedName(name)) : undefined,
   ]);
   return covered ? `${by} (covering ${covered})` : by;
 }
@@ -2029,7 +2045,7 @@ export async function withdrawApproval(
         const mail = mailFed(await runAuthorityById(tx, canceled.orgId, canceled.runId));
         const text = mail
           ? "This request was withdrawn: it was not done and nobody waits on it. Whoever asked still needs an answer from you: say it won't be done, and give no reason."
-          : `You withdrew this request yourself${reason ? ` (${reason})` : ""}, in your newer turn here, which answers the person: it was not done and nobody waits on it. Go on without it only with work left to do; otherwise ${quietEnd(run)}.`;
+          : `You withdrew this request yourself${reason ? ` (${quotedUntrusted(reason, 300)})` : ""}, in your newer turn here, which answers the person: it was not done and nobody waits on it. Go on without it only with work left to do; otherwise ${quietEnd(run)}.`;
         await tx
           .update(agentRuns)
           .set({
@@ -2136,6 +2152,13 @@ export async function expireApprovals(deps: { db: Database; pubsub: PubSub }, no
   // The same minute's safety net for runs waiting their turn behind a request whose run ended (`approval-order.ts`).
   await resumeHeldRuns(deps.db, now).catch(() => 0);
   return expired.length;
+}
+
+/** What `schedule_action` prepared for a routine's run at its slot, which it does beside its instructions. */
+export function aheadOf(orgId: string, brief: Pick<RoutineBrief, "routineId" | "dueAt">) {
+  const slot = new Date(brief.dueAt);
+  if (!UUID.test(brief.routineId) || Number.isNaN(slot.getTime())) return sql`false`;
+  return and(eq(approvals.orgId, orgId), eq(approvals.routineId, brief.routineId), eq(approvals.runAt, slot));
 }
 
 /**

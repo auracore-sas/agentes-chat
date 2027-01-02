@@ -1094,7 +1094,7 @@ struct Inner {
     launching: bool,
     generation: u64,
     on_purpose: bool,
-    /// The person's own Stop, since the last child: the end of the app's own stop (`backup`) doesn't undo it.
+    /// The person's own Stop, since the last child or Start: the end of the app's own stop (`backup`) doesn't undo it.
     by_hand: bool,
     answered: bool,
     failed: u32,
@@ -1169,8 +1169,10 @@ impl LocalServer {
         if inner.pid.is_some() || self.erasing.load(SeqCst) {
             return None;
         }
-        // Also when an earlier start is on its way: a Stop since then no longer holds.
+        // Also when an earlier start is on its way, or the app's own stop (`own_stop_over`): a Stop since then no
+        // longer holds.
         inner.on_purpose = false;
+        inner.by_hand = false;
         inner.failed = 0;
         if inner.phase != Some(Phase::Updating) {
             inner.phase = Some(Phase::Starting);
@@ -1215,10 +1217,13 @@ impl LocalServer {
     }
 
     /// A start's turn on the folder, once whoever works on its data is done. None when there is nothing to start any
-    /// more: it was started meanwhile, or stopped by the person or by the app quitting.
+    /// more: it was started meanwhile, or stopped by the person or by the app quitting. The wait isn't the server's:
+    /// the time its starts have to answer (`trying_since`) moves on by as much.
     fn turn(&self, quitting: &dyn Fn() -> bool) -> Option<Data<'_>> {
+        let asked = Instant::now();
         let data = self.data();
         let mut inner = self.inner();
+        inner.trying_since = inner.trying_since.map(|since| since + asked.elapsed());
         if inner.pid.is_some() {
             return None;
         }
@@ -4311,6 +4316,11 @@ mod tests {
         assert!(!starts(false, &|inner| inner.on_purpose = true), "stopped again meanwhile");
         assert_eq!(inner().phase, Some(Phase::Stopped));
         assert!(!starts(true, &|_| {}), "the app is quitting");
+
+        // A start that failed once tries again behind a copy: the wait doesn't count as time it had to answer.
+        let first = Instant::now();
+        assert!(starts(false, &|inner| *inner = Inner { failed: 1, trying_since: Some(first), ..Inner::default() }));
+        assert!(inner().trying_since.unwrap() >= first + Duration::from_millis(100));
     }
 
     #[test]
@@ -4346,6 +4356,14 @@ mod tests {
             server.own_stop_over();
             assert_eq!(server.inner().on_purpose, by_hand);
         }
+
+        // Stop, then Start, both before a backup's own stop is over: the Start is the one that counts.
+        *server.inner() = Inner { on_purpose: true, ..Inner::default() };
+        press_stop();
+        assert_eq!(server.ask_start(), Some(false));
+        server.own_stop_over();
+        assert!(server.turn(&|| false).is_some(), "its turn comes once the copy is done");
+        assert!(starts(), "the Start holds");
     }
 
     #[test]

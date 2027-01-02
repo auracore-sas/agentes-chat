@@ -250,7 +250,7 @@ describe("Início", () => {
     await settle(4);
     expect(screen().getByRole("heading", { level: 1 }).textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Walter$/);
     expect(document.querySelector(".ac-pagehead__meta")?.textContent).toBe(
-      "3 coisas esperando você · 1 agente trabalhando",
+      "2 coisas esperando você · 1 agente trabalhando",
     );
     expect(
       within(screen().getByRole("navigation", { name: "Navegação do workspace" })).getByRole("link", {
@@ -261,7 +261,7 @@ describe("Início", () => {
     // Each waiting thing: who and what, the exact request, and its one button. A mention is news, not a request: it is
     // in the inbox.
     const waiting = rows("Esperando você").map((r) => r.textContent ?? "");
-    expect(waiting).toHaveLength(3);
+    expect(waiting).toHaveLength(2);
     expect(waiting[0]).toContain("Atlas fez uma pergunta");
     expect(waiting[0]).toContain("Qual tom uso no e-mail?");
     expect(waiting[0]).toEndWith("Responder");
@@ -270,9 +270,8 @@ describe("Início", () => {
     // When it was asked, never the time left (ADR 0273).
     expect(waiting[1]).not.toContain("para decidir");
     expect(waiting[1]).toEndWith("Revisar");
-    expect(waiting[2]).toContain("Ada espera você numa missão");
-    expect(waiting[2]).toContain("Landing nova");
-    expect(waiting[2]).toContain("2 decisões");
+    // A mission waiting on me isn't listed here since missions were retired: its thread says it.
+    expect(waiting.join()).not.toContain("Landing nova");
     expect(screen().queryByText(/@walter olha o deploy/)).toBeNull();
 
     // Ada works, with her own line, where and since when; Atlas waits on me, so he isn't working.
@@ -471,6 +470,29 @@ describe("choosing what Início shows (ADR 0135, addendum of 2026-12-30)", () =>
     expect(partSwitch(WAITING)).toBeTruthy();
   });
 
+  test("a panel's ⋯ does the same while the widgets are being organized", async () => {
+    const { api } = busy();
+    const boards = fakeDashboardsOf.get(api) as FakeDashboards;
+    const home = boards.addBoard({ kind: "home" });
+    boards.addWidget(home.id, { agentId: ADA_ID, title: "Vendas hoje", spec: { kind: "kpi", value: 42 } });
+    await openHome(api);
+    const head = within(document.querySelector(".ac-pagehead") as HTMLElement);
+    await act(async () => fireEvent.pointerDown(head.getByRole("button", { name: "Mais opções" }), { button: 0 }));
+    await settle(2);
+    await click(screen().getByRole("menuitem", { name: "Organizar widgets" }));
+    await settle(4);
+
+    // Put away, it leaves the focus on what the header has now, and the widgets go on being organized.
+    await panelPick(WORKING, "Ocultar do Início");
+    expect(shown()).toEqual([WAITING, "Meu Início", DONE, ROUTINES]);
+    expect(document.activeElement).toBe(head.getByRole("button", { name: "Pronto" }));
+
+    // The list opens at once, not when the person ends Organize themselves.
+    await panelPick(WAITING, "Personalizar o Início");
+    expect(partSwitch(WORKING).getAttribute("aria-checked")).toBe("false");
+    expect(screen().queryByRole("button", { name: "Pronto", hidden: true })).toBeNull();
+  });
+
   test("the widgets put away take their own actions off the header; one opened by its address still opens", async () => {
     const { api } = busy();
     const boards = fakeDashboardsOf.get(api) as FakeDashboards;
@@ -512,6 +534,35 @@ describe("choosing what Início shows (ADR 0135, addendum of 2026-12-30)", () =>
     expect(shown()).toEqual([WORKING, DONE, ROUTINES]);
   });
 
+  test("a choice that didn't load says so over another dashboard's widgets, and comes back with a new try", async () => {
+    const { api } = busy();
+    const boards = fakeDashboardsOf.get(api) as FakeDashboards;
+    boards.homeDashboardId = boards.addBoard({ title: "Vendas" }).id;
+    await openHome(api);
+    await panelPick(WAITING, "Ocultar do Início");
+    cleanup();
+    const { home } = api.dashboards;
+    api.dashboards.home = async () => {
+      throw new Error("Offline");
+    };
+    await openHome(api);
+    expect(shown()).toEqual([WAITING, WORKING, DONE, ROUTINES]);
+    const failed = () => screen().queryByText("Não deu para carregar suas escolhas agora.");
+    expect(failed()).toBeTruthy();
+    const { promise, resolve } = Promise.withResolvers<void>();
+    api.dashboards.home = async (orgId) => {
+      await promise;
+      return home(orgId);
+    };
+    await click(screen().getByRole("button", { name: "Tentar de novo" }));
+    // What waits on me stays in sight while it is asked again.
+    expect(shown()).toEqual([WAITING, WORKING, DONE, ROUTINES]);
+    await act(async () => resolve());
+    await settle(4);
+    expect(shown()).toEqual([WORKING, DONE, ROUTINES]);
+    expect(failed()).toBeNull();
+  });
+
   test("a refused change goes back to how it was and says so", async () => {
     const { api } = busy();
     api.dashboards.saveLayout = async () => {
@@ -536,7 +587,9 @@ describe("choosing what Início shows (ADR 0135, addendum of 2026-12-30)", () =>
   test("the greeting's counts and each panel's See all lead to the whole list", async () => {
     const { api, state } = busy();
     const waits = state.notifications ?? [];
-    if (waits[0]) waits.push({ ...waits[0], id: "n-approval-2", updatedAt: ago(40) });
+    // Two more: the mission waiting on me isn't listed here since missions were retired.
+    for (const id of ["n-approval-2", "n-approval-3"])
+      if (waits[0]) waits.push({ ...waits[0], id, updatedAt: ago(40) });
     const { router } = await openHome(api);
     const meta = within(document.querySelector(".ac-pagehead__meta") as HTMLElement);
     expect(meta.getByRole("link", { name: "1 agente trabalhando" }).getAttribute("href")).toBe(

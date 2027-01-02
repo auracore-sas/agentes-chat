@@ -1152,7 +1152,7 @@
     /**
      * Two buttons' boxes one over the other: the press goes to whichever is on top. A quiet button's plate shows only
      * under the pointer, so nothing looks wrong until then. What floats over a page (a menu, a pinned bar, a mark on a
-     * corner) is placed out of the flow and is meant to cover.
+     * corner) is placed out of the flow and is meant to cover. Nor does one stand on the room a finger has around another.
      */
     pressover(out) {
       const placed = (el, top) => {
@@ -1190,6 +1190,17 @@
           while (top && !top.contains(b)) top = top.parentElement;
           if (placed(a, top) || placed(b, top)) continue;
           out.push({ rule: "pressover", node: b, el: sig(b), box: sig(a), px: Math.round(over), text: words(b) });
+        }
+      }
+      // On a phone a notice's button stands under its words: a link ending them presses 12 past its line, and the button 6
+      // past its plate, so nearer than the two together the button takes part of the link's.
+      for (const a of document.querySelectorAll(".outage__text .ac-link--action")) {
+        const ra = a.getBoundingClientRect();
+        for (const b of a.closest(".outage")?.querySelectorAll(".outage__acts .ac-btn--sm") ?? []) {
+          const rb = b.getBoundingClientRect();
+          const gap = rb.top - ra.bottom;
+          if (!seen(a) || !seen(b) || gap < 0 || gap > 17.5 || rb.left >= ra.right || rb.right <= ra.left) continue;
+          out.push({ rule: "pressover", node: b, el: sig(b), box: sig(a), px: Math.round(18 - gap), text: words(b) });
         }
       }
     },
@@ -2314,11 +2325,22 @@
         const a = line.getBoundingClientRect();
         const b = root.getBoundingClientRect();
         const s = style(root);
-        // A page scrolled down is measured as it stands at its top.
+        // A page scrolled down is measured as it stands at its top. A head that stays while the page goes under it is
+        // measured from what scrolls the page.
         let scrolled = 0;
-        for (let p = line; p !== root; p = p.parentElement) scrolled += p.parentElement.scrollTop;
+        let top = b.top;
+        for (let p = line; p !== root; p = p.parentElement) {
+          if (style(p).position === "sticky") {
+            let scroller = root;
+            while (scroller !== document.body && !/auto|scroll/.test(style(scroller).overflowY))
+              scroller = scroller.parentElement;
+            top = Math.max(top, scroller.getBoundingClientRect().top);
+            break;
+          }
+          scrolled += p.parentElement.scrollTop;
+        }
         const at = {
-          Top: a.top - b.top - parseFloat(s.borderTopWidth) + scrolled,
+          Top: a.top - top - parseFloat(s.borderTopWidth) + scrolled,
           Left: a.left - b.left - parseFloat(s.borderLeftWidth),
         };
         const reach = line.matches(".ac-btn--ghost") ? parseFloat(style(line).paddingLeft) : 0;
@@ -2590,6 +2612,17 @@
             if (n.matches(".ac-mediarow__face")) {
               const r = n.getBoundingClientRect();
               add(r.top, r.bottom);
+              continue;
+            }
+            // A name that opens the row, a button with no plate, counts by its words where it rises (`.ac-captop`):
+            // its box starts over the picture's top as its line does, and nothing of it shows there.
+            if (
+              n.matches("button") &&
+              n.closest(".ac-captop") &&
+              row.contains(n.closest(".ac-captop")) &&
+              !hasSurface(style(n))
+            ) {
+              walk(n);
               continue;
             }
             // A plate or a control as tall as the row (its whole row a button) holds the row's content: look inside.
@@ -3890,6 +3923,268 @@
               px: +inset[side].toFixed(1),
             });
         }
+      }
+    },
+    /**
+     * A plate only the pointer shows (a ghost button's, a row's) sits evenly in the rounded box around it, `EDGE_MIN`
+     * from each side it is next to. Pulled out until its words meet the padding, a plate stood 4 from the side and 12
+     * from the top. A row's: as far from one side as from the other, and nearer than `EDGE_MIN` only as far from the top
+     * or the foot (a menu's 4 all round). A control's in a corner: as far from the side as from the top or the foot, or
+     * `EDGE_MIN` from the side in the middle of a taller row. Where something hovers, as `ghostedge`.
+     * Not judged: a plate farther than a card's padding from two sides (a dialog's ×, on its title's line), one shown at
+     * rest (it stands on the padding line itself), one part of a control, what a scroller cuts at its fold, a request
+     * card's (`.rq`), whose sides are its own (`--rq-x`), and the ⋯ that ends an `EventPill`, placed by its glyph (`pad`).
+     */
+    plateeven(out) {
+      if (innerWidth < 640) return;
+      const NEAR = 16.5;
+      const OFF = 1.5;
+      const PART = ".ac-input-affix,.ac-searchfield,.ac-seg,.ac-split,.ac-token,.ac-filter,.ac-composer,.rq";
+      // What the box shows: its own ground, or the one a `::before` or `::after` lays under it.
+      const plateOf = (el) => {
+        const s = style(el);
+        const r = el.getBoundingClientRect();
+        const round = (v) => parseFloat(v.borderTopLeftRadius) > 0;
+        if (painted(s.backgroundColor)) return round(s) ? r : null;
+        if (s.position === "static") return null;
+        for (const at of ["::before", "::after"]) {
+          const b = getComputedStyle(el, at);
+          if (b.content === "none" || b.position !== "absolute" || !+b.opacity) continue;
+          if (!painted(b.backgroundColor) || !round(b)) continue;
+          const left = r.left + el.clientLeft + parseFloat(b.left);
+          const top = r.top + el.clientTop + parseFloat(b.top);
+          return { left, top, right: left + parseFloat(b.width), bottom: top + parseFloat(b.height) };
+        }
+        return null;
+      };
+      const gapsIn = (box, a) => {
+        const b = box.getBoundingClientRect();
+        const s = style(box);
+        return {
+          Left: a.left - b.left - parseFloat(s.borderLeftWidth),
+          Right: b.right - parseFloat(s.borderRightWidth) - a.right,
+          Top: a.top - b.top - parseFloat(s.borderTopWidth),
+          Bottom: b.bottom - parseFloat(s.borderBottomWidth) - a.bottom,
+        };
+      };
+      // Flush with the edge (a row as wide as its list) is no gap; past it, the box is not what holds it.
+      const near = (gap) => gap > 1 && gap <= NEAR;
+      const boxOf = (el) => {
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+          if (p.matches(PART)) return null;
+          const s = style(p);
+          if (hasSurface(s))
+            return parseFloat(s.borderTopLeftRadius) > 0 || parseFloat(s.borderTopRightRadius) > 0 ? p : null;
+        }
+        return null;
+      };
+      const folded = (el, box) => {
+        for (let p = el.parentElement; p; p = p === box ? null : p.parentElement)
+          if (/auto|scroll/.test(style(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return true;
+        return false;
+      };
+      const judge = (gaps, box) => {
+        const side = Math.min(gaps.Left, gaps.Right);
+        // An end with square corners is no end: the card goes on in its next row (a list of files, one box each).
+        const ends = ["Top", "Bottom"]
+          .filter((end) => ["Left", "Right"].some((d) => parseFloat(style(box)[`border${end}${d}Radius`]) > 0))
+          .map((end) => gaps[end])
+          .filter(near);
+        const end = Math.min(...ends);
+        if (near(gaps.Left) && near(gaps.Right)) {
+          if (Math.abs(gaps.Left - gaps.Right) > OFF) return "sides";
+          return ends.length && side < EDGE_MIN - 0.5 && Math.abs(end - side) > OFF ? "end" : null;
+        }
+        if (!near(side) || !ends.length || Math.abs(end - side) <= OFF) return null;
+        if (Math.min(end, side) < EDGE_MIN - 0.5) return "corner";
+        return end <= EDGE_MIN + OFF && side > end ? "corner" : null;
+      };
+      const looked = new Set();
+      const picked = [];
+      for (const el of document.querySelectorAll(
+        "button,a,li,label,[role=button],[role=option],[class*='row'],[class*='item']",
+      )) {
+        if (!seen(el) || el.matches("svg *,.ac-eventpill .ac-more")) continue;
+        const box = boxOf(el);
+        if (!box || !seen(box)) continue;
+        // The plate may be a pseudo-element a few pixels past the box: judged again on what it paints.
+        const at = gapsIn(box, el.getBoundingClientRect());
+        if (Math.min(at.Left, at.Right) > NEAR + 8) continue;
+        const key = `${sig(el)} ${sig(box)} ${Object.values(at).map(Math.round)}`;
+        if (looked.has(key)) continue;
+        looked.add(key);
+        if (!plateOf(el)) picked.push([el, box]);
+      }
+      if (!picked.length) return;
+      pointerSheets();
+      // All under the pointer at once: one by one, the page is styled again for each, two thirds of all the rules' time.
+      const classes = new Map();
+      for (const [el] of picked)
+        for (let p = el; p && !classes.has(p); p = p.parentElement) classes.set(p, p.getAttribute("class"));
+      for (const p of classes.keys()) p.classList.add(HOVER);
+      const plates = picked.map(([el, box]) => {
+        const plate = plateOf(el);
+        return plate && gapsIn(box, plate);
+      });
+      for (const [p, cls] of classes) cls === null ? p.removeAttribute("class") : p.setAttribute("class", cls);
+      for (const [i, gaps] of plates.entries()) {
+        if (!gaps) continue;
+        const [el, box] = picked[i];
+        if (folded(el, box)) gaps.Top = gaps.Bottom = Number.POSITIVE_INFINITY;
+        const side = judge(gaps, box);
+        if (side)
+          out.push({
+            rule: "plateeven",
+            node: el,
+            el: sig(el),
+            box: sig(box),
+            side,
+            gaps: Object.values(gaps)
+              .map((v) => Math.round(v * 10) / 10)
+              .join(" "),
+            text: words(el),
+          });
+      }
+    },
+    /**
+     * Words stand `EDGE_MIN` from a plate only the pointer shows: a count, a time or a name right before or after an
+     * icon button reads clear of its glyph at rest, and touched the plate the pointer lit (a × pulled out by its plate
+     * into the 10 of its head stood 2 from "3 of 5"). Measured from the words' own edge, or the badge's they are in, to
+     * the whole plate, on the plate's line. Where something hovers, as `ghostedge`.
+     * Not judged: the parts of one control and the tool strips drawn as one (`ONE`), a link in its sentence, words in a
+     * plated button (`btngap`), a "·" or a "/" between two things, what a scroller hides or a mask fades, and what stands in
+     * a box of its own (a bar over a message). A toast's × and a sidebar row's actions show no plate, so there is nothing to measure.
+     */
+    platewords(out) {
+      if (innerWidth < 640) return;
+      const CONTROL = "button,a,summary,[role=button]";
+      const ONE =
+        ".ac-split,.ac-seg,.ac-input-affix,.ac-searchfield,.ac-formatbar,.wiki-bar,.cnv-bar,.cnv-dock,.cnv-zoom,.sheet-tools,.sl-tools";
+      // Opacity up to the body only: the check's own page is clear.
+      const clear = (el) => el !== document.body && (+style(el).opacity === 0 || clear(el.parentElement));
+      const shows = (el) => el.checkVisibility({ visibilityProperty: true }) && !clear(el);
+      const plateOf = (el) => {
+        const r = el.getBoundingClientRect();
+        if (painted(style(el).backgroundColor)) return r;
+        for (const at of ["::before", "::after"]) {
+          const b = getComputedStyle(el, at);
+          if (b.content === "none" || b.position !== "absolute" || !+b.opacity || !painted(b.backgroundColor)) continue;
+          const [width, height] = [parseFloat(b.width), parseFloat(b.height)];
+          // A status dot is no plate.
+          if (Math.min(width, height) < 16) continue;
+          const left = r.left + el.clientLeft + parseFloat(b.left);
+          const top = r.top + el.clientTop + parseFloat(b.top);
+          return new DOMRect(left, top, width, height);
+        }
+        return null;
+      };
+      // A button is never `inline`, though it may be a word of its sentence (a link to a page not written yet, a
+      // mention). The kit's button stands beside the words, whatever it says.
+      const inSentence = (el) =>
+        (style(el).display === "inline" ||
+          (/^inline-/.test(style(el).display) && ownText(el) && !el.matches(".ac-btn"))) &&
+        (ownText(el.parentElement) || inSentence(el.parentElement));
+      // Some show only while their row is pointed at: what is out of sight now is looked at too.
+      const idle = [...document.querySelectorAll(CONTROL)].filter(
+        (el) =>
+          !el.matches(":disabled,[aria-disabled=true],svg *") &&
+          !el.closest(ONE) &&
+          !inSentence(el) &&
+          !(shows(el) && plateOf(el)),
+      );
+      if (!idle.length) return;
+      pointerSheets();
+      // All at once, as `plateeven`.
+      const classes = new Map();
+      for (const el of idle)
+        for (let p = el; p && !classes.has(p); p = p.parentElement) classes.set(p, p.getAttribute("class"));
+      for (const p of classes.keys()) p.classList.add(HOVER);
+      const plates = idle.flatMap((el) => {
+        const plate = el.getBoundingClientRect().height <= INLINE_MAX && shows(el) && plateOf(el);
+        return plate ? [{ el, plate }] : [];
+      });
+      const beside = [];
+      const boxes = new Map();
+      const boxOf = (el) => {
+        if (!boxes.has(el)) boxes.set(el, el.getBoundingClientRect());
+        return boxes.get(el);
+      };
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = plates.length ? walk.nextNode() : null; n; n = walk.nextNode()) {
+        const p = n.parentElement;
+        if (!/[\p{L}\p{N}]/u.test(n.data) || p.closest("svg,.sr-only,.ac-sr-only,[inert]") || !shows(p)) continue;
+        // A "·" or a "/" between two things is no word.
+        range.setStart(n, n.data.search(/[^\s·/]/));
+        range.setEnd(n, n.data.search(/[\s·/]*$/));
+        for (const r of range.getClientRects())
+          for (const { el, plate } of plates) {
+            if (r.width <= 1 || Math.min(plate.bottom, r.bottom) - Math.max(plate.top, r.top) < r.height / 2) continue;
+            // The words' badge ends further out than they do, and a box that cuts them further in: both are read below.
+            if (Math.max(plate.left - r.right, r.left - plate.right) >= 3 * EDGE_MIN || el.contains(p)) continue;
+            let both = p;
+            // Words that fade out where the buttons come over them (a widget's title) end where they fade.
+            let fades = false;
+            for (; !both.contains(el); both = both.parentElement) {
+              boxOf(both);
+              fades ||= style(both).maskImage !== "none";
+            }
+            if (fades) continue;
+            for (let q = el.parentElement; q !== both; q = q.parentElement) boxOf(q);
+            beside.push({ el, plate, p, r, both });
+          }
+      }
+      for (const [p, cls] of classes) cls === null ? p.removeAttribute("class") : p.setAttribute("class", cls);
+      // What stands apart: a box of its own around the plate or the words (a bar over a message, a card, a button).
+      const apart = (el, both) => {
+        for (let q = el.parentElement; q !== both; q = q.parentElement) if (hasSurface(style(q))) return true;
+        return false;
+      };
+      // What a scroller shows of the plate: a tab past its strip's end is under what stands there, out of sight.
+      const cut = (el, plate, both) => {
+        let { left, right, top, bottom } = plate;
+        for (let q = el.parentElement; q !== both; q = q.parentElement)
+          if (style(q).overflowX !== "visible") {
+            const b = boxOf(q);
+            [left, right] = [Math.max(left, b.left), Math.min(right, b.right)];
+            [top, bottom] = [Math.max(top, b.top), Math.min(bottom, b.bottom)];
+          }
+        return { left, right, top, bottom };
+      };
+      for (const { el, plate: whole, p, r, both } of beside) {
+        if (apart(el, both)) continue;
+        const plate = cut(el, whole, both);
+        if (plate.right - plate.left < 1) continue;
+        let { left, right, top, bottom } = r;
+        let own = false;
+        for (let q = p; q !== both; q = q.parentElement) {
+          const s = style(q);
+          const b = boxOf(q);
+          // A badge's own edge is what stands there, a link's too (`a.ac-chip`).
+          const badge = b.height <= 32 && (q.matches(".ac-chip") || !q.matches(CONTROL));
+          own ||= /absolute|fixed/.test(s.position) || (hasSurface(s) && !badge);
+          if (hasSurface(s)) ({ left, right, top, bottom } = b);
+          else if (s.overflowX !== "visible") {
+            [left, right] = [Math.max(left, b.left), Math.min(right, b.right)];
+            [top, bottom] = [Math.max(top, b.top), Math.min(bottom, b.bottom)];
+          }
+        }
+        if (own || right - left < 1 || Math.min(plate.bottom, bottom) - Math.max(plate.top, top) < r.height / 2)
+          continue;
+        const middle = (left + right) / 2;
+        // Words under the plate are another rule's (`covered`).
+        if (middle > plate.left && middle < plate.right) continue;
+        const px = middle < plate.left ? plate.left - right : left - plate.right;
+        if (px < EDGE_MIN - 0.5)
+          out.push({
+            rule: "platewords",
+            node: el,
+            el: sig(el),
+            box: sig(p),
+            side: middle < plate.left ? "before" : "after",
+            px: +px.toFixed(1),
+            text: words(p),
+          });
       }
     },
     /**

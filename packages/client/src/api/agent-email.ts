@@ -134,7 +134,22 @@ export function useAgentEmailActions(orgId: string, agentId: string) {
     }),
     setSpam: useMutation({
       mutationFn: ({ id, spam }: { id: string; spam: boolean }) => emailOf(api).setSpam(orgId, agentId, id, spam),
-      onSuccess: (now, { id }) => qc.setQueryData(thread(id), now),
+      onSuccess: (now, { id, spam }) => {
+        qc.setQueryData(thread(id), now);
+        // Out of the inbox now, not with the next read of it, which the next thing done to a row calls off. A read that
+        // began before the move would bring it back.
+        if (spam) {
+          void qc.cancelQueries(lists);
+          qc.setQueriesData<InfiniteData<AgentEmailPage>>(
+            { queryKey: [...keys.agentEmailLists(orgId, agentId), "inbox" satisfies AgentEmailFilter] },
+            (data) =>
+              data && {
+                ...data,
+                pages: data.pages.map((page) => ({ ...page, threads: page.threads.filter((t) => t.id !== id) })),
+              },
+          );
+        }
+      },
       onSettled: () => void qc.invalidateQueries(lists),
     }),
     release: useMutation({
@@ -151,9 +166,10 @@ export function useAgentEmailActions(orgId: string, agentId: string) {
       // Held back or gone since it was shown: the conversation says so too.
       onError: (_, { threadId }) => void qc.invalidateQueries({ queryKey: thread(threadId) }),
     }),
-    /** Asked for each time, and kept nowhere: it goes with the screen that shows it. */
+    /** Kept nowhere: it goes with the screen that shows it, which also says that it failed. */
     heldText: useMutation({
       gcTime: 0,
+      meta: { silent: true },
       mutationFn: ({ threadId, itemId }: { threadId: string; itemId: string }) =>
         emailOf(api).heldText(orgId, agentId, threadId, itemId),
     }),
@@ -230,7 +246,7 @@ export function useAgentEmailMutations(orgId: string, { silent = false }: { sile
         qc.setQueryData(keys.workspaceEmail(orgId), saved);
         // Whether new agents get one is in `GET /me` (`OrgSummary.agentMail`), and so in "Create agent".
         if (input.newAgents !== undefined) void qc.invalidateQueries({ queryKey: keys.me });
-        if (input.enabled === undefined && !input.signature && input.signatureOwn === undefined) return;
+        if (input.enabled === undefined && !input.signature) return;
         // Every agent's: the switch of them all, and what they sign with, reach ones this list leaves out.
         void qc.invalidateQueries({ queryKey: keys.agentsEmail(orgId) });
         if (input.enabled !== undefined) refreshAgents();

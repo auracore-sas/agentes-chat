@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { ApiError, type Memory, type Message } from "@agenteschat/client";
+import { serverText } from "@agenteschat/i18n";
+import { type AgentPageFacts, missingPart } from "@agenteschat/i18n/agent-page";
+import { SETTINGS_MAP, type SettingsMapEntry } from "@agenteschat/i18n/settings-map";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { fakeAgentBrain, fakeMachinesOf, LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import {
@@ -24,8 +27,11 @@ import {
 const { NoAiCard } = await import("../../src/features/ai/NoAiCard");
 const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScreen");
 const { AgentProfileScreen } = await import("../../src/features/agents/AgentProfileScreen");
+const { AgentToolServersScreen } = await import("../../src/features/agents/AgentToolServersScreen");
+const { AgentViewScreen } = await import("../../src/features/agents/views/AgentViewScreen");
 const { MemoryScreen } = await import("../../src/features/memory/MemoryScreen");
 const { AGAIN_MS } = await import("../../src/lib/nav");
+const { OwnInstructionsScreen } = await import("../../src/features/right-hand/Instructions");
 const { RightHandSettingsScreen } = await import("../../src/features/right-hand/SettingsScreen");
 
 /** The workspace with its right hand; `permissions`: seen by a member with these and no others. */
@@ -60,6 +66,88 @@ function held<Args extends unknown[], T>(call: (...args: Args) => Promise<T>) {
   return { sent, holding };
 }
 
+/** A member whose own right hand has tool servers. */
+const withServers = () =>
+  Object.assign(team([]), {
+    rightHandServers: {
+      computer: "Studio",
+      servers: [
+        { name: "team-calendar", on: true, waits: null, from: "Ada" },
+        { name: "maps", on: true, waits: "room", from: "Ada" },
+        { name: "music", on: false, waits: null, from: null },
+      ],
+    },
+  } satisfies Partial<FakeState>);
+
+describe("the tool servers of the person's own right hand", () => {
+  test("a member's page has the row, with how many are on, and none where it has no server", async () => {
+    await show(<RightHandSettingsScreen />, { state: team([]) });
+    expect(words()).not.toContain("Tool servers on");
+    await show(<RightHandSettingsScreen />, { state: withServers() });
+    await press(/^Tool servers on Studio, .*2 of 3/);
+    expect(phone.opened.at(-1)).toEqual({ pathname: "/agent-tools/[id]", params: { id: LODI_ID } });
+  });
+
+  test("each says which agent it comes from, and one that is on and waits for room says so", async () => {
+    const state = withServers();
+    await show(<AgentToolServersScreen agentId={LODI_ID} />, { state });
+    for (const line of ["From Ada", "On your computer", "Turn some off to make room"]) expect(words()).toContain(line);
+    expect(["team-calendar", "maps", "music"].map(isOn)).toEqual([true, true, false]);
+    await press(/^team-calendar/);
+    expect(asked(state, "sandbox.setRightHandServer")).toEqual([[ORG_ID, "team-calendar", false]]);
+    expect(isOn("team-calendar")).toBe(false);
+  });
+});
+
+describe("the person's own instructions", () => {
+  const own = (id: string, text: string): Memory => ({
+    ...(seedState().memories[0] as Memory),
+    id,
+    agentId: LODI_ID,
+    kind: "rule",
+    text,
+    onlyYou: true,
+    removable: true,
+    archived: false,
+  });
+  const with_ = (state: FakeState, ...memories: Memory[]) => Object.assign(state, { memories });
+
+  test("everybody has the row, and the workspace's only who manages it, each saying whose it is", async () => {
+    const state = with_(team([]), own("a", "Answer in English"), own("b", "Next step first"));
+    await show(<RightHandSettingsScreen />, { state });
+    expect(words()).not.toContain("Instructions for everyone");
+    await press(/^Your instructions, .*2/);
+    expect(phone.opened.at(-1)).toBe("/settings/right-hand-instructions");
+    await show(<RightHandSettingsScreen />, { state: team() });
+    expect(offered("Your instructions")).toBe(true);
+    expect(words()).toContain("Everyone's Lodi here follows them");
+  });
+
+  test("with none yet there is an example, and one written goes to their own right hand", async () => {
+    const state = with_(team([]));
+    await show(<OwnInstructionsScreen />, { state });
+    // That there is none comes first, then what one would do.
+    expect(words()).toMatch(/None yet\..*follows these with you.*For example: Answer me in short bullet points/s);
+    await press("New instruction");
+    await type("New instruction", " Next step first ");
+    await press("Add");
+    expect(asked(state, "memory.addOwnInstruction")).toEqual([[ORG_ID, "Next step first"]]);
+    expect(words()).toContain("Next step first");
+  });
+
+  test("a tap changes one said in the chat, and on the Memory page the same row stands for them", async () => {
+    const state = with_(team([]), own("a", "Answer in English"));
+    await show(<OwnInstructionsScreen />, { state });
+    await press(/^Answer in English/);
+    await type("Edit instruction", "Answer in Portuguese");
+    await press("Save");
+    expect(asked(state, "memory.patch")).toEqual([[ORG_ID, "a", { text: "Answer in Portuguese", title: "" }]]);
+    await show(<AgentViewScreen id={LODI_ID} view="memory" />, { state });
+    expect(words()).not.toContain("Rules people gave");
+    expect(offered("Your instructions")).toBe(true);
+  });
+});
+
 describe("the right hand's settings", () => {
   const screen = <RightHandSettingsScreen />;
   const ownRows = ["Summarize approvals waiting", "Remember what we agreed on"];
@@ -81,6 +169,33 @@ describe("the right hand's settings", () => {
     expect(offered("Lodi creates and adjusts agents for you")).toBe(true);
     expect(words()).not.toContain("admins only");
     expect(managed.filter(offered)).toEqual([]);
+  });
+
+  test("a member and who manages it have the rows the help says they have on the phone", async () => {
+    // "Your AI"'s own fields aside: with no AI to choose, its row connects one instead.
+    const rows = SETTINGS_MAP.filter(
+      (e) =>
+        e.screen === "right_hand" && e.title && !e.title.startsWith("agentPage.work.brain.") && !e.note && !e.webOnly,
+    );
+    for (const manages of [true, false]) {
+      // The member's right hand has tool servers, the manager's none.
+      const state = () => withSwitches(manages ? team() : withServers(), ...switches);
+      await show(screen, { state: state() });
+      const settings = words();
+      await show(<AgentProfileScreen id={LODI_ID} />, { state: state() });
+      const drawn = settings + words();
+      const facts = {
+        managesAgents: manages,
+        configures: manages,
+        watches: true,
+        usesApi: true,
+        rightHandServers: !manages,
+      } as AgentPageFacts;
+      const named = ({ title = "" }: SettingsMapEntry) => serverText("en", title).replace("{{machine}}", "Studio");
+      expect(rows.filter((e) => drawn.includes(named(e))).map(named), drawn).toEqual(
+        rows.filter((e) => missingPart(e, facts) === null).map(named),
+      );
+    }
   });
 
   test("a switch shows only for what the server has, and the workspace's only to who configures it", async () => {
@@ -236,14 +351,15 @@ describe("the AI that answers me", () => {
 describe("the right hand's page", () => {
   const page = <AgentProfileScreen id={LODI_ID} />;
 
-  test("what they do is there for who may change it, and nobody else", async () => {
+  test("everyone's instructions are there for who may change them, and each person's own for all", async () => {
     const told = { instructions: "Answers for the team." };
     await show(page, { state: team([], told) });
     expect(words()).toContain("How they work");
-    expect(words()).not.toContain("What they do");
+    expect(words()).not.toContain("Instructions for everyone");
+    expect(offered("Your instructions")).toBe(true);
     await show(page, { state: team([], { ...told, canEdit: true }) });
-    await press(/^What they do, Answers for the team/);
-    expect(field("What Lodi does").disabled).toBe(false);
+    await press(/^Instructions for everyone, Answers for the team/);
+    expect(field("Instructions for everyone").disabled).toBe(false);
     await show(<AgentEditScreen id={LODI_ID} />, { state: team([], { canEdit: true }) });
     expect(field("Instructions").disabled).toBe(false);
   });

@@ -37,6 +37,7 @@ import {
   requireChannelAccess,
   unarchiveChannel,
 } from "./channels";
+import { isForSql } from "./connectors/audience";
 import { cardPlace, NO_PERSON_READS } from "./consultations";
 import { askedFor } from "./context/asked";
 import type { ContextDeps } from "./context/summaries";
@@ -179,6 +180,8 @@ export interface TeamProposalCard {
    */
   error?: { step: string; reason: string; status?: number; code?: string; params?: TeamFailureParams } | null;
   undoneAt?: string;
+  /** Whoever created it put its first tasks off ("Depois"): the apps don't show them again. */
+  tasksLaterAt?: string;
 }
 
 type TeamFailureParams = Record<string, string | number | boolean | string[] | null>;
@@ -364,6 +367,7 @@ export async function checkTeam(
             eq(connectorConnections.orgId, at.orgId),
             isNull(connectorConnections.revokedAt),
             isNull(connectorConnections.ownerUserId),
+            isForSql(at.personId ?? null),
           ),
         )
         .orderBy(connectorConnections.createdAt);
@@ -756,6 +760,7 @@ async function insertSkill(db: Database, userId: string, orgId: string, s: TeamS
       body: s.body,
       source: "manual",
       createdByUserId: userId,
+      responsibleUserId: userId,
       metadata: { title: s.title },
     })
     .returning({ id: skills.id });
@@ -854,6 +859,15 @@ export async function undoTeam(deps: TeamDeps, userId: string, orgId: string, me
   await events.flush();
   const next: TeamProposalCard = { ...card, state: "undone", undoneAt: new Date().toISOString() };
   await writeCard(deps, message, next, "created");
+  return { card: next };
+}
+
+/** "Depois" on the first tasks under the team, by whoever created it: only they see them. */
+export async function putOffTeamTasks(deps: TeamDeps, userId: string, orgId: string, messageId: string) {
+  const { message, card } = await teamMessage(deps.db, userId, orgId, messageId);
+  if (card.decidedByUserId !== userId) throw new ForbiddenError("Only who created the team puts its tasks off");
+  const next: TeamProposalCard = { ...card, tasksLaterAt: new Date().toISOString() };
+  if (card.state !== "created" || !(await writeCard(deps, message, next, "created"))) throw decided();
   return { card: next };
 }
 

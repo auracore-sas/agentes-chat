@@ -31,15 +31,13 @@ test("one token for the room the Mac app's window buttons take: 0 in a browser, 
 const UNDER_THE_BUTTONS = new Set([
   ".ac-winbtns", // the buttons themselves
   ".titlebar-strip", // what drags the window
-  ".reconnect-pill", // in the title bar's middle, between the two sides' buttons
+  ".reconnect-band", // the title bar itself while it shows, its words between the two sides' buttons
   ".sky-boot", // the start's picture, nothing to press
   ".ac-tip", // its place is set in script
   ".call-mini--window", // a window of its own, which the call fills
   ".wb-ghost", // follow the pointer in a drag
   ".issue-ghost",
   ".lodi-cursor", // let every press through
-  ".wiki-dropzone",
-  ".drive-dropzone",
 ]);
 /** A selector's last compound's classes, what `:not(…)` and the like name left out. */
 const own = (selector: string) =>
@@ -134,4 +132,43 @@ test("sign-in: the logo, the language and the column start under a Mac window's 
   for (const top of tops) expect(top).toContain("--window-top");
   // The token is 0 on Windows, Linux and in full screen: nothing in the app's sheet moves the logo alone.
   expect(declarations(topLevel(await web("desktop.css")), "html[data-desktop] .auth__logo")).toEqual([]);
+});
+
+test("a page never holds what is fixed to the window: a list at the cursor, a card in the corner, a cover over it all", () => {
+  // What makes a box the one its `fixed` contents are measured from, and scroll away with.
+  const holds = ([p, v]: readonly [string, string]) =>
+    (/^(transform|translate|scale|rotate|perspective|filter|(-webkit-)?backdrop-filter)$/.test(p) && v !== "none") ||
+    (p === "contain" && /\b(layout|paint|strict|content)\b/.test(v)) ||
+    (p === "will-change" && /transform|translate|scale|rotate|perspective|filter/.test(v)) ||
+    (p === "content-visibility" && v === "auto") ||
+    // An ended movement that keeps its last frame keeps the `transform` in it.
+    (p === "animation" && /\b(both|forwards)\b/.test(v));
+  const around = new Set([
+    ".shell",
+    ".shell__work",
+    ".shell__pages",
+    ".shell__main",
+    ".wiki",
+    ".wiki__center",
+    ".wiki-doc",
+  ]);
+  const holding = files("apps/web/src/**/*.css").flatMap((file) =>
+    rules(cssText(file))
+      .filter((r) => r.declarations.some(holds))
+      .flatMap((r) => r.selectors.filter((s) => isBox(s) && own(s).some((c) => around.has(c))))
+      .map((s) => `${file}: ${s}`),
+  );
+  expect(holding).toEqual([]);
+});
+
+test("in a browser the room itself moves with the reconnecting band, and with it all that starts under it", async () => {
+  const css = await web("layout.css");
+  // Only a registered length can move.
+  expect(css).toMatch(/@property --reconnect-room \{\s*syntax: "<length>";\s*inherits: true;/);
+  const moving = rules(css).filter((r) =>
+    r.declarations.some(([p, v]) => p === "transition" && /--reconnect-room|padding-top/.test(v)),
+  );
+  expect(moving.map((r) => [r.selectors, r.declarations])).toEqual([
+    [["html:not([data-desktop])"], [["transition", "--reconnect-room var(--dur-panel) var(--out)"]]],
+  ]);
 });

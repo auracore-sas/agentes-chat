@@ -1,5 +1,5 @@
 import type { Message } from "@agenteschat/client";
-import { keys, useAiAccounts, useAiStatus, useAuthConfig, useMessages, useThreadMessages } from "@agenteschat/client";
+import { keys, useAiAccounts, useAiStatus, useAuthConfig, useRepliedSince } from "@agenteschat/client";
 import { ownsAgentAs, ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import { askLabel, isAiFailure } from "@agenteschat/client/lib/ai-way-out";
 import type { FoundKey } from "@agenteschat/client/lib/api-key-text";
@@ -59,13 +59,14 @@ import { AiWayOutButton, useAiWayOut, WayOutPill } from "@/components/AiWayOut";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { useOpenBilling } from "@/components/BillingLinkButton";
 import { type ConnectAiRequest, useConnectAi } from "@/components/connect-ai-context";
+import { HoldOver, useHoldLifting } from "@/components/HoldPlanButton";
 import { useOrg } from "@/components/org-context";
 import { RequestDone, RequestNote, RequestOpen } from "@/components/RequestCard";
+import { UNSEEN } from "@/components/Standing";
 import { TeamTemplatesDialog } from "@/components/TeamPlan";
 import { useComputerEdition } from "@/components/WorkspaceComputer";
 import { useWhoThinks } from "@/components/who-thinks-context";
 import { useDirectory } from "@/hooks/useDirectory";
-import { usePaidReturn } from "@/lib/paid-return";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 import { useChannelEvents } from "@/realtime/context";
@@ -160,6 +161,10 @@ export function NoAiCard({ message }: { message: Message }) {
   const card = noAiCardOf(message.meta);
   const ownSignIn = useOwnSignInOffer(card, message.id);
   const way = useAiWayOut(card?.agentId ?? "");
+  const answer = connect?.answered[message.id];
+  // Asked to answer from here: it is answering until it has.
+  const told = answer === "answering";
+  const replied = useRepliedSince(org.id, message, card?.agentId ?? "", told ? connect?.presses[message.id] : null);
   if (!card) return null;
   if (card.standIn) return <StandInLine standIn={card.standIn} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.
@@ -185,8 +190,7 @@ export function NoAiCard({ message }: { message: Message }) {
   const signIn = again && out && !out.hold && out.ownerUserId === me.user.id ? out.accountId : undefined;
   // The computer's own sign-in isn't there: Connect opens on an account of that CLI's plan.
   const plan = card.own ? planOfKind(card.own) : again;
-  const answer = connect?.answered[message.id];
-  const answering = answer === "answering";
+  const answering = told && !replied;
   const state = aiStateOf(status.data, card.agentId);
   const ready = state !== undefined && state !== "no_ai" && answer !== "still_missing";
   // The same people as "Continuar": who asked, the agent's owner (or who holds its owner role, ADR 0085, addendum of
@@ -195,22 +199,22 @@ export function NoAiCard({ message }: { message: Message }) {
     card.forUserId === me.user.id ||
     (!!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id))) ||
     managesAgent(agent);
-  const title = answering
-    ? t("noAi.card.answering", { name })
-    : ready
+  const title =
+    ready || told
       ? t("noAi.card.connected", { name })
       : answer === "still_missing"
         ? t("noAi.card.stillMissing", { name })
         : t(noAiLineKey(card), { ...agentGrammar(name), computer: card.computer });
-  // Its agent has an AI now (or is answering): a decided request, one pill with "Answer now" in it.
-  if (ready || answering || answer === "pending")
+  if (answering) return <AnsweringPill name={name} morphKey={`noai:${message.id}`} />;
+  // Its agent has an AI now: a decided request, one pill with "Answer now" in it, until it was told to.
+  if (ready || told || answer === "pending")
     return (
       <RequestDone
         done
         morphKey={`noai:${message.id}`}
         label={title}
         action={
-          connect && !answering && mayAnswer ? (
+          connect && !told && mayAnswer ? (
             <EventPillAction disabled={answer === "pending"} onClick={() => connect.answer(message.id)}>
               {t("noAi.card.answerNow")}
             </EventPillAction>
@@ -267,6 +271,16 @@ export function NoAiCard({ message }: { message: Message }) {
   );
 }
 
+/** Told to answer, and its answer not here yet: still going, so never the mark of what is done. */
+function AnsweringPill({ name, morphKey }: { name: string; morphKey?: string }) {
+  const { t } = useTranslation();
+  return (
+    <RequestOpen mine={false} icon="waiting" morphKey={morphKey}>
+      {t("noAi.card.answering", { name })}
+    </RequestOpen>
+  );
+}
+
 /**
  * "Use Claude on MacBook": on a self-hosted server, the agent's owner with a computer of theirs whose Claude Code or
  * Codex is signed in moves the agent there in one click (`ownSignInElsewhere`), then it answers the message.
@@ -319,26 +333,20 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
   const dir = useDirectory(org.id);
   const status = useAiStatus(org.id);
   const connect = useConnectAi();
-  // A card in a thread is answered there.
-  const channel = useMessages(org.id, message.channelId, !message.threadId).data;
-  const thread = useThreadMessages(org.id, message.threadId ? message.channelId : undefined, message.threadId ?? "");
-  const messages = message.threadId ? thread.data : channel;
   const billingUrl = useAuthConfig().data?.billingUrl;
-  const paid = usePaidReturn(org.id, hold !== null);
+  const lifting = useHoldLifting();
   const billing = useOpenBilling(org.id, "hold");
   const [templates, setTemplates] = useState(false);
   const agent = dir.agentById.get(card.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const ai = aiStateOf(status.data, card.agentId);
-  const state = keptCardState({ hold, paid, ready: ai !== undefined && ai !== "no_ai" });
+  const state = keptCardState({ hold, paid: lifting.words !== null, ready: ai !== undefined && ai !== "no_ai" });
   const answer = connect?.answered[message.id];
   const mayAnswer =
     card.forUserId === me.user.id ||
     (!!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id))) ||
     managesAgent(agent);
-  const replied = messages?.some(
-    (m) => m.author.id === card.agentId && m.createdAt > message.createdAt && !noAiCardOf(m.meta),
-  );
+  const replied = useRepliedSince(org.id, message, card.agentId);
   const asked = `${STORAGE_KEYS.noAiOpened}.answer.${message.id}`;
   const starts =
     state === "answer" && mayAnswer && replied === false && !answer && connect !== null && !sessionStore.get(asked);
@@ -353,14 +361,15 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
   if (state === "connect" && !status.data) return <RequestNote title={t("noAi.kept.title")} />;
   if (state === "answer") {
     const answering = !replied && (starts || answer === "answering" || answer === "pending");
-    const title = t(answering ? "noAi.card.answering" : "noAi.card.connected", { name });
+    if (answering) return <AnsweringPill name={name} />;
+    const title = t("noAi.card.connected", { name });
     return (
       <RequestDone
         done
         label={title}
         action={
           // The start refused, or it isn't this person's to start: never a promise with nothing behind it.
-          !answering && !replied && mayAnswer && connect ? (
+          !replied && mayAnswer && connect ? (
             <EventPillAction onClick={() => connect.answer(message.id)}>{t("noAi.card.answerNow")}</EventPillAction>
           ) : undefined
         }
@@ -389,25 +398,32 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
   const code = hold ?? "payment";
   const canPay = can(org, "manage_billing") && Boolean(billingUrl);
   // With no team yet, the way to one needs no model.
-  const noTeam = state === "held" && isRightHand(agent) && can(org, "create_agents") && dir.agents.every(isRightHand);
-  const pays = state === "held" && canPay;
+  const noTeam = isRightHand(agent) && can(org, "create_agents") && dir.agents.every(isRightHand);
+  // With the plan here the way to it leaves its room: for the words over it, or to keep the way to a team in its place.
   return (
     <>
       <RequestNote
         title={t("noAi.kept.title")}
         hint={t(code === "payment" ? "noAi.kept.plan" : "standing.billing.sub")}
         actions={
-          pays || noTeam ? (
+          canPay || noTeam ? (
             <>
-              {pays && (
-                <Button size="sm" variant="primary" loading={billing.isPending} onClick={() => billing.mutate()}>
+              {canPay && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  className={noTeam && lifting.words ? "hold-way--beside" : undefined}
+                  loading={billing.isPending}
+                  onClick={() => billing.mutate()}
+                  {...((lifting.loading || lifting.words) && UNSEEN)}
+                >
                   {t(`standing.billing.cta.${code}`)}
                 </Button>
               )}
               {noTeam && (
                 <Button
                   size="sm"
-                  variant={pays ? "ghost" : "primary"}
+                  variant={canPay || lifting.words ? "ghost" : "primary"}
                   disabled={billing.isPending}
                   onClick={() => setTemplates(true)}
                 >
@@ -418,7 +434,9 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
           ) : undefined
         }
       >
-        {state === "held" && !canPay ? t("noAi.kept.askAdmin") : t(`noAi.kept.wait.${code}`)}
+        <HoldOver spill={canPay && !noTeam ? "always" : undefined}>
+          {state === "held" && !canPay ? t("noAi.kept.askAdmin") : t(`noAi.kept.wait.${code}`)}
+        </HoldOver>
       </RequestNote>
       {noTeam && <TeamTemplatesDialog open={templates} onClose={() => setTemplates(false)} />}
     </>
@@ -490,14 +508,18 @@ function PlanLineCard({
   const ready = aiStateOf(status.data, agentId) === "ready" && planLinePasses(line);
   const fix = planLineFix(line, agent, me.user.id, org);
   const ask = useSendAsk({ what: "agent_ai", agentId });
-  // It can think again: a decided request, one pill with "Answer now" in it.
-  if (ready)
+  const answer = connect?.answered[message.id];
+  const told = answer === "answering";
+  const replied = useRepliedSince(org.id, message, agentId, told ? connect?.presses[message.id] : null);
+  if (told && !replied) return <AnsweringPill name={name} />;
+  // It can think again: a decided request, one pill with "Answer now" in it, until it was told to.
+  if (ready || told)
     return (
       <RequestDone
         done
         label={t("noAi.card.connected", { name })}
         action={
-          connect ? (
+          connect && !told ? (
             <EventPillAction onClick={() => connect.answer(message.id)}>{t("noAi.card.answerNow")}</EventPillAction>
           ) : undefined
         }
@@ -505,7 +527,6 @@ function PlanLineCard({
         {t("noAi.card.connected", { name })}
       </RequestDone>
     );
-  const answer = connect?.answered[message.id];
   // The same people as the card's "Answer now": who asked, the agent's owner or who manages it.
   const retry =
     fix === "retry" &&
@@ -513,10 +534,7 @@ function PlanLineCard({
     (forUserId === me.user.id ||
       (!!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id))) ||
       managesAgent(agent));
-  const sentence =
-    answer === "answering"
-      ? t("noAi.card.answering", { name })
-      : t(planLineKey(line, why), { name, model, why, owner, plan });
+  const sentence = t(planLineKey(line, why), { name, model, why, owner, plan });
   const mine = connect !== null && (fix === "connectMine" || fix === "useKey" || retry);
   return (
     <RequestOpen
@@ -524,7 +542,7 @@ function PlanLineCard({
       icon="plug"
       label={sentence}
       action={
-        retry && connect && answer !== "answering" ? (
+        retry && connect ? (
           <EventPillAction primary disabled={answer === "pending"} onClick={() => connect.answer(message.id)}>
             {t("common.retry")}
           </EventPillAction>

@@ -27,10 +27,12 @@ import {
   CODEX_THREAD_HELD,
   CODEX_THREAD_HELD_EVERY_MS,
   CODEX_THREAD_HELD_MS,
+  type CodexAnswer,
   type CodexAppRunner,
   type CodexBrainEvent,
   type CodexTurnInput,
   type CodexTurnOptions,
+  codexAnswer,
   codexBridgeOverrides,
   codexCommandCall,
   codexContextOverride,
@@ -52,6 +54,7 @@ import { killTree } from "./exec";
 import { envValue } from "./executors";
 import {
   CODEX_MCP_ENV,
+  codexOwnSettings,
   codexWritableRoots,
   type IpcReply,
   ipcCall,
@@ -100,7 +103,7 @@ import type { Spawn } from "./scope-gate";
  *   streamed as text deltas (batched), a completed `commandExecution` /
  *   `fileChange` as an executed `tool_call`, `thread/tokenUsage/updated`
  *   (the thread's totals: the turn's usage is the difference) as `usage`,
- *   `turn/completed` as `done` (the last agent message) or the error.
+ *   `turn/completed` as `done` (its answer, `codexAnswer`) or the error.
  * - Our MCP bridge is the process's, not a run's: `mcp --run <process id>`
  *   with a local token; the turn's run and its server token are swapped in
  *   per turn (between turns its calls are refused quietly, as Claude's).
@@ -161,13 +164,13 @@ interface TurnError {
   additionalDetails: string | null;
 }
 /** `v2/Turn` (the fields read). */
-interface Turn {
+export interface Turn {
   id: string;
   status: "completed" | "interrupted" | "failed" | "inProgress";
   error: TurnError | null;
 }
 /** `v2/TokenUsageBreakdown`. */
-interface TokenUsageBreakdown {
+export interface TokenUsageBreakdown {
   totalTokens: number;
   inputTokens: number;
   cachedInputTokens: number;
@@ -207,11 +210,13 @@ export function codexAtLeast(version: string | undefined, min = CODEX_APP_MIN_VE
  * The `codex app-server` arguments: our `-c` overrides (a process serves one folder, one set of roots
  * and one permission profile). No network in the sandbox (ADR 0053 §3): a command that needs it asks,
  * and the command policy answers. Its writable roots are ours too (none but the agent's folders),
- * whatever the Codex home's config says.
+ * whatever the Codex home's config says, and so are its settings (`codexOwnSettings`).
  */
 export function codexAppServerArgs(input: {
   /** The process id: our MCP bridge is `mcp --run <id>` (`McpTaskInfo` in the bridge's registry). */
   processId: string;
+  /** The folder its threads work in. */
+  cwd: string;
   mcp?: { command?: string[] };
   writableRoots?: string[];
   /** Protocol 28: the agent's context limit (a process serves one). */
@@ -231,6 +236,8 @@ export function codexAppServerArgs(input: {
     CODEX_LIVE_SEARCH,
     "-c",
     codexWritableRoots(input.writableRoots ?? []),
+    "-c",
+    codexOwnSettings(input.cwd, input.windows ? "win32" : undefined),
     ...(input.windows ? codexWindowsConfig(input.windows).flatMap((c) => ["-c", c]) : []),
     ...codexContextOverride(input.contextTokens),
     ...(input.mcp
@@ -518,8 +525,8 @@ const usageDiff = (a: TokenUsageBreakdown, b: TokenUsageBreakdown): TokenUsageBr
  * "Parar e mandar") → the events `codex exec` gives for a turn.
  */
 export class CodexAppMapper {
-  /** The last agent message of the Codex turn running now. */
-  private answer?: string;
+  /** The answer of the Codex turn running now. */
+  private answer?: CodexAnswer;
   /** Agent messages already sent, streamed or whole (by item id): Codex may complete one twice. */
   private readonly sent = new Set<string>();
   /** Reasoning summaries as their deltas came (`item/reasoning/summaryTextDelta`), by item and part. */
@@ -528,7 +535,7 @@ export class CodexAppMapper {
   private anyText = false;
   /** The thread's totals before this `brain.turn`, and now. */
   private base?: TokenUsageBreakdown;
-  private total?: TokenUsageBreakdown;
+  total?: TokenUsageBreakdown;
   /** Model requests of this `brain.turn`, the most input one read, and what the last one read. */
   private calls = 0;
   private maxContext = 0;
@@ -547,8 +554,13 @@ export class CodexAppMapper {
       folder?: string;
       model?: string;
       redact?: (text: string) => string;
+      /** The thread's totals before this turn, where they are known: Codex says them again for a turn cut early. */
+      base?: TokenUsageBreakdown;
     },
-  ) {}
+  ) {
+    this.base = opts.base;
+    this.total = opts.base;
+  }
 
   private clean(t: string) {
     return this.opts.redact ? this.opts.redact(t) : t;
@@ -653,7 +665,7 @@ export class CodexAppMapper {
       case "agentMessage": {
         const t = str(item.text);
         if (!t.trim()) return { events: [] };
-        this.answer = this.clean(t);
+        this.answer = codexAnswer(this.answer, this.clean(t), item.phase);
         if (this.sent.has(id)) return { events: [] };
         this.sent.add(id);
         return { events: [], text: this.textOf(id, t) };
@@ -712,32 +724,34 @@ export class CodexAppMapper {
 
   /** A Codex turn ended and another starts in the same `brain.turn` ("Parar e mandar"): its answer, if it had one. */
   nextTurn(): string | undefined {
-    const a = this.answer;
+    const a = this.answer?.text;
     this.answer = undefined;
     return a;
+  }
+
+  /** What this `brain.turn` used so far. */
+  used(): Extract<CodexBrainEvent, { type: "usage" }> {
+    const u = this.base && this.total ? usageDiff(this.total, this.base) : undefined;
+    return {
+      type: "usage",
+      input: u?.inputTokens ?? 0,
+      output: u?.outputTokens ?? 0,
+      source: "plan",
+      ...(this.opts.model ? { model: this.opts.model } : {}),
+      // Codex counts cached input inside `inputTokens`.
+      ...(u && u.cachedInputTokens > 0 ? { cacheRead: u.cachedInputTokens } : {}),
+      ...(u && u.cacheWriteInputTokens > 0 ? { cacheWrite: u.cacheWriteInputTokens } : {}),
+      ...(this.calls > 0 ? { calls: this.calls } : {}),
+      ...(this.maxContext > 0 ? { maxContext: this.maxContext } : {}),
+      ...(this.lastContext > 0 ? { lastContext: this.lastContext } : {}),
+    };
   }
 
   /** `turn/completed`: `usage` + `done` (held answers first), or how it failed. */
   end(turn: Turn, sessionId: string, held: string[]): CodexBrainEvent[] {
     if (turn.status === "completed") {
-      const u = this.base && this.total ? usageDiff(this.total, this.base) : undefined;
-      const answer = [...held, this.answer ?? ""].filter(Boolean).join("\n\n");
-      return [
-        {
-          type: "usage",
-          input: u?.inputTokens ?? 0,
-          output: u?.outputTokens ?? 0,
-          source: "plan",
-          ...(this.opts.model ? { model: this.opts.model } : {}),
-          // Codex counts cached input inside `inputTokens`.
-          ...(u && u.cachedInputTokens > 0 ? { cacheRead: u.cachedInputTokens } : {}),
-          ...(u && u.cacheWriteInputTokens > 0 ? { cacheWrite: u.cacheWriteInputTokens } : {}),
-          ...(this.calls > 0 ? { calls: this.calls } : {}),
-          ...(this.maxContext > 0 ? { maxContext: this.maxContext } : {}),
-          ...(this.lastContext > 0 ? { lastContext: this.lastContext } : {}),
-        },
-        { type: "done", text: answer, session: { id: sessionId } },
-      ];
+      const answer = [...held, this.answer?.text ?? ""].filter(Boolean).join("\n\n");
+      return [this.used(), { type: "done", text: answer, session: { id: sessionId } }];
     }
     const info = turn.error?.codexErrorInfo;
     const message = this.clean(
@@ -933,6 +947,7 @@ interface AppLive {
 const sessionKey = (l: AppLive) => brainKey(l.agentId, l.sessionId);
 
 interface AppOutcome {
+  silent?: boolean;
   died?: boolean;
   canceled?: boolean;
   /** Steered messages the turn never said it read. */
@@ -947,6 +962,8 @@ export interface CodexAppServersOptions {
   /** Tests: the delta batching and how long `initialize` may take. */
   deltaMs?: number;
   startTimeoutMs?: number;
+  /** Tests: shorten the wait for the first activity after turn/start. */
+  firstActivityMs?: number;
   /** Tests: how often a process waiting for its plugins is looked at, and how long they may take. */
   plugins?: { checkMs?: number; startMs?: number; eachMs?: number };
   /**
@@ -1144,6 +1161,19 @@ export class CodexAppServers implements CodexAppRunner {
       opts.emit(e);
     };
     const out = await this.onLive(live, input, { ...opts, emit }, warm);
+    if (out.silent) {
+      this.drop(live);
+      const exited = await exitWithin(live.client, CLOSED_MS, opts.signal);
+      if (opts.signal.aborted) opts.emit(canceledEvent);
+      else if (exited)
+        opts.emit({
+          type: "error",
+          code: "codex_start_timeout",
+          message: "Codex gave no first item before the deadline.",
+        });
+      else opts.emit({ type: "error", code: "codex_stop_timeout", message: "The silent Codex process did not exit." });
+      return true;
+    }
     if (out.died) {
       this.log(`codex app-server for ${input.sessionId.slice(0, 8)} died mid-turn; running it with exec`);
       this.drop(live);
@@ -1178,6 +1208,7 @@ export class CodexAppServers implements CodexAppRunner {
     const platform = opts.platform ?? process.platform;
     const args = codexAppServerArgs({
       processId: id,
+      cwd: input.cwd,
       mcp: { ...(opts.mcpCommand ? { command: opts.mcpCommand } : {}) },
       ...(input.writableRoots?.length ? { writableRoots: input.writableRoots } : {}),
       ...(input.contextTokens ? { contextTokens: input.contextTokens } : {}),
@@ -1411,6 +1442,9 @@ export class CodexAppServers implements CodexAppRunner {
     return new Promise<AppOutcome>((resolve) => {
       let settled = false;
       let canceled = false;
+      // Only the app-server reports the start of reasoning. Exec can stay silent until the thought ends.
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      const activity = () => clearTimeout(deadline);
       /** The Codex turn running now (null while one starts). */
       let turnId: string | null = null;
       /** Steered inputs not read yet: our `clientUserMessageId` → the message uuids it carries. */
@@ -1492,6 +1526,7 @@ export class CodexAppServers implements CodexAppRunner {
       };
       const finish = (events: CodexBrainEvent[], out: AppOutcome = {}) => {
         if (settled) return;
+        activity();
         flush();
         if (printTimer) clearTimeout(printTimer);
         printTimer = null;
@@ -1545,6 +1580,7 @@ export class CodexAppServers implements CodexAppRunner {
           const current = turnId;
           if (!current) return { status: "no_turn", reason: "Codex is starting the turn" };
           if (messages.some((m) => m.urgent)) {
+            activity();
             const batch = [...messages];
             restart = batch;
             try {
@@ -1619,18 +1655,22 @@ export class CodexAppServers implements CodexAppRunner {
             return;
           }
           case "item/agentMessage/delta":
+            activity();
             addText(mapper.delta(params));
             return;
           case "item/reasoning/summaryTextDelta":
+            activity();
             mapper.summaryDelta(params);
             return;
           case "item/commandExecution/outputDelta":
+            activity();
             addPrinted(str(params.itemId), str(params.delta));
             return;
           case "item/started":
           case "item/completed": {
             const item = isObj(params.item) ? params.item : {};
             // The turn's own input and a compaction before it come as items too.
+            if (item.type !== "userMessage") activity();
             if (item.type !== "userMessage" && item.type !== "contextCompaction") opts.mark?.("firstTokenMs");
             if ((item.type === "commandExecution" || item.type === "fileChange") && str(item.id)) {
               if (method === "item/started") items.set(str(item.id), item);
@@ -1649,6 +1689,7 @@ export class CodexAppServers implements CodexAppRunner {
             if (item.type === "userMessage") {
               const ours = unread.get(str(item.clientId));
               if (ours) {
+                activity();
                 unread.delete(str(item.clientId));
                 emit({ type: "steer_read", uuids: ours });
               }
@@ -1718,6 +1759,7 @@ export class CodexAppServers implements CodexAppRunner {
         if (typeof params.threadId === "string" && params.threadId !== threadId) return null;
         const calls = approvalCalls(method, params, items.get(str(params.itemId)), input.cwd);
         if (calls === null) return null;
+        activity();
         // Windows asks nothing (`never`); one asked all the same is a PowerShell line the command policy can't read.
         if (windows) {
           this.log(`codex approval declined on Windows: ${redact(JSON.stringify(calls)).slice(0, 300)}`);
@@ -1751,6 +1793,13 @@ export class CodexAppServers implements CodexAppRunner {
       const fresh = live.fresh ? input.promptFresh : undefined;
       live.fresh = false;
       if (fresh) emit({ type: "session_fresh" });
+      if (input.codexStartFallback && input.model) {
+        deadline = setTimeout(() => {
+          canceled = true;
+          if (turnId) void interrupt(turnId);
+          finish([], { silent: true });
+        }, this.opts.firstActivityMs ?? 45_000);
+      }
       startTurn(input.runId, [fresh ?? input.prompt]);
     });
   }

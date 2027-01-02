@@ -14,6 +14,8 @@ import { usePersonPhoto } from "../shared/photo";
 export const SIGNATURE_ASPECT = 4;
 /** Where the picture stands: as wide as its reader sees it at most. */
 export const signaturePlace = { width: "100%", maxWidth: 400, aspectRatio: SIGNATURE_ASPECT } as const;
+/** The corners the email gives it at that width: a photo comes with square ones. */
+const CORNER = 14;
 
 /** One of the editor's three kinds side by side, and a row, have room for a name of so many letters. */
 const SHORT_NAME = 12;
@@ -32,7 +34,12 @@ function SignaturePicture({ uri, agent, width }: { uri: string; agent: string; w
       accessible
       accessibilityLabel={`${agent}, ${org?.name ?? ""}`}
       accessibilityIgnoresInvertColors
-      style={[signaturePlace, width === undefined ? null : { width }]}
+      style={[
+        signaturePlace,
+        width === undefined
+          ? { borderRadius: CORNER }
+          : { width, borderRadius: (CORNER * width) / signaturePlace.maxWidth },
+      ]}
     />
   );
 }
@@ -102,7 +109,7 @@ export const SignatureThumb = (props: Omit<SmallProps, "width">) => <SmallSignat
 const SAMPLES = 3;
 const SAMPLE = 240;
 
-/** What every agent signs with, on a few of them side by side: on one where they all have the same picture. */
+/** The workspace's default signature, on a few agents side by side: on one where they all have the same picture. */
 export function SignatureSamples({ signature, agents }: { signature: AgentSignature; agents: readonly Agent[] }) {
   const { t } = useTranslation();
   if (signature.kind === "text") return null;

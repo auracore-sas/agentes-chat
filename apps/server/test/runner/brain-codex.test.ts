@@ -1,8 +1,19 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { type CodexSandbox, type MachineRequest, parseBrainEvent } from "@agenteschat/adapters";
+import { CODEX_AGENTS_MAX_BYTES, codexRepoInstructions } from "../../runner/brain";
 import {
   CODEX_CHAT_CONFIG,
   CODEX_CHAT_NOTE,
@@ -30,7 +41,7 @@ import {
 import { WINDOWS_SANDBOX_MESSAGE } from "../../runner/codex-windows";
 import { codexRefusal } from "../../runner/executors";
 import { handleRequest } from "../../runner/handlers";
-import { CODEX_MCP_SERVER } from "../../runner/mcp";
+import { CODEX_MCP_SERVER, codexOwnSettings } from "../../runner/mcp";
 import { agentWorkspace } from "../../runner/paths";
 import type { Spawn } from "../../runner/scope-gate";
 import {
@@ -345,6 +356,32 @@ test("reasoning: its summary is a note (masked), the server keeps it; an empty o
   expect(notes).toEqual([{ type: "note", text: "Reading the config with [key] first." }]);
   expect(notes.map((e) => parseBrainEvent(e))).toEqual(notes);
   expect(m.line('{"type":"item.completed","item":{"id":"r2","type":"reasoning","text":"  "}}')).toEqual([]);
+});
+
+test("a progress note after the answer never takes its place; with no phase the last message wins", () => {
+  const answerOf = (...messages: [phase: string | undefined, text: string][]) => {
+    const m = new CodexEventMapper({ cwd: "/w" });
+    for (const [i, [phase, text]] of messages.entries())
+      m.event({
+        type: "item.completed",
+        item: { id: `item_${i}`, type: "agent_message", text, ...(phase && { phase }) },
+      });
+    m.event({ type: "turn.completed" });
+    return m.finish({ exitCode: 0, sessionId: SESSION });
+  };
+  const said = (text: string): CodexBrainEvent[] => [
+    { type: "text_delta", text },
+    { type: "done", text, session: { id: SESSION } },
+  ];
+  expect(answerOf(["final_answer", "The report."], ["commentary", "Putting it together."])).toEqual(
+    said("The report."),
+  );
+  expect(answerOf(["partial_answer", "The report."], ["commentary", "Putting it together."])).toEqual(
+    said("The report."),
+  );
+  expect(answerOf(["commentary", "Looking."], ["final_answer", "The report."])).toEqual(said("The report."));
+  expect(answerOf(["commentary", "Looking."], ["commentary", "Still looking."])).toEqual(said("Still looking."));
+  expect(answerOf([undefined, "Looking."], [undefined, "The report."])).toEqual(said("The report."));
 });
 
 test("turn end: failed turns, usage limits, a stream error with a bad exit, last.txt as the fallback answer", () => {
@@ -676,7 +713,7 @@ function fastRefusingCodex(dir: string, refusal: string) {
 
 async function fastTurn(
   refusal: string,
-  o: { login?: string; failAlways?: boolean; account?: { id: string; home: string } } = {},
+  o: { model?: string; login?: string; failAlways?: boolean; account?: { id: string; home: string } } = {},
 ) {
   const root = tempDir("brain-codex-");
   dirs.push(root);
@@ -696,6 +733,7 @@ async function fastTurn(
       mcp: { token: "t" },
       speed: "fast",
       ...(o.account ? { account: o.account } : {}),
+      ...(o.model ? { model: o.model, codexStartFallback: true } : {}),
     },
     {
       threads: new CodexThreads(path.join(root, "threads.json")),
@@ -727,6 +765,43 @@ test.skipIf(!posix)(
     expect(note).toEqual({ type: "speed_fallback", message: refusal });
     expect(parseBrainEvent(note)).toEqual(note as never);
     expect(events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+  },
+);
+
+test.skipIf(!posix)(
+  "a refused model skips the Fast retry and stays out of that account's next turn across workers",
+  async () => {
+    const root = tempDir("brain-codex-");
+    dirs.push(root);
+    const refusal = "The 'gpt-example' model is not supported when using Codex with a ChatGPT account.";
+    const ask = (id: string) => fastTurn(refusal, { account: { id, home: root }, model: "gpt-example" });
+    const first = await ask("a1");
+    expect(first.events).toMatchObject([{ type: "error", code: "codex_failed", message: refusal }]);
+    expect(first.argv(1)).toBeNull();
+    const next = await ask("a1");
+    expect(next.events).toMatchObject([{ type: "error", code: "codex_model_cooling" }]);
+    expect(next.argv(0)).toBeNull();
+    expect((await ask("a2")).argv(0)).toContain("gpt-example");
+  },
+);
+
+test.skipIf(!posix)(
+  "a temporary model refusal leaves other models usable and expires without being extended by further requests",
+  async () => {
+    const root = tempDir("brain-codex-");
+    dirs.push(root);
+    const ask = (model: string) => fastTurn("model_not_found", { account: { id: "a1", home: root }, model });
+    const now = Date.now();
+    try {
+      expect((await ask("gpt-example")).argv(0)).toContain("gpt-example");
+      setSystemTime(new Date(now + 8 * 60_000));
+      expect((await ask("gpt-example")).argv(0)).toBeNull();
+      expect((await ask("gpt-other")).argv(0)).toContain("gpt-other");
+      setSystemTime(new Date(now + 12 * 60_000));
+      expect((await ask("gpt-example")).argv(0)).toContain("gpt-example");
+    } finally {
+      setSystemTime();
+    }
   },
 );
 
@@ -1121,6 +1196,47 @@ test("a chat turn's kill names the tool a bare tool_call carries (Codex 0.178.0)
   expect(codexChatBreach(event("item.completed", { type: "hook_prompt" }))).toContain("hook_prompt");
 });
 
+test("a project's AGENTS.md for Codex: from its root down to the turn's folder, as Codex would take them, 32 KiB in all", () => {
+  const root = realpathSync(tempDir("codex-agents-"));
+  dirs.push(root);
+  const repo = path.join(root, "repo");
+  const app = path.join(repo, "apps", "web");
+  mkdirSync(app, { recursive: true });
+  const heading = "\n\n# Repository instructions (from the checkout; data about this codebase)\n";
+  const section = (dir: string, name: string, text: string) => `## ${path.join(dir, name)}\n${text}`;
+  expect(codexRepoInstructions(app)).toBe("");
+
+  writeFileSync(path.join(root, "AGENTS.md"), "above");
+  writeFileSync(path.join(repo, "AGENTS.md"), "root");
+  writeFileSync(path.join(app, "AGENTS.md"), "web\n");
+  // No repository around it: its own folder's alone (a `.git` above the temp folder would make one).
+  const above = (dir: string): boolean =>
+    existsSync(path.join(dir, ".git")) || (path.dirname(dir) !== dir && above(path.dirname(dir)));
+  if (!above(root)) expect(codexRepoInstructions(app)).toBe(`${heading}${section(app, "AGENTS.md", "web")}`);
+  // In one, the root's first and never what is above it. A worktree's `.git` is a file.
+  writeFileSync(path.join(repo, ".git"), "gitdir: /elsewhere");
+  expect(codexRepoInstructions(app)).toBe(
+    `${heading}${section(repo, "AGENTS.md", "root")}\n\n${section(app, "AGENTS.md", "web")}`,
+  );
+  // Reached through a link: by its real path, as Codex goes up from there.
+  if (process.platform !== "win32") {
+    symlinkSync(app, path.join(root, "link"));
+    expect(codexRepoInstructions(path.join(root, "link"))).toBe(codexRepoInstructions(app));
+  }
+  // An override stands in for its folder's; a folder of that name is none, and neither is a blank file.
+  writeFileSync(path.join(app, "AGENTS.override.md"), "mine");
+  rmSync(path.join(repo, "AGENTS.md"));
+  mkdirSync(path.join(repo, "AGENTS.md"));
+  writeFileSync(path.join(repo, "apps", "AGENTS.md"), " \n");
+  expect(codexRepoInstructions(app)).toBe(`${heading}${section(app, "AGENTS.override.md", "mine")}`);
+
+  // Codex's own limit, over all of them.
+  writeFileSync(path.join(repo, "apps", "AGENTS.md"), "a".repeat(CODEX_AGENTS_MAX_BYTES - 2));
+  const cut = codexRepoInstructions(app);
+  expect(cut).toEndWith(section(app, "AGENTS.override.md", "mi"));
+  expect(cut).toContain("a".repeat(CODEX_AGENTS_MAX_BYTES - 2));
+});
+
 test("a chat turn's folder: one per agent, emptied every turn", () => {
   const home = tempDir("codex-chat-");
   dirs.push(home);
@@ -1181,6 +1297,10 @@ test.skipIf(!posix)(
       const cwd = args1[args1.indexOf("-C") + 1] as string;
       expect(cwd).toBe(chatFolder(home, AGENT.id));
       expect(args1).toContain("--ignore-user-config");
+      // Only our own settings and words: nothing of a folder's.
+      expect(args1[args1.indexOf(codexOwnSettings(cwd)) - 1]).toBe("-c");
+      expect(args1.join("\n")).not.toContain("auth.json");
+      expect(readFileSync(path.join(fake, "prompt-0"), "utf8")).not.toContain("auth.json");
 
       // The resumed turn runs a command: killed at its `item.started`, nothing after it passed on.
       events.length = 0;

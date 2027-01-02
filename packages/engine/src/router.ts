@@ -24,6 +24,7 @@ import {
   ProviderError,
   routerModelOf,
 } from "@agenteschat/providers";
+import { BARE_LINK } from "@agenteschat/tokens/link-end";
 import { audienceSql } from "./audience";
 import { caches } from "./cache";
 import { peopleInLiveCall } from "./calls/calls";
@@ -80,6 +81,7 @@ export interface RoutingCandidate {
   /**
    * The right hand, which is in no channel (ADR 0137): it answers only what fits it best (a step's pick or the agent
    * spoken to), never as the channel's only agent nor as a rule's default pick, and only where the channel has agents.
+   * Unset in the conversation of a file it works on, where it is an agent like any other.
    */
   rightHand?: boolean;
 }
@@ -395,6 +397,9 @@ export const EARLIER =
 /** What the agents that passed (`RoutingInput.passed`) tell, in every step's words. */
 export const PASSED =
   "holds the agents that read the message first and stayed quiet, each with why. When a why says whose job it is, that agent should reply. When it says that the message asks for nothing, is only news, is for a person or was already answered, no agent should.";
+
+/** How the router describes the right hand in the conversation of a file it works on. */
+const RIGHT_HAND_ON_FILE_ABOUT = "Works on this conversation's file: fits questions about the file and changes to it.";
 
 /** The router's rules; `personal`: a personal workspace's (ADR 0159), where people mostly talk to their agents. */
 const routerSystem = (personal: boolean) =>
@@ -951,6 +956,9 @@ export async function routeMessage(
       role: agents.role,
       instructions: agents.instructions,
       builtin: agents.builtin,
+      // In a file's conversation (ADR 0199), only the agents that may work on that file are members.
+      onFile: sql<boolean>`(${channelMembers.id} is not null and exists (select 1 from ${channels} fc
+        where fc.id = ${message.channelId}::uuid and fc.kind = 'file'))`,
     })
     .from(agents)
     .leftJoin(
@@ -985,8 +993,11 @@ export async function routeMessage(
             handle: r.handle,
             name: r.name,
             role: r.role || RIGHT_HAND_AUTO.role,
-            about: RIGHT_HAND_ROUTING_ABOUT,
-            rightHand: true,
+            // On a file it works on, a person's comment finds it like any agent there, and its run acts as who wrote it
+            // (ADR 0199, addendum of 2026-12-30). An agent's message never brings it in.
+            ...(r.onFile && !byAgent
+              ? { about: RIGHT_HAND_ON_FILE_ABOUT }
+              : { about: RIGHT_HAND_ROUTING_ABOUT, rightHand: true }),
           }
         : { agentId: r.agentId, handle: r.handle, name: r.name, role: r.role, about: cutText(r.instructions, 300) },
     );
@@ -1322,7 +1333,7 @@ export async function routeMessage(
   const mentionsPeople = !byAgent && [...run, message].some((m) => m.mentionedUserIds.length > 0);
   const saidText = [...run.map((m) => m.body), message.body].join(" ").trim();
   const onlyMentions = mentionsPeople && !/[\p{L}\p{N}]/u.test(saidText.replace(/@[\w.-]+/g, ""));
-  const asked = saidText.replace(/https?:\/\/\S+/g, "").trim();
+  const asked = saidText.replace(new RegExp(BARE_LINK, "g"), "").trim();
   // An agent a message of the run names: one handed work in its own quick message counts too.
   const namedAgent = (id: string | null) =>
     [...run, message].some((m) => namesOf(m).some((n) => n.agent && n.id === id));

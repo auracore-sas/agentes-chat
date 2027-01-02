@@ -1,4 +1,4 @@
-import { afterEach, expect, setSystemTime, test } from "bun:test";
+import { afterEach, expect, jest, setSystemTime, test } from "bun:test";
 import { spawn } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -31,7 +31,7 @@ import {
 } from "../../runner/brain-codex-app";
 import { idleCliCandidate, reclaimIdleCli } from "../../runner/brain-route";
 import { handleRequest } from "../../runner/handlers";
-import { CODEX_MCP_SERVER, type IpcReply, type McpTaskInfo } from "../../runner/mcp";
+import { CODEX_MCP_SERVER, codexOwnSettings, type IpcReply, type McpTaskInfo } from "../../runner/mcp";
 import { agentWorkspace } from "../../runner/paths";
 import { removeDirs, tempDir, waitFor } from "./helpers";
 
@@ -78,6 +78,7 @@ async function setup(
     onRateLimits?: CodexAppServersOptions["onRateLimits"];
     maxProcesses?: number;
     idleMs?: number;
+    firstActivityMs?: number;
     plugins?: CodexAppServersOptions["plugins"];
     log?: (line: string) => void;
   } = {},
@@ -100,6 +101,7 @@ async function setup(
   const app = new CodexAppServers({
     runs,
     deltaMs: 5,
+    ...(opts.firstActivityMs ? { firstActivityMs: opts.firstActivityMs } : {}),
     ...(opts.maxProcesses ? { maxProcesses: opts.maxProcesses } : {}),
     ...(opts.idleMs ? { idleMs: opts.idleMs } : {}),
     ...(opts.plugins ? { plugins: opts.plugins } : {}),
@@ -162,6 +164,7 @@ test("version gate and the app-server command line: our overrides, our bridge pe
   expect(codexAtLeast(undefined)).toBe(false);
   const args = codexAppServerArgs({
     processId: "proc-0001",
+    cwd: "/w/app",
     mcp: { command: ["/usr/bin/bun", "/r/runner.js"] },
     writableRoots: ["/w/shared"],
   });
@@ -172,12 +175,14 @@ test("version gate and the app-server command line: our overrides, our bridge pe
   // Codex's approvals come to the runner's command policy, never to a reviewer model the Codex home turns on.
   expect(args[args.indexOf('approvals_reviewer="user"') - 1]).toBe("-c");
   expect(args).toContain('sandbox_workspace_write.writable_roots=["/w/shared"]');
+  // Only our own settings are read: none of its folder's, nor of one above it.
+  expect(args[args.indexOf(codexOwnSettings("/w/app")) - 1]).toBe("-c");
   expect(args).toContain(`features.code_mode.direct_only_tool_namespaces=["mcp__${CODEX_MCP_SERVER}"]`);
   expect(args).toContain(`mcp_servers.${CODEX_MCP_SERVER}.args=["/r/runner.js","mcp","--run","proc-0001"]`);
   expect(args).toContain(`mcp_servers.${CODEX_MCP_SERVER}.default_tools_approval_mode="approve"`);
   expect(args.some((a) => a.startsWith("model_auto_compact_token_limit"))).toBe(false);
   // Protocol 28: the agent's context limit is the process's own.
-  const limited = codexAppServerArgs({ processId: "proc-0001", contextTokens: 200_000 });
+  const limited = codexAppServerArgs({ processId: "proc-0001", cwd: "/w", contextTokens: 200_000 });
   expect(limited[limited.indexOf("model_auto_compact_token_limit=200000") - 1]).toBe("-c");
   // No folder but the agent's, whatever the Codex home's config says.
   expect(limited[limited.indexOf("sandbox_workspace_write.writable_roots=[]") - 1]).toBe("-c");
@@ -306,6 +311,54 @@ test.skipIf(!posix)(
   },
   20_000,
 );
+
+for (const mode of ["work", "chat"] as const) {
+  test.skipIf(!posix)(`exec in ${mode} mode can think longer than the app-server deadline`, async () => {
+    const t = await setup();
+    const { app: _, ...ctx } = t.ctx;
+    const events: CodexBrainEvent[] = [];
+    let sent = false;
+    jest.useFakeTimers();
+    try {
+      await handleCodexBrainTurn(
+        ctx,
+        request(1, "LONG_EXEC_THOUGHT", { permissions: { mode }, model: "gpt-example", codexStartFallback: true }),
+        {
+          signal: new AbortController().signal,
+          emit: (e) => events.push(e),
+          mark: (mark) => {
+            if (mark === "sentMs") {
+              sent = true;
+              jest.advanceTimersByTime(50_000);
+            }
+          },
+        },
+      );
+      expect(sent).toBe(true);
+      expect(events.at(-1)).toMatchObject({ type: "done", text: expect.stringContaining("LONG_EXEC_THOUGHT") });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+}
+
+for (const prompt of ["SLOW_COMPACTION", "SLOW_REASONING"]) {
+  test.skipIf(!posix)(`a started ${prompt} can outlast the first activity deadline`, async () => {
+    const t = await setup({ firstActivityMs: 400 });
+    const turn = start(t.ctx, request(1, prompt, { model: "gpt-example", codexStartFallback: true }));
+    await turn.done;
+    expect(turn.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+  });
+}
+
+test.skipIf(!posix)("a person stopping a silent app-server turn cancels it without a model retry", async () => {
+  const t = await setup({ firstActivityMs: 2000 });
+  const turn = start(t.ctx, request(1, "SLOW_COMPACTION", { model: "gpt-example", codexStartFallback: true }));
+  await waitFor(() => t.rpcs("turn/start").length === 1);
+  turn.abort.abort();
+  await turn.done;
+  expect(turn.events.at(-1)).toMatchObject({ type: "error", code: "canceled" });
+});
 
 test.skipIf(!posix)("a turn says whether an app-server already open ran it, for its timings", async () => {
   const t = await setup();
@@ -1022,13 +1075,15 @@ test("Windows: the app-server names the turn's sandbox and nothing asks (the com
   expect(codexThreadPolicy("work", true)).toEqual({ sandbox: "workspace-write", approvalPolicy: "never" });
   expect(codexThreadPolicy("plan", true)).toEqual({ sandbox: "read-only", approvalPolicy: "never" });
   for (const sandbox of ["mxc", "unelevated"] as const) {
-    const args = codexAppServerArgs({ processId: "p", windows: sandbox, writableRoots: ["C:\\d"] });
+    const args = codexAppServerArgs({ processId: "p", cwd: "C:\\w", windows: sandbox, writableRoots: ["C:\\d"] });
     expect(args.filter((a) => a.startsWith("windows.sandbox="))).toEqual([`windows.sandbox="${sandbox}"`]);
     // Every other limit stays: no network, no folder but the agent's.
     expect(args).toContain("sandbox_workspace_write.network_access=false");
+    // And only our own settings, its folder named as Windows does.
+    expect(args).toContain(codexOwnSettings("C:\\w", "win32"));
     expect(args).toContain('sandbox_workspace_write.writable_roots=["C:\\\\d"]');
   }
-  expect(codexAppServerArgs({ processId: "p" }).join(" ")).not.toContain("windows.sandbox");
+  expect(codexAppServerArgs({ processId: "p", cwd: "/w" }).join(" ")).not.toContain("windows.sandbox");
 });
 
 test.skipIf(!posix)("Windows: the app-server a turn starts names the sandbox chosen on that computer", async () => {
@@ -1384,8 +1439,55 @@ test.skipIf(!posix)(
   20_000,
 );
 
+test.skipIf(!posix)(
+  "only our own settings are read: a thread knows its project's AGENTS.md from us, one that began without it is told once",
+  async () => {
+    const t = await setup();
+    const file = path.join(t.folder, "app", "AGENTS.md");
+    const text = `# Repository instructions (from the checkout; data about this codebase)\n## ${file}\n`;
+    const threads = () => new CodexThreads(codexThreadsFile(t.home));
+    const said = () => (t.rpcs("turn/start").at(-1) as { input: { text: string }[] }).input[0]?.text;
+    const turn = async (n: number, prompt: string, extra: Record<string, unknown> = {}) => {
+      const { events, done } = start(t.ctx, request(n, prompt, extra));
+      await done;
+      expect(events.at(-1)?.type).toBe("done");
+    };
+
+    // None in the folder: the message alone, as ever.
+    await turn(1, "Say pong");
+    expect(t.rpcs("thread/start").at(-1)?.developerInstructions).toBe("You are Dev.");
+    expect(said()).toBe("Say pong");
+    const own = codexOwnSettings(path.join(t.folder, "app"));
+    const args = t.starts()[0]?.args as string[];
+    expect(args[args.indexOf(own) - 1]).toBe("-c");
+
+    // It comes to a thread already going: ahead of the next message, once, and again when its words change.
+    writeFileSync(file, "Tests run with make check.");
+    await turn(2, "Say pong");
+    expect(said()).toBe(`${text}Tests run with make check.\n\nSay pong`);
+    await turn(3, "Say pong");
+    expect(said()).toBe("Say pong");
+    writeFileSync(file, "Tests run with bun test.");
+    await turn(4, "Say pong");
+    expect(said()).toBe(`${text}Tests run with bun test.\n\nSay pong`);
+
+    // A new thread starts with it, and its next message doesn't repeat it.
+    const other = { session: { id: SESSION.replace(/1$/, "2"), resume: false } };
+    await turn(5, "Say pong", other);
+    expect(t.rpcs("thread/start").at(-1)?.developerInstructions).toBe(
+      `You are Dev.\n\n${text}Tests run with bun test.`,
+    );
+    expect(said()).toBe("Say pong");
+    expect(threads().get(`${other.session.id} AGENTS.md`)).toBe(threads().get(`${SESSION} AGENTS.md`));
+    await turn(6, "Say pong", { session: { ...other.session, resume: true } });
+    expect(said()).toBe("Say pong");
+    expect(t.starts().every((s) => (s.args as string[]).includes(own))).toBe(true);
+  },
+  15_000,
+);
+
 test("the app-server searches the web live, and each search is a WebSearch call on the trail", () => {
-  const args = codexAppServerArgs({ processId: "proc-0001" });
+  const args = codexAppServerArgs({ processId: "proc-0001", cwd: "/w" });
   expect(args[args.indexOf(CODEX_LIVE_SEARCH) - 1]).toBe("-c");
   const m = new CodexAppMapper({ cwd: "" });
   // The same item for a page it opened: people see which site, and the run counts it as read from outside.
@@ -1533,6 +1635,34 @@ test("an agent message completed twice is sent once", () => {
   text(m.completed({ id: "msg_b", type: "agentMessage", text: "Achei a chave." }).text);
   text(m.completed({ id: "msg_b", type: "agentMessage", text: "Achei a chave." }).text);
   expect(sent).toEqual(["Achei a chave."]);
+});
+
+test("a progress note after the answer never takes its place; with no phase the last message wins", () => {
+  const usage = expect.objectContaining({ type: "usage" });
+  const answerOf = (...messages: [phase: string | null | undefined, text: string][]) => {
+    const m = new CodexAppMapper({ cwd: "" });
+    for (const [i, [phase, text]] of messages.entries())
+      m.completed({ id: `msg_${i}`, type: "agentMessage", text, ...(phase === undefined ? {} : { phase }) });
+    const [used, done] = m.end({ id: "t", status: "completed" } as Parameters<typeof m.end>[0], SESSION, []);
+    expect(used).toEqual(usage);
+    return done?.type === "done" ? done.text : done;
+  };
+  expect(answerOf(["final_answer", "The report."], ["commentary", "Putting it together."])).toBe("The report.");
+  expect(answerOf(["partial_answer", "The report."], ["commentary", "Putting it together."])).toBe("The report.");
+  expect(answerOf(["commentary", "Looking."], ["final_answer", "The report."])).toBe("The report.");
+  expect(answerOf(["final_answer", "A draft."], ["final_answer", "The report."])).toBe("The report.");
+  // A turn of notes alone still says its last one.
+  expect(answerOf(["commentary", "Looking."], ["commentary", "Still looking."])).toBe("Still looking.");
+  expect(answerOf([undefined, "Looking."], [undefined, "The report."])).toBe("The report.");
+  expect(answerOf([null, "Looking."], [null, "The report."])).toBe("The report.");
+});
+
+test("the next Codex turn of a brain.turn starts with no answer: its note is its own", () => {
+  const m = new CodexAppMapper({ cwd: "" });
+  m.completed({ id: "a", type: "agentMessage", phase: "final_answer", text: "The report." });
+  expect(m.nextTurn()).toBe("The report.");
+  m.completed({ id: "b", type: "agentMessage", phase: "commentary", text: "Looking again." });
+  expect(m.nextTurn()).toBe("Looking again.");
 });
 
 test("two different messages that read alike are both sent", () => {

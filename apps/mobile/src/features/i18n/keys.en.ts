@@ -145,6 +145,15 @@ export const featureKeysEn = {
     allWorkspaces: "See all",
     unreadElsewhere: "Unread in other workspaces",
   },
+  /** A large screen's two columns (the iPhone Duo open, a tablet): the app's places on the left, the open page beside. */
+  columns: {
+    /** The divider between the two, for a screen reader, and what a tap on it does next. */
+    width: "List width",
+    show: "Show the list",
+    hide: "Hide the list",
+    /** The page beside the list while nothing is open. */
+    empty: "What you open shows up here.",
+  },
   home: {
     greeting: {
       morning: "Good morning, {{name}}",
@@ -263,8 +272,6 @@ export const featureKeysEn = {
     },
     /** Under Recentes' first rows: the whole list. */
     seeAll: "See all chats",
-    /** On a large screen (the iPhone Duo open), where the open chat stands beside the list while there is none yet. */
-    splitEmpty: "Your chats open here.",
     /** A row whose field still holds words I typed and didn't send, before them. */
     draft: "Draft:",
     wait: {
@@ -308,7 +315,7 @@ export const featureKeysEn = {
     channelPlaceholderPersonal: "Name, e.g. travel",
     createChannelPersonal: "Create group conversation",
     waitIn: "in {{where}}",
-    /** A conversation's row swiped left: what each round key under it does, in a word that fits below it. */
+    /** A conversation's row swiped left: what each key of the strip under it does, in a word that fits inside it. */
     swipe: {
       mute: "Mute",
       unmute: "Unmute",
@@ -357,21 +364,17 @@ export const featureKeysEn = {
     chat: "Chat with",
     name: "Name",
     channelFine: "For a team or a topic.",
-    /** A personal workspace's (ADR 0159): the New sheet's row and the line under the name. */
+    /** A personal workspace's (ADR 0159): the tile in "New" and the line under the name. */
     channelPersonal: "Group conversation",
     channelFinePersonal: "For one subject, with several agents.",
     chatSearch: "Search for a person or an agent",
-    /** The field on top of the New sheet, as a new message's: whom it is for. */
-    to: "To:",
     people: "People",
     search: "Person or agent",
     create: "Create",
-    routineHint: "An agent does it on their own, on a schedule",
     wikiPage: "Wiki page",
     event: "Event",
     /** The strip of people and agents under what there is to start. */
     talk: "Chat with someone",
-    inviteHint: "By email or link",
     agent: {
       question: "What will this agent do?",
     },
@@ -393,7 +396,6 @@ export const featureKeysEn = {
   /** The line over the tab bar that goes with you while an agent does long work or waits on you. */
   along: {
     agent: "An agent",
-    waits: "{{name}} · waiting for you",
     on: "{{name}} · {{what}}",
     working: "{{name}} is working",
     more: "+{{count}}",
@@ -404,13 +406,13 @@ export const featureKeysEn = {
     to: "To",
     line: "Add a line, if you like",
     send: "Send to {{name}}",
-    pick: "Pick an agent",
+    pick: "Choose a destination",
     more: "+{{count}}",
     firstTen: "The first {{count}} go in this message.",
     waiting: "Receiving…",
     nothing: "Nothing to share",
     nothingHint: "Open what you want to send and tap Share.",
-    noneTakes: "No agent here takes messages from you",
+    noneTakes: "No one here takes messages from you",
     noAgents: "No agents yet",
     noAgentsHint: "Create one and it shows here, ready to receive.",
     createAgent: "Create agent",
@@ -520,8 +522,6 @@ export const featureKeysEn = {
     question: {
       own: "Answer in my own words",
       placeholder: "Your answer",
-      answered: "{{name}} answered: {{answer}}",
-      answeredByYou: "You answered: {{answer}}",
       taken: "This question was already answered or closed.",
       closed: "Closed without an answer.",
     },
@@ -933,8 +933,6 @@ export const featureKeysEn = {
   },
   agents: {
     title: "Agents",
-    /** On a large screen (the iPhone Duo open), where an agent's page stands beside the list while the team has none. */
-    splitEmpty: "Your agents' pages open here.",
     subtitle_one: "{{count}} on the team · {{working}} working",
     subtitle_other: "{{count}} on the team · {{working}} working",
     free: "Free",
@@ -1219,7 +1217,6 @@ export const featureKeysEn = {
     title: "Search",
     short: "Search",
     recent: "Recent",
-    placeholder: "Search people, agents, messages",
     actions: "Actions",
     /** The workspace's people whose name or handle has the words; a tap opens the DM with them. */
     people: "People",
@@ -1383,28 +1380,21 @@ export const featureKeysEn = {
     liveActivity: "Agents in the Dynamic Island",
     liveActivityHint:
       "When an agent works on something you asked for, it shows at the top of the screen, in any app, and on the Lock Screen. With the app closed, it needs iOS 17.2 or later.",
+    /** The iPhone's leave for Siri to call people and agents of the app by name (ADR 0356): the phone asks for it. */
+    siri: "Call with Siri",
+    /** What to say: Siri knows the app by its name, "agentes", which stays as it is. */
+    siriHint:
+      "Say “call Iris on agentes”, in the car or with your phone in your pocket. It works for your agents and your team.",
     version: "agentes.chat · version {{version}}",
     /** The bar's word on Você: it opens Conta. */
     edit: "Edit",
     status: "Status",
-    workspace: "Workspace",
     /** Você's Help: Contact us, Help center, Send feedback, What's new. */
     help: "Help",
     /** The docs on the site. */
     helpCenter: "Help center",
     /** The site's changelog. */
     whatsNew: "What's new",
-    /** Under the workspace's name on Você: the other workspaces, all on this server. */
-    workspaceMore_one: "{{count}} more",
-    workspaceMore_other: "{{count}} more",
-    /** The other workspaces, some on one other server (ADR 0154). */
-    workspaceMoreElsewhere_one: "{{count}} more, on another server",
-    workspaceMoreElsewhere_other: "{{count}} more, on another server",
-    workspaceMoreServers_one: "{{count}} more, on other servers",
-    workspaceMoreServers_other: "{{count}} more, on other servers",
-    /** The last row of your agents on Você: the Agents tab. */
-    /** The group of what you work on (tasks, routines, wiki, drive, dashboards, memory). */
-    work: "Work",
     dashboards: "Dashboards",
     agentStyle: "How agents talk",
     workspaces: "Workspaces",
@@ -1429,6 +1419,11 @@ export const featureKeysEn = {
      * question is the title, in two lines on the sign-in's ruler.
      */
     teamServerQuestion: "What's the server's address?",
+    /** Two-step sign-in's page (`twoStep` has the words it shares with the web). */
+    twoStep: {
+      noApp: "No authenticator app found. Copy the key into yours.",
+      share: "Save somewhere else",
+    },
     /** Conta's "Sign in on a computer" (the web's Open on another device › Computer). {{ask}}: `auth.code.ask`. */
     computerSignIn: {
       title: "Sign in on a computer",
@@ -1650,7 +1645,6 @@ export const featureKeysEn = {
   },
   drive: {
     title: "Drive",
-    search: "Search the Drive",
     type: {
       all: "All",
       documents: "Docs",
@@ -2776,6 +2770,36 @@ export const featureKeysEn = {
     deleteAction: "Delete",
     /** The last step: what deleting it does, the proof it's you and the hold. */
     deleteIntro: "{{name}} turns read-only for everyone right away and is deleted for good in 7 days.",
+    /**
+     * The plan of a workspace being deleted, to its payer. Where the workspace is deleted: `name` over one of the lines
+     * after it, `onWeb` following one that renews (a sentence of its own, since the stores may ask to leave it out).
+     * `{{date}}`: with its year.
+     */
+    plan: {
+      name: "Your plan",
+      renews: "Paid until {{date}}, then renews for {{price}}.",
+      /** The same with no price known. */
+      renewsThen: "Paid until {{date}}, then renews.",
+      /** Its renewal was canceled. */
+      ends: "Paid until {{date}}. It doesn't renew.",
+      /** Its day couldn't be read. */
+      unknown: "It goes on renewing, unless you've canceled it or its last payment failed.",
+      late: "Its last payment didn't go through, so it ends with this workspace.",
+      /** The same over the button that moves it. */
+      lateMove: "Its last payment didn't go through. It ends with this workspace unless you move it first.",
+      onWeb: "To cancel the renewal, use\u00a0the\u00a0web.",
+      /** A small button. `{{name}}`: another workspace. */
+      move: "Move plan to {{name}}",
+      /** On top of the conversations of a workspace being deleted: one short thought, two lines with `onWeb` after it. */
+      short: {
+        renews: "Your plan is paid until {{date}}, then renews.",
+        ends: "Your plan is paid until {{date}} and doesn't renew.",
+        /** Its day couldn't be read, nor whether it was canceled or its last payment failed. */
+        unknown: "Your plan may still renew.",
+        /** Its payment failed after the workspace was deleted: the card is still tried again. */
+        late: "Your plan's last payment didn't go through. Without it, the plan ends.",
+      },
+    },
     holdDelete: "Hold to delete",
     deleteFailed: "Couldn't delete the workspace. Try again.",
     holdReset: "Hold to reset",
@@ -3167,7 +3191,7 @@ export const featureKeysEn = {
       tooManyPeople: "Pick at most 500 people.",
       tooManyAgents: "Pick at most 200 agents.",
       sentence: {
-        none: "No agent uses it yet.",
+        none: "No agent is picked yet.",
         personalAll: "Your agents use it when you ask.",
         everyAgent: "All agents",
         /** {{agents}}: agent names as a list. The count is how many, for the verb. */
@@ -3253,7 +3277,7 @@ export const featureKeysEn = {
       screenChoose: "To choose what it shows, touch and hold the widget and tap Edit Widget.",
       screenLatest: "This iPhone shows the last widget you allowed.",
       screenAndroid:
-        "Touch and hold an empty spot on the Home Screen. Tap Widgets, find agentes and choose your widget.",
+        "Touch and hold an empty spot on the Home Screen. Tap Widgets, find agentes and add the widget. To choose what it shows, touch and hold it and open its settings.",
     },
     /**
      * New widget's preview of the newer kinds: example names, never real data. The custom kind's caption keeps
@@ -3371,7 +3395,7 @@ export const featureKeysEn = {
     },
     threads: {
       title: "Every topic in its own conversation",
-      text: "Hold a message to reply in a thread or turn it into a mission.",
+      text: "Follow a thread or be mentioned in one, and it shows up here.",
       action: "Go to Chats",
     },
     chats: {
@@ -3718,8 +3742,7 @@ export const featureKeysEn = {
     /** The order's group of a computer: its maker and the computer ("Claude · Walter's MacBook"). */
     orderGroup: "{{plan}} · {{computer}}",
     keyFallback: "Go on with the API key when every plan is at its limit",
-    keyFallbackHint:
-      "After the last account, agents go on with the workspace's API key, which is paid per use. Missions never move to the key.",
+    keyFallbackHint: "After the last account, agents go on with the workspace's API key, which is paid per use.",
     /** Only admins turn it on or off. */
     keyFallbackLocked: "Only an admin changes this.",
     limits: "Limits",
@@ -3856,6 +3879,11 @@ export const featureKeysEn = {
       /** A notification's time on the sample Lock Screen. */
       now: "now",
     },
+  },
+  car: {
+    /** A notification: an answer said in the car that found no connection, or that the server refused. */
+    unsentTitle: "Your answer to {{name}} hasn't gone out",
+    unsentText: "Tap to open the conversation and send it.",
   },
   /** Calls on the phone (ADR 0297): the call's page, its bar over the pages, a ring, the recap, an agent's voice. */
   phoneCall: {

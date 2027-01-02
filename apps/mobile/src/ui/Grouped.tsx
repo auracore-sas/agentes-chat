@@ -37,7 +37,7 @@ import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { OnCard } from "./on-card";
 import { Pressable } from "./Pressable";
-import { PRESS_DELAY } from "./PressScale";
+import { PRESS_DELAY, PressScale } from "./PressScale";
 import { cardEdge, withAlpha } from "./palette";
 import { CheckboxMark, CheckMark, Disclosure, MenuMark, ROW_MARK, SomeMark } from "./RowMarks";
 import { ROW_MENU_ROOM, RowMenu, type RowMenuProps } from "./RowMenu";
@@ -75,10 +75,7 @@ const MORE_GLYPH = 20;
 /** On a sheet a pressed row lights inside the glass: a rounded box this far from its edges, with this corner. */
 const LIT = { inset: 10, corner: 16 } as const;
 
-/**
- * The row whose page stands beside the list (`selected`, ADR 0212): the ink this faint over the row, in both themes, as
- * the open conversation's row beside Conversations.
- */
+/** The chosen row (`selected`): the ink this faint over it, in both themes, as an open conversation's in its list. */
 const SELECTED_TINT = 0.08;
 /** Android's press on a row's icon buttons: Material's 40dp circle of the state layer around the glyph. */
 const ICON_RIPPLE = { borderless: true, radius: 20 } as const;
@@ -298,9 +295,19 @@ export function GroupedList({ moves = false, children }: { moves?: boolean; chil
 /**
  * One row of a group drawn on its own, for a list too long to hold every row of (the time zones): the group's card is
  * made of its rows, the corners on the `first` and on the `last`. On a sheet the rows lie straight on it, as any
- * group's.
+ * group's. `lead`: the room of what stands before the row's words, a face and its gap: the hairline starts at the words.
  */
-export function GroupedPiece({ first, last, children }: { first: boolean; last: boolean; children: ReactNode }) {
+export function GroupedPiece({
+  first,
+  last,
+  lead = 0,
+  children,
+}: {
+  first: boolean;
+  last: boolean;
+  lead?: number;
+  children: ReactNode;
+}) {
   const { colors: c } = useTheme();
   const bleed = useSheetBleed();
   const sides = useRowSides();
@@ -316,7 +323,11 @@ export function GroupedPiece({ first, last, children }: { first: boolean; last: 
           ]
         }
       >
-        {first ? null : <View style={[styles.divider, { backgroundColor: c.separator, marginHorizontal: sides }]} />}
+        {first ? null : (
+          <View
+            style={[styles.divider, { backgroundColor: c.separator, marginLeft: sides + lead, marginRight: sides }]}
+          />
+        )}
         {children}
       </View>
     </OnCard.Provider>
@@ -332,12 +343,15 @@ interface GroupedHeaderProps {
   hint?: { name: string; text: string };
   /** One line at any width: words that don't fit give way in their middle (a server's long address, its end kept). */
   oneLine?: boolean;
+  /** The heading opens the whole of its group (who has access, to change it): a chevron ends its words. */
+  onPress?: (() => void) | undefined;
 }
 
 /**
  * A group's name over it, in the page's ink and its own case, with `aside` at the end of its line: a small text action.
+ * With `onPress` the name itself is what one presses, and a chevron after it says so.
  */
-export function GroupedHeader({ children, note, aside, hint, oneLine = false }: GroupedHeaderProps) {
+export function GroupedHeader({ children, note, aside, hint, oneLine = false, onPress }: GroupedHeaderProps) {
   const bleed = useSheetBleed();
   const sides = useHeadSides();
   if (hint)
@@ -346,18 +360,35 @@ export function GroupedHeader({ children, note, aside, hint, oneLine = false }: 
         {children}
       </HintedHeader>
     );
+  const words = (
+    <Text
+      variant="section"
+      accessibilityRole={onPress ? undefined : "header"}
+      numberOfLines={oneLine ? 1 : undefined}
+      ellipsizeMode={oneLine ? "middle" : undefined}
+      style={[bleed ? styles.sheetHeader : styles.header, { paddingHorizontal: sides }, styles.shrink]}
+    >
+      {headerCase(children)}
+      <HeaderNote note={note} />
+      {onPress ? <InlineIcon name="right" variant="section" after /> : null}
+    </Text>
+  );
   return (
     <View style={[aside ? styles.headerRow : null, bleed]}>
-      <Text
-        variant="section"
-        accessibilityRole="header"
-        numberOfLines={oneLine ? 1 : undefined}
-        ellipsizeMode={oneLine ? "middle" : undefined}
-        style={[bleed ? styles.sheetHeader : styles.header, { paddingHorizontal: sides }, styles.shrink]}
-      >
-        {headerCase(children)}
-        <HeaderNote note={note} />
-      </Text>
+      {onPress ? (
+        <PressScale
+          fill={false}
+          haptic={false}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={children}
+          style={styles.headerPress}
+        >
+          {words}
+        </PressScale>
+      ) : (
+        words
+      )}
       {aside ? (
         <View style={[bleed ? styles.sheetAside : styles.headerAside, { paddingRight: sides }]}>
           <HeaderAside>{aside}</HeaderAside>
@@ -529,11 +560,7 @@ interface RowProps {
   menu?: boolean;
   /** A chevron: it opens a screen. */
   chevron?: boolean;
-  /**
-   * A row of a split's list (ADR 0212: two panes on a regular-width window), whose page opens beside the list instead
-   * of over it: lit while that page shows (true), plain otherwise (false), and never a chevron or the held light of a
-   * row that opens a screen. Left out everywhere else.
-   */
+  /** One of a list where one is chosen, and whether it is this one: the chosen row stays lit. */
   selected?: boolean;
   /** Three dots: it opens a sheet of actions. */
   more?: boolean;
@@ -633,10 +660,17 @@ function HintedRow({ hint, ...props }: RowProps & { hint: { name: string; text: 
   // Follows the label, or shares the controls' line when accessibility text needs the whole width.
   const info = useInfoHint({ ...hint, variant: "body" });
   const sides = useRowSides();
+  const { width, fontScale } = useRowType();
+  // From where the row's words start, unless they go under what leads it (a media row, the largest letters).
+  const under = props.media || iconOverWords(width, fontScale);
+  const wide = useContext(WideLead);
+  const lead = leads(props) && !under ? (wide ? LEAD : ICON_COLUMN) + LEAD_GAP : 0;
   return (
     <View>
       <Row {...props} said={hint.text} labelAfter={info.button} />
-      <View style={[{ paddingHorizontal: sides }, info.open ? styles.hintOpen : null]}>{info.text}</View>
+      <View style={[{ paddingLeft: sides + lead, paddingRight: sides }, info.open ? styles.hintOpen : null]}>
+        {info.text}
+      </View>
     </View>
   );
 }
@@ -662,7 +696,7 @@ function Row({
   valueLeading,
   wholeValue = false,
   figure = false,
-  chevron: opensScreen = false,
+  chevron = false,
   selected,
   menu = false,
   more = false,
@@ -713,8 +747,6 @@ function Row({
   const onSheet = useContext(SheetInset) !== null;
   const sides = useRowSides();
   const wideLead = useContext(WideLead);
-  // A split's row opens its page beside the list: no chevron, it isn't a screen over this one (ADR 0212).
-  const chevron = opensScreen && selected === undefined;
   const quiet = c.muted;
   // Off, the row's marks fade and its words go faint, never fainter: what says why it is off stays readable.
   const dim = disabled ? styles.off : null;
@@ -1179,7 +1211,6 @@ function Row({
         flat || separate ? styles.media : tall ? [styles.tall, { paddingVertical: tallPad }] : null,
         tree === "mid" || tree === "end" ? styles.nested : null,
         depth > 0 ? { paddingLeft: sides + depth * NEST } : null,
-        // The open page's row: the ink faint over it.
         selected ? { backgroundColor: withAlpha(c.ink, SELECTED_TINT) } : null,
       ]}
     >
@@ -1459,6 +1490,7 @@ const styles = StyleSheet.create({
   header: { paddingTop: SPACE[6] + SPACE[1], paddingBottom: SPACE[2] },
   // On a sheet the body's own gap (`SHEET_GAP`) is part of the same room, over the name and under it.
   sheetHeader: { paddingTop: SPACE[4], paddingBottom: SPACE[1] },
+  headerPress: { alignSelf: "flex-start", flexShrink: 1, minWidth: 0 },
   headerLine: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 },
   headerWords: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   headerRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },

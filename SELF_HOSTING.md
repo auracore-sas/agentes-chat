@@ -38,15 +38,17 @@ log then warns of a `Host` that is no address of this server). If the app has th
 answer nothing, except the app's own addresses (`PUBLIC_URL`, `EXTRA_TRUSTED_ORIGINS`). The web server needs
 to forward only:
 
-- GET and HEAD for `/`, `/s/`, `/api/public-drive/`, `/assets/`, `/report` and `/robots.txt`, preserving
-  range requests and the `Accept` and `Sec-Fetch-*` headers, which tell a person's visit from a program's;
+- GET and HEAD for `/`, `/s/`, `/api/public-drive/`, `/api/fonts/`, `/assets/`, `/report` and `/robots.txt`,
+  preserving range requests and the `Accept` and `Sec-Fetch-*` headers, which tell a person's visit from a
+  program's. Without `/api/fonts/`, presentations show in the browser's own fonts;
 - POST for `/report`, with the `Origin` header.
 
 Keep link paths out of proxy logs and caches. The hostname needs no entry in `EXTRA_TRUSTED_ORIGINS`: one
 listed there stays an address of the app. Setting the URL alone does not make a private host reachable.
 Share a test file and open the copied address from a signed-out browser on the recipient's network.
 
-The address answers at most 300 requests a minute from one network, and as many for the pages' own scripts.
+The address answers at most 300 requests a minute from one network, and 3,000 for the pages' own
+scripts and fonts: one visit to a presentation loads some 90 of them.
 
 With `CONTENT_REPORT_EMAIL=abuse@example.com` and email on, every link's page also has **Report**, a short
 form anyone can send. You get one email per report, with the link and the ids of its workspace, its file
@@ -821,7 +823,7 @@ them unreadable.
 | `agentes-server service install` | Starts it with this computer: at login on macOS (launchd), from boot on Linux (a systemd user unit, kept after you log out). `uninstall` and `status` too. |
 | `agentes-server migrate` | Updates the database to this version, then exits (every start does it too). |
 | `agentes-server db dump --out agentes.sql` | The whole database as SQL. |
-| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). A Postgres server's dump must be made with `pg_dump --inserts --no-owner --no-privileges`. If it fails, the folder stays as it was. |
+| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). It also takes a Postgres server's plain `pg_dump` in UTF-8, whose owners and grants are left out, but not an archive (`-Fc`, `-Ft`). If it fails, the folder stays as it was. |
 | `agentes-server db check` | Opens the database and prints what wrote it. |
 | `agentes-server telemetry` | Prints the next usage report, exactly, and sends nothing. |
 | `agentes-server version` | Its version, and its PGlite's and Postgres's. |
@@ -1001,6 +1003,7 @@ ones a self-hosted instance usually touches:
 | `ALLOW_SIGNUP` | `false` | `true` lets anyone create an account. |
 | `OWNER_CLAIM_SHA256` | | While no account exists, only the owner link made with it creates the first one (Sign-up, below). `OWNER_KEY_SHA256` is the desktop app's. |
 | `TRUSTED_PROXIES` | | Public proxies in front of your proxy, or of the app, such as Cloudflare's ranges (see nginx above). `X-Forwarded-For` counts only from these, loopback and private networks. |
+| `COUNTRY_FROM_CLOUDFLARE` | `false` | `true` only when every request reaches this server through Cloudflare: Recent sign-ins then shows the flag of each address, from the country Cloudflare names (`CF-IPCountry`). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | "Sign in with Google", redirect URI `{PUBLIC_URL}/api/auth/callback/google`. `GITHUB_*` and `APPLE_*` work the same way. |
 | `APPLE_TEAM_ID` + `APPLE_APP_BUNDLE_ID`, `ANDROID_APP_PACKAGE` + `ANDROID_APP_CERT_SHA256` | | For a phone app you build yourself with `EXPO_PUBLIC_API_URL` set to this server: links to its pages (a conversation, a message, a thread, an agent, a task, a routine, an approval, the inbox, settings, invitations, password resets) open in the app instead of the browser. The server then publishes `/.well-known/apple-app-site-association` (also at `/apple-app-site-association`) and `/.well-known/assetlinks.json`; your proxy must pass them through as they are, with no redirect. Several bundle ids or packages are comma-separated. The fingerprints are the SHA-256 of Google Play's app signing key and of your upload key. Without them, links open the website, as before. |
 | `TERMS_URL`, `PRIVACY_URL` | | Your terms and privacy policy, linked on the sign-in and sign-up screens when both are set. `/terms` and `/privacy` on this server go to them, or say it has none. |
@@ -1140,6 +1143,16 @@ An agent's emails end with its name and `AI agent at <workspace>`, in the worksp
 its name and the workspace's. People can pick its background, or have the agent sign with a picture or a text of their
 own. Jev checks what they write or upload before it is saved: without a Jev key the workspace's small model reads the
 text, nothing looks at a picture, and only addresses and phone numbers in the text are always refused.
+
+**Two-step sign-in** needs nothing from you: each person turns it on in **Settings › Your account**, with any
+authenticator app. Someone who lost the app and every recovery code presses "I lost the app and the codes" after the
+password, types a code we email them, and it turns off 7 days later. With no email set up that way isn't there: make sure
+it's really them, then turn it off in the database. It goes off the next time they sign in with their password:
+
+```sh
+docker compose exec -T postgres psql -U agentes -d agentes -c \
+  "update two_factors set off_at = now() where user_id = (select id from users where email = 'ana@example.com')"
+```
 
 **Password reset** needs email, so it shows only with `SMTP_URL` or `MILLIONSEND_API_KEY` set: "Forgot
 my password" on the sign-in page emails a link to the web app's reset page (`/reset-password`).
@@ -1537,9 +1550,9 @@ party only when you turn that service on:
 | Composio | `COMPOSIO_API_KEY` | Gmail and Outlook mailboxes for agents by OAuth, and the services connected through it (Google Drive, Calendar, Sheets and Docs, Slack, Microsoft Teams, OneDrive, HubSpot, Salesforce, Zendesk, Asana, Figma, Canva, Intercom, Dropbox, Square, Instagram, Facebook, LinkedIn, YouTube, Pinterest, Reddit and WhatsApp Business): Composio holds those connections, and what agents read or write there passes through it, files included. Without the key, Gmail connects directly over IMAP with an app password, like the other IMAP mailboxes; the other connectors connect directly too. |
 | MillionSend or Resend | `MILLIONSEND_API_KEY` | Each email the app sends: recipients, subject and body, links included. `SMTP_URL` uses your own mail server instead. |
 | MillionSend, for agents' own addresses | `AGENT_MAIL_API_KEY` with the other `AGENT_MAIL_*` | Each agent's address and name with its workspace's name, and every email the agent gets or sends: people outside write to that MillionSend, which keeps the email and its files and checks them, and this server reads them there. |
-| agentes.chat push relay | A phone signed in to the instance: an Android phone unless `FIREBASE_SERVICE_ACCOUNT` is set, an iPhone unless `APNS_KEY` is, neither when `PUSH_SENDER` is `direct` or `off` | Once, to register the instance: its version. Then, for each push to that phone: its push token (FCM's or Apple's; for an iPhone also the app's bundle id), a title (up to 80 characters), a line of text (up to 180) and what the notification opens (ids of the workspace, conversation or request), which the relay passes to Firebase Cloud Messaging or to Apple without keeping them. |
+| agentes.chat push relay | A phone signed in to the instance: an Android phone unless `FIREBASE_SERVICE_ACCOUNT` is set, an iPhone unless `APNS_KEY` is, neither when `PUSH_SENDER` is `direct` or `off` | Once, to register the instance: its version. Then, for each push to that phone: its push token (FCM's or Apple's; for an iPhone also the app's bundle id), a title (up to 80 characters), a line of text (up to 180) and what the notification opens (ids of the workspace, conversation or request); to an Android app that reads messages aloud in a car (no released version does yet), also the message as it is said (up to 1,200 bytes), never one of a confidential thread. The relay passes them to Firebase Cloud Messaging or to Apple without keeping them. |
 | agentes.chat's voice service | The server's owner copies the **Server ID** in **Settings → About agentes.chat**, with the button or by hand, on a server without `VOICE_SERVICE_URL`. `CALLS_SERVICE_URL=` (empty) in `.env` turns it off: no Server ID, and nothing asked | From the copy, for 7 days at most or until the answer is yes: the question whether this server has calls, with its Server ID, the secret that proves the ID, the server's version and the number of the protocol it speaks. It asks at once, each minute for an hour, then every 15 minutes, and each minute too while the page with the ID is open; copying again starts over. Until the ID is copied, opening the page sends nothing. Once agentes.chat turned calls on for the server, while people use the app or agents work: the same question, at most once a minute for each process of the server (after one that failed, at most every 15 seconds); and, in a call or not, a request for the list of voices when an agent's settings or page is opened or an agent changes its voice, and one for each sample played, with the voice, the language and the pace. Every request carries the ID, its secret and the protocol's number. A server too old for the voice service has no calls until it is updated, and says so under its Server ID. In a call: its sound, video and shared screens, the names of who is in it and of the call, and people's connection addresses, as in any video call; and for the agents in it, what is said and what they answer, their name, role and instructions, the workspace's name, context and the names to recognize when spoken, the conversation's last messages, and, while an agent works for the call, what it is doing, the title and site of the page in its browser, and what it is waiting for. The keys and plans agents think with never go there. Back comes, for the server to keep and act on: who joined, left and spoke, what was said, and a picture of the screen someone shares as they ask for work, which is where an agent's work for a call starts. |
-| Firebase Cloud Messaging (Google) | An Android phone signed in to the instance (through the relay above, or directly with `FIREBASE_SERVICE_ACCOUNT`) | For each push to that phone: its FCM token, the title, the line of text and what the notification opens. Directly, also a request signed with the service account's key, for an access token. |
+| Firebase Cloud Messaging (Google) | An Android phone signed in to the instance (through the relay above, or directly with `FIREBASE_SERVICE_ACCOUNT`) | For each push to that phone: its FCM token, the title, the line of text, what the notification opens and, to an app that reads messages aloud in a car, the message as it is said, as above. Directly, also a request signed with the service account's key, for an access token. |
 | Apple Push Notification service | An iPhone signed in to the instance (through the relay above, or directly with `APNS_KEY`) | For each push to that iPhone: its device token, the app's bundle id, the title, the line of text and what the notification opens. Directly, each request also carries a token signed with the APNs key. |
 | Your browser's push service (Google, Mozilla, Apple, Microsoft) | Someone turns on **Notifications in this browser** (`WEB_PUSH=off` hides it) | For each push to that browser: the notification encrypted to that browser (RFC 8291), which the push service can't read, the instance's public key, and a contact for the instance: `PUBLIC_URL` when it is a public https address, else the `EMAIL_FROM` address, else agentes.chat's site. |
 | A Sentry-compatible server you choose | `SENTRY_DSN`, `SENTRY_WEB_DSN`, `SENTRY_DESKTOP_DSN`, `SENTRY_MOBILE_DSN` | Error reports, below. |
@@ -2371,8 +2384,10 @@ migration in a way the migration waits for too, so neither ends. Stop `migrate` 
 
 Any other migration needs its table to itself for a moment, and a running dump holds every table until
 it ends. The migration asks for 5 seconds at a time, for about 5 minutes, and logs `a migration waited
-too long for a lock` with what holds it. If the dump takes longer, the upgrade stops with a
-`lock timeout` error. Nothing is lost, and there is nothing to restore:
+too long for a lock` with what holds it. When a query and the migration each wait for the other,
+Postgres may end the migration at once: it logs `a migration lost a deadlock` and is tried again the
+same way. If the dump takes longer, the upgrade stops with a `lock timeout` or `deadlock detected`
+error. Nothing is lost, and there is nothing to restore:
 
 - After `docker compose up -d`, the app restarts and tries again by itself. It is down until the dump
   ends, then it comes up.
@@ -2801,9 +2816,10 @@ the migration, the field that differs (hash or date) and both values. Either the
 edited migrations (committed migrations never change), or the database once ran a build that was never
 released. Nothing was migrated; open an issue with that line.
 
-**`a migration waited too long for a lock`.** Something reads the database while the upgrade wants to
-change it, usually a dump; the line names it. It is tried again for about 5 minutes. After that nothing is
-lost and there is nothing to restore: *Upgrades*, above, says what to do.
+**`a migration waited too long for a lock`, or `a migration lost a deadlock`.** Something uses the
+database while the upgrade wants to change it, usually a dump. The first line names it; for a deadlock,
+Postgres' own log has both queries. It is tried again for about 5 minutes. After that nothing is lost
+and there is nothing to restore: *Upgrades*, above, says what to do.
 
 **`Invalid configuration`, then restarts.** A required value is missing or malformed in `.env`; the
 log lists each one.

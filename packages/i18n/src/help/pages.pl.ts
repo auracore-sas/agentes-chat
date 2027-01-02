@@ -660,7 +660,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "Nazwy i role twoich agentów, początek ich instrukcji i narzędzia, których mogą używać",
               "Porównywane elementy pamięci",
               "Zadanie agenta i początek wyników jego narzędzi",
-              "Cel misji i polecenia, które agent chce dla niej uruchomić",
+              "Polecenia, które agent chce uruchomić",
               "Narzędzia, które oferuje podłączona aplikacja",
               "Stronę lub ekran, których używa agent, łącznie ze zrzutami ekranu",
             ],
@@ -1054,7 +1054,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Skrzynka odbiorcza**: Wszystko, co czeka na twoją odpowiedź. Filtr **Ulepszenia agentów** pokazuje, co się zmieniło i dlaczego.",
               "**Start**: Twój dzień: co na ciebie czeka i co robią twoi agenci",
               "**Zatwierdzenia**: O co agenci proszą cię o zgodę",
-              "**Wątki**: Rozmowy, które się rozgałęziają, i misje",
+              "**Wątki**: Wątki, które obserwujesz lub w których cię wspomniano",
               "**Zadania**: Praca zespołu, dla osób i agentów",
               "**Wiki**: Co wie zespół, spisane dla wszystkich",
               "**Drive**: Pliki, raporty i tabele",
@@ -1106,7 +1106,6 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Ustawienia\u00a0›\u00a0Powiadomienia**: Co dociera do ciebie tutaj jako powiadomienie. Skrzynka zachowuje wszystko.",
               "**Ustawienia\u00a0›\u00a0Aplikacje agentes.chat**: Ten sam workspace na komputerze i telefonie, z twoim kontem.",
               "**Ustawienia\u00a0›\u00a0Ogólne**: Nazwa, strefa czasowa i to, co każdy agent wie o przestrzeni roboczej.",
-              "**Ustawienia\u00a0›\u00a0Prawa ręka**: Asystent, który buduje zespół z każdą osobą, w jej DM.",
               "**Ustawienia\u00a0›\u00a0Członkowie**: Kto jest w przestrzeni roboczej.",
               "**Ustawienia\u00a0›\u00a0Zaproszenia**: Kto może wejść i co dostaje.",
               "**Ustawienia\u00a0›\u00a0Role**: Każda rola dodaje uprawnienia, kanały i agentów.",
@@ -1169,7 +1168,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Pytania z zewnątrz**: na proste pytanie agent odpowiada sam. Gdy odpowiedź korzysta z czegoś wewnętrznego z przestrzeni roboczej, człowiek najpierw czyta całą wiadomość, a ta wychodzi tylko wtedy, gdy on ją zatwierdzi. Dotyczy to także agenta z ustawieniem **Nigdy nie pytaj**. Przy **Zawsze pytaj** każdy e-mail czeka na zatwierdzenie.",
               "**Prywatny agent** odpowiada osobom z zewnątrz tylko w rozmowach, które sam zaczął. Pozostałe e-maile czekają bez odpowiedzi w sekcji **E-mail**. Osoba, która decyduje za agenta, ma o tym wpis w swojej skrzynce odbiorczej, ale nie dostaje powiadomienia na telefon.",
-              "**Wyłączanie**: **Ustawienia e-maila** na stronie agenta albo **Ustawienia\u00a0›\u00a0E-mail agentów** dla kilku agentów naraz. Nadawcy nie są o tym informowani, a to, co przyjdzie, gdy e-mail jest wyłączony, nie jest zachowywane. Jeśli agent ma nie odpowiadać osobom z zewnątrz, a chcesz dalej czytać e-maile, zostaw e-mail włączony i zmień **Kto może na niego pisać**.",
+              "**Wyłączanie**: **Ustawienia e-maila** na stronie agenta albo **Ustawienia\u00a0›\u00a0E-mail agentów** dla kilku agentów naraz. Wiadomości wysłane, gdy e-mail jest wyłączony, są odrzucane, a nadawca dowiaduje się od własnej usługi pocztowej, że nie zostały dostarczone. Jeśli agent ma nie odpowiadać osobom z zewnątrz, a chcesz dalej czytać e-maile, zostaw e-mail włączony i zmień **Kto może na niego pisać**.",
               "**Adres pozostaje ten sam**, gdy agent lub przestrzeń robocza dostaje nową nazwę. Agenci dostają nowe adresy tylko wtedy, gdy użyjesz własnej domeny (**Ustawienia\u00a0›\u00a0E-mail agentów**, dla administratorów), a stare nadal odbierają e-maile.",
             ],
           },
@@ -1180,8 +1179,22 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Usuwanie przestrzeni roboczej",
         blocks: [
           "Przestrzeń roboczą może usunąć tylko właściciel: **Ustawienia\u00a0›\u00a0Ogólne**, w sekcji **Zresetuj lub usuń**. Trzeba podać jej nazwę i potwierdzić, że to Ty, na przykład kodem wysłanym na Twój e-mail.",
-          "Od tej chwili wszyscy mogą ją tylko czytać, a jej agenci i rutyny się zatrzymują. Po 7 dniach zostaje trwale usunięta: rozmowy, pliki, agenci i ich pamięć, a aplikacje i skrzynki pocztowe zostają odłączone. Pliki w Twoim własnym magazynie tam zostają. Jeśli ma plan agentes.chat, plan nie będzie odnawiany i nic nie zostanie zwrócone.",
+          "Od tej chwili wszyscy mogą ją tylko czytać, a jej agenci i rutyny się zatrzymują. Po 7 dniach zostaje trwale usunięta: rozmowy, pliki, agenci i ich pamięć, a aplikacje i skrzynki pocztowe zostają odłączone. Pliki w Twoim własnym magazynie tam zostają. Jeśli ma plan agentes.chat, usunięcie nie anuluje planu: zostaje przy osobie, która za niego płaci, i odnawia się, dopóki ta osoba go nie anuluje. Tylko plan, za który ostatnia płatność nie przeszła, kończy się razem z przestrzenią roboczą. Nic nie zostanie zwrócone.",
           "Do tego dnia każdy właściciel może ją odzyskać przyciskiem **Przywróć przestrzeń roboczą** u góry aplikacji. Potem nie da się tego cofnąć. Aby zachować jej agentów, najpierw [wyeksportuj przestrzeń roboczą](/help/import#export). Eksport nie zawiera rozmów ani stron i plików, które widzą tylko niektóre osoby.",
+        ],
+      },
+      {
+        id: "paid-plan",
+        heading: "Używanie i anulowanie planu agentes.chat",
+        blocks: [
+          {
+            list: [
+              "**Użycie opłaconego planu**: gdy Twoja przestrzeń robocza z planem została usunięta, utwórz nową albo otwórz taką, którą zarządzasz i która nie ma planu. Tam, gdzie w przeglądarce prosi o plan, widać, co już jest opłacone: wybierz **Użyj tutaj**. W tym momencie nic nie zostanie pobrane, a plan zachowuje opłaconą datę i odnawianie.",
+              "**Anulowanie planu**: osoba, która za niego płaci, otwiera stronę płatności w **Ustawienia\u00a0›\u00a0Plan i płatności** i tam anuluje. Plan działa do końca opłaconego okresu.",
+              "**Sprawdzenie płatności albo anulowanie bez przestrzeni roboczej**: otwórz https://billing.agentes.chat/refund, wpisz e-mail użyty przy płatności i kod, który na niego przyjdzie. Strona pokazuje Twoje plany, także plan usuniętej przestrzeni roboczej, z przyciskiem **Anuluj odnawianie** przy każdym, który się odnawia, oraz Twoje zakupy z ostatnich 60 dni.",
+              "**Zwroty**: zakupy są ostateczne, chyba że prawo kraju, w którym mieszkasz, daje konsumentom prawo odstąpienia. Ta sama strona mówi, od którego zakupu możesz odstąpić, do kiedy i co to zmieni w Twoim planie.",
+            ],
+          },
         ],
       },
       {
@@ -1229,6 +1242,15 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
           "Lodi działa z dostępami osoby, która z nim rozmawia, nigdy większymi. Jeśli ty nie możesz otworzyć kanału, aplikacji ani pliku, Lodi też nie otworzy go za ciebie.",
           "Pamięta tylko twój własny czat z nim. To, co ktoś inny powie Lodiemu, zostaje przy tej osobie.",
           "Aplikacje i bazy danych, które admin dał Lodiemu, działają dla każdego, kto z nim rozmawia.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Twoje instrukcje i instrukcje przestrzeni roboczej",
+        blocks: [
+          "Na stronie Lodiego, w części **Tylko dla ciebie**, **Twoje instrukcje** przechowują to, czego zawsze chcesz od Lodiego, na przykład „Odpowiadaj mi w krótkich punktach”. Każdy może napisać własne. Tylko ty widzisz i zmieniasz swoje, a Lodi stosuje je tylko wtedy, gdy odpowiada tobie. To, o co prosisz go na zawsze w swoim czacie, też tam zostaje.",
+          "**Instrukcje dla wszystkich**, na karcie **Instrukcje** Lodiego, należą do przestrzeni roboczej. Zmieniają je tylko administratorzy, a Lodi stosuje je przy każdej osobie.",
+          "Gdy się różnią, twoje decydują, jak Lodi ci odpowiada i dla ciebie pracuje. To, czego przestrzeń robocza zabrania lub co wymaga zatwierdzenia, nadal obowiązuje.",
         ],
       },
       {

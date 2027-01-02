@@ -483,6 +483,8 @@ export const organizationSettings = pgTable("organization_settings", {
   personLimits: jsonb().$type<Record<string, unknown>>().notNull().default({}),
   /** Agents check what the team already did before an outside action (ADR 0064). On unless an admin turns it off. */
   actionCheck: boolean().notNull().default(true),
+  /** Everybody here is led to set up two-step sign-in when they open the workspace (ADR 0352). Only an owner sets it. */
+  requireTwoStep: boolean().notNull().default(false),
   /**
    * The models "Automático" picks per tier on a provider's key where the workspace chose its own
    * (`{ openrouter: { small, medium, large } }`); a tier left out is the provider's default (ADR 0087).
@@ -548,9 +550,9 @@ export const organizationSettings = pgTable("organization_settings", {
   mailSlug: text().unique(),
   /** New agents get an email address, where the server gives them (ADR 0333). On without a row. */
   mailNewAgents: boolean().notNull().default(true),
-  /** What every agent signs its emails with; null: a picture made for it, on its own color with the workspace's logo. */
+  /** What an agent signs with until it has its own; null: a picture made for it, on its color with the workspace's logo. */
   mailSignature: jsonb().$type<AgentSignature>(),
-  /** An agent may have a signature of its own. */
+  /** Unused: an agent may always have its own. It leaves this schema a release before its column is dropped. */
   mailSignatureOwn: boolean().notNull().default(true),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
@@ -640,6 +642,11 @@ export const rightHandSeats = pgTable(
      * person, and never handed to anyone else: at most one row per workspace, removed ones included.
      */
     agentFolder: boolean().notNull().default(false),
+    /**
+     * The MCP servers this person turned off (`false`) or added (`true`) for their own right hand, by name. Null, or a
+     * name that isn't there: the ones the agents that answer them use, where it thinks (`rightHandServers`).
+     */
+    toolServers: jsonb().$type<Record<string, boolean>>(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     removedAt: timestamp({ withTimezone: true }),
   },

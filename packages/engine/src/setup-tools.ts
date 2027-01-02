@@ -24,15 +24,16 @@ import { accountDisplayName } from "./ai-accounts/name";
 import type { AiStatusDeps } from "./ai-status";
 import { AGENT_LOOK } from "./appearance";
 import { listApprovals } from "./approvals";
-import { createChannel, listChannels, namesChannel, typedChannelName } from "./channels";
+import { closedToRun, thatItReads } from "./calls/asked";
+import { channelNameIs, createChannel, listChannels, namesChannel, typedChannelName } from "./channels";
 import { findMember } from "./chat-tools";
 import { CONNECTOR_CATALOG } from "./connectors/catalog";
+import { isAppOf } from "./connectors/connect-cards";
 import { activeConnections } from "./connectors/connections";
-import { isCustom } from "./connectors/custom";
 import { connectorListing, type ServerCatalog, signsInByOAuth } from "./connectors/listing";
-import { type ServerProbe, serverKey } from "./connectors/oauth-mcp";
+import type { ServerProbe } from "./connectors/oauth-mcp";
 import { isOwnGitAccount } from "./connectors/own-github";
-import { MCP_PRESETS, presetForServer, presetOf } from "./connectors/presets";
+import { MCP_PRESETS, presetForServer } from "./connectors/presets";
 import { CONNECTOR_NAMES } from "./connectors/sites";
 import { cardPlace, NO_PERSON_READS } from "./consultations";
 import { askedActionLater, askedFor, settleRequested } from "./context/asked";
@@ -50,6 +51,7 @@ import { insertMessage, messageView, parseMentionHandles } from "./messages";
 import { adminsOf } from "./notification-producers";
 import { postOffer } from "./offer-cards";
 import { can, getMembership } from "./organizations";
+import { inTheApp } from "./own-reach";
 import type { RolePermission } from "./permissions";
 import { place } from "./places";
 import { offerProxyTool } from "./proxy-card";
@@ -58,9 +60,11 @@ import { isRightHand } from "./right-hand";
 import { liveLodiSwitches } from "./right-hand-lane";
 import { type LodiPrefsPatch, readLodiPrefs, setLodiPrefs } from "./right-hand-prefs";
 import { bodyCode } from "./run-tools";
+import { askedByRunOf } from "./runs";
 import { REPORT_SCHEMA, SCHEDULE_INPUT } from "./schedule-tools";
 import type { WantedLine } from "./settings-proposals";
-import { AGENT_SKILLS_PER_SAVE } from "./skills";
+import { SKILL_ACCESS_COLUMNS } from "./skill-access";
+import { AGENT_SKILLS_PER_SAVE, seenByPerson } from "./skills";
 import { speechOwnerIn } from "./speech-settings";
 import { CREATED_AGENT_ACTION } from "./surfaces/config";
 import { DONE_ON_SURFACE, notSaidOnSurface, surfaceSetup, undoOnSurface, waitsInApp } from "./surfaces/setup-words";
@@ -427,15 +431,11 @@ async function connectedAlready(
   url: string | null,
   forUserId: string | null,
 ): Promise<ToolOutput | null> {
-  const same = (c: { connector: string; serverUrl: string }) =>
-    known
-      ? c.connector === known.id || (isCustom(c) && presetOf(c)?.id === known.id)
-      : url !== null && serverKey(c.serverUrl) === serverKey(url);
   const working = (await activeConnections(ctx.db, ctx.orgId)).filter(
     (c) =>
       c.status !== "needs_reconnect" &&
       (!c.ownerUserId || (c.ownerUserId === forUserId && !isOwnGitAccount(c))) &&
-      same(c),
+      isAppOf({ connector: known?.id ?? null, url }, c),
   );
   if (working.length === 0) return null;
   const granted = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
@@ -1570,10 +1570,14 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           const named = await agentsByHandle(ctx.db, ctx.orgId, input.agents);
           if (named.missing.length > 0) return noAgents(ctx, named.missing);
           const only = new Set(named.rows.map((a) => a.id));
+          const closed = await closedToRun(ctx.db, ctx.orgId, askedByRunOf(ctx));
           const waiting = (await listApprovals(ctx.db, forUserId, ctx.orgId, { status: "pending", limit: 200 }))
-            .filter((a) => a.canDecide && (only.size === 0 || only.has(a.agentId)))
+            .filter((a) => a.canDecide && (only.size === 0 || only.has(a.agentId)) && !closed.includes(a.channelId))
             .slice(0, MAX_ROWS_PER_CARD);
-          if (waiting.length === 0) return { content: "Nothing waits for their decision: no card was posted." };
+          if (waiting.length === 0) {
+            const readable = await thatItReads(ctx.db, ctx.orgId, askedByRunOf(ctx));
+            return { content: `Nothing${readable} waits for their decision: no card was posted.` };
+          }
           const at = await cardPlace(ctx);
           if (!at) return NOBODY_READS;
           const full = await cardsLeft(ctx);
@@ -1813,7 +1817,7 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           if (page === "channel") {
             const forUserId = await personBehindCall(ctx);
             const name = typedChannelName(str(input.channel));
-            const seen = forUserId ? await listChannels(ctx.db, forUserId, ctx.orgId) : [];
+            const seen = forUserId ? await inTheApp(() => listChannels(ctx.db, forUserId, ctx.orgId)) : [];
             const channel = seen.find((c) => namesChannel(c.name, name));
             if (!channel) return { content: `They see no channel #${name}.`, isError: true };
             params.channelId = channel.id;
@@ -2105,7 +2109,7 @@ async function wantedLines(ctx: ToolContext, change: SettingsChangeInput): Promi
     without_mention?: unknown;
   }[];
   const wantedChannels = [...names(change.join), ...names(change.leave), ...replies.map((r) => str(r.channel))].map(
-    (n) => n.replace(/^#/, "").toLowerCase(),
+    typedChannelName,
   );
   const found = wantedChannels.length
     ? await ctx.db
@@ -2115,13 +2119,13 @@ async function wantedLines(ctx: ToolContext, change: SettingsChangeInput): Promi
           and(
             eq(channels.orgId, ctx.orgId),
             eq(channels.kind, "channel"),
-            inArray(channels.name, wantedChannels),
+            or(...wantedChannels.map(channelNameIs)),
             isNull(channels.archivedAt),
             isNull(channels.deletedAt),
           ),
         )
     : [];
-  const channelOf = (n: string) => found.find((c) => c.name === n.replace(/^#/, "").toLowerCase());
+  const channelOf = (n: string) => found.find((c) => namesChannel(c.name, n));
   const missing = wantedChannels.filter((n) => !channelOf(n));
   if (missing.length > 0) return `No channel ${missing.map((n) => `#${n}`).join(", ")}.`;
   const seat = (field: WantedLine["field"], name: string, to: boolean | null) => {
@@ -2137,11 +2141,17 @@ async function wantedLines(ctx: ToolContext, change: SettingsChangeInput): Promi
       seat("reply_mode", str(r.channel), r.without_mention === true);
   const wantedSkills = [...names(change.add_skills), ...names(change.remove_skills)];
   if (wantedSkills.length > 0) {
-    const installed = await ctx.db
-      .select({ id: skills.id, name: skills.name })
-      .from(skills)
-      .where(and(eq(skills.orgId, ctx.orgId), isNull(skills.deletedAt), isNull(skills.ownerUserId)))
-      .orderBy(skills.name);
+    // One not for the person who asked isn't named, nor given to an agent for them.
+    const installed = await seenByPerson(
+      ctx.db,
+      ctx.orgId,
+      await personBehindCall(ctx),
+      await ctx.db
+        .select({ id: skills.id, name: skills.name, ...SKILL_ACCESS_COLUMNS })
+        .from(skills)
+        .where(and(eq(skills.orgId, ctx.orgId), isNull(skills.deletedAt), isNull(skills.ownerUserId)))
+        .orderBy(skills.name),
+    );
     // Exactly as written first: the slug drops hyphens, so "pdftools" would also match "pdf-tools".
     const skillOf = (n: string) =>
       installed.find((k) => k.name === n.trim().toLowerCase()) ?? installed.find((k) => slug(k.name) === slug(n));

@@ -120,6 +120,12 @@
     "allWorkspaces": "すべて表示",
     "unreadElsewhere": "他のワークスペースに未読があります"
   },
+  "columns": {
+    "width": "リストの幅",
+    "show": "リストを表示",
+    "hide": "リストを隠す",
+    "empty": "開いたものはここに表示されます。"
+  },
   "home": {
     "greeting": {
       "morning": "おはようございます、{{name}}さん",
@@ -218,7 +224,6 @@
       "channels": "チャンネル"
     },
     "seeAll": "すべてのチャットを表示",
-    "splitEmpty": "チャットはここに表示されます。",
     "draft": "下書き：",
     "wait": {
       "verb": {
@@ -305,15 +310,12 @@
     "channelPersonal": "グループ会話",
     "channelFinePersonal": "ひとつの話題について、複数のエージェントと話せます。",
     "chatSearch": "人またはエージェントを検索",
-    "to": "宛先:",
     "people": "人",
     "search": "人またはエージェント",
     "create": "作成",
-    "routineHint": "エージェントが予定どおり自動で実行",
     "wikiPage": "Wikiページ",
     "event": "予定",
     "talk": "誰かと話す",
-    "inviteHint": "メールまたはリンクで",
     "agent": {
       "question": "何をしますか？"
     },
@@ -331,7 +333,6 @@
   },
   "along": {
     "agent": "エージェント",
-    "waits": "{{name}} · あなたの対応待ち",
     "on": "{{name}} · {{what}}",
     "working": "{{name}}が作業中",
     "more": "+{{count}}"
@@ -341,13 +342,13 @@
     "to": "宛先",
     "line": "よければ、ひとこと添えてください",
     "send": "{{name}}に送信",
-    "pick": "エージェントを選んでください",
+    "pick": "送信先を選択",
     "more": "+{{count}}",
     "firstTen": "このメッセージには最初の{{count}}個が入ります。",
     "waiting": "受信中…",
     "nothing": "共有するものがありません",
     "nothingHint": "送りたいものを開いて「共有」をタップしてください。",
-    "noneTakes": "ここにあなたのメッセージを受け取れるエージェントはいません",
+    "noneTakes": "ここにあなたのメッセージを受け取れる相手はいません",
     "noAgents": "まだエージェントがいません",
     "noAgentsHint": "作成すると、ここに表示されてすぐに受け取れます。",
     "createAgent": "エージェントを作成"
@@ -435,8 +436,6 @@
     "question": {
       "own": "自分の言葉で回答する",
       "placeholder": "あなたの回答",
-      "answered": "{{name}}の回答: {{answer}}",
-      "answeredByYou": "あなたの回答: {{answer}}",
       "taken": "この質問はすでに回答済みか、終了しています。",
       "closed": "回答がないまま終了しました。"
     },
@@ -808,7 +807,6 @@
   },
   "agents": {
     "title": "エージェント",
-    "splitEmpty": "エージェントのページはここに表示されます。",
     "subtitle_other": "チームに{{count}}人 · {{working}}人が作業中",
     "free": "空き",
     "new": "新しいエージェント",
@@ -1000,7 +998,6 @@
     "title": "検索",
     "short": "検索",
     "recent": "最近",
-    "placeholder": "メンバー、エージェント、メッセージを検索",
     "actions": "アクション",
     "people": "メンバー",
     "agents": "エージェント",
@@ -1145,17 +1142,14 @@
     "notificationsKindsHint": "アクティビティにはすべてが残ります。この設定はこのワークスペースの、すべてのデバイスに適用されます。",
     "liveActivity": "Dynamic Islandのエージェント",
     "liveActivityHint": "頼んだことにエージェントが取り組んでいる間、どのアプリでも画面上部とロック画面に表示されます。アプリを閉じているときは iOS 17.2 以降が必要です。",
+    "siri": "Siriで電話をかける",
+    "siriHint": "「agentesでIrisに電話して」と話しかけてください。車の中でも、スマホがポケットの中でも使えます。エージェントにもチームにもかけられます。",
     "version": "agentes.chat · バージョン {{version}}",
     "edit": "編集",
     "status": "ステータス",
-    "workspace": "ワークスペース",
     "help": "ヘルプ",
     "helpCenter": "ヘルプセンター",
     "whatsNew": "新機能",
-    "workspaceMore_other": "ほか{{count}}個",
-    "workspaceMoreElsewhere_other": "ほか{{count}}個（別のサーバー）",
-    "workspaceMoreServers_other": "ほか{{count}}個（複数の別サーバー）",
-    "work": "仕事",
     "dashboards": "ダッシュボード",
     "agentStyle": "エージェントの話し方",
     "workspaces": "ワークスペース",
@@ -1172,6 +1166,10 @@
     "accountNoWorkspace": "ワークスペースはまだありません",
     "teamServerLeadShort": "ブラウザで開くものと同じです。",
     "teamServerQuestion": "サーバーのアドレスは？",
+    "twoStep": {
+      "noApp": "認証アプリが見つかりません。キーをお使いのアプリにコピーしてください。",
+      "share": "別の場所に保存"
+    },
     "computerSignIn": {
       "title": "コンピューターでサインイン",
       "stepOpen": "コンピューターで {{server}} を開きます。",
@@ -1373,7 +1371,6 @@
   },
   "drive": {
     "title": "Drive",
-    "search": "Driveを検索",
     "type": {
       "all": "すべて",
       "documents": "ドキュメント",
@@ -2317,6 +2314,23 @@
     "deleteAlert": "すぐに全員が閲覧だけできる状態になります。7日間は復元できます。",
     "deleteAction": "削除",
     "deleteIntro": "{{name}}はすぐに全員に対して閲覧のみになり、7日後に完全に削除されます。",
+    "plan": {
+      "name": "あなたのプラン",
+      "renews": "{{date}}まで支払い済みで、その後{{price}}で更新されます。",
+      "renewsThen": "{{date}}まで支払い済みで、その後更新されます。",
+      "ends": "{{date}}まで支払い済みです。その後は更新されません。",
+      "unknown": "解約した場合や前回の支払いが完了しなかった場合を除き、更新は続きます。",
+      "late": "前回の支払いが完了しなかったため、このワークスペースとともに終了します。",
+      "lateMove": "前回の支払いが完了しませんでした。先に移さないと、このワークスペースとともに終了します。",
+      "onWeb": "更新のキャンセルはWebでできます。",
+      "move": "プランを{{name}}に移す",
+      "short": {
+        "renews": "プランは{{date}}まで支払い済みで、その後更新されます。",
+        "ends": "プランは{{date}}まで支払い済みで、更新はされません。",
+        "unknown": "プランは今後も更新される可能性があります。",
+        "late": "プランの前回の支払いが完了しませんでした。支払われないと、プランは終了します。"
+      }
+    },
     "holdDelete": "長押しして削除",
     "deleteFailed": "ワークスペースを削除できませんでした。もう一度お試しください。",
     "holdReset": "長押ししてリセット",
@@ -2663,7 +2677,7 @@
       "tooManyPeople": "人は最大500人まで選べます。",
       "tooManyAgents": "エージェントは最大200件まで選べます。",
       "sentence": {
-        "none": "まだどのエージェントも使っていません。",
+        "none": "まだエージェントが選ばれていません。",
         "personalAll": "あなたが頼んだときにエージェントが使います。",
         "everyAgent": "すべてのエージェント",
         "personal_other": "あなたが頼んだときに{{agents}}が使います。",
@@ -2738,7 +2752,7 @@
       "screenIos": "ホーム画面の何もない場所を長押しします。「編集」から「ウィジェットを追加」を選ぶか、＋をタップします。agentes を検索し、ウィジェットを追加します。",
       "screenChoose": "表示する内容を選ぶには、ウィジェットを長押しして「ウィジェットを編集」をタップします。",
       "screenLatest": "このiPhoneには最後に許可したウィジェットが表示されます。",
-      "screenAndroid": "ホーム画面の何もない場所を長押しします。「ウィジェット」をタップし、agentes を検索してウィジェットを選んでください。"
+      "screenAndroid": "ホーム画面の何もない場所を長押しします。「ウィジェット」をタップし、agentes を検索してウィジェットを追加します。表示する内容を選ぶには、ウィジェットを長押しして設定を開きます。"
     },
     "example": {
       "stats1": "訪問者",
@@ -2846,7 +2860,7 @@
     },
     "threads": {
       "title": "話題ごとに別の会話で",
-      "text": "メッセージを長押しすると、スレッドで返信したりミッションにしたりできます。",
+      "text": "スレッドをフォローするか、スレッドでメンションされると、ここに表示されます。",
       "action": "チャットへ移動"
     },
     "chats": {
@@ -3154,7 +3168,7 @@
     "orderSub": "上限に達すると、エージェントは次のアカウントで続けます。",
     "orderGroup": "{{plan}} · {{computer}}",
     "keyFallback": "すべてのプランが上限に達したらAPIキーで続ける",
-    "keyFallbackHint": "最後のアカウントの後は、ワークスペースのAPIキー(従量課金)で続けます。ミッションはキーに切り替わりません。",
+    "keyFallbackHint": "最後のアカウントの後は、ワークスペースのAPIキー(従量課金)で続けます。",
     "keyFallbackLocked": "変更できるのは管理者だけです。",
     "limits": "上限",
     "usage": "エージェント別の利用",
@@ -3259,6 +3273,10 @@
       "savedMonday": "{{name}}が月曜日に保存しました",
       "now": "今"
     }
+  },
+  "car": {
+    "unsentTitle": "{{name}}への返信がまだ送信されていません",
+    "unsentText": "タップして会話を開くと送信できます。"
   },
   "phoneCall": {
     "call": "通話",

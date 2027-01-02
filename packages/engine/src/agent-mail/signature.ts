@@ -22,7 +22,7 @@ export type AgentMailPicture = schema.AgentMailPicture;
 
 const { agentMailItems } = schema;
 
-/** What every agent signs with until somebody chooses. */
+/** What an agent signs with until somebody chooses. */
 const MADE: AgentSignature = { kind: "made", background: "color", logo: true, line: null };
 /** The lines a signature of words alone has, its name and the last one aside. */
 const TEXT_LINES = 2;
@@ -33,19 +33,14 @@ export function signaturesOn(orgId: string): boolean {
   return Boolean(server && (!server.orgs || server.orgs.includes(orgId)));
 }
 
-/** As the workspace's settings hold it; null: it has no row of them. */
-export interface WorkspaceSignature {
-  signature: AgentSignature | null;
-  own: boolean | null;
-}
+/** What the workspace's agents sign with; null: nobody chose yet. */
+export const workspaceDefault = (workspace: AgentSignature | null): AgentSignature => workspace ?? MADE;
 
-export const workspaceDefault = (workspace: WorkspaceSignature | null): AgentSignature => workspace?.signature ?? MADE;
-
-/** `used`: what an agent's emails have. `locked`: the workspace keeps one for every agent. */
-export function signatureSettings(own: AgentSignature | null, workspace: WorkspaceSignature | null) {
-  const locked = workspace?.own === false;
-  return { own, used: (!locked && own) || workspaceDefault(workspace), locked };
-}
+/** `used`: what an agent's emails have. */
+export const signatureSettings = (own: AgentSignature | null, workspace: AgentSignature | null) => ({
+  own,
+  used: own ?? workspaceDefault(workspace),
+});
 
 /** The person's own words in it, a line each. */
 export const ownLines = (signature: AgentSignature | null): string[] =>
@@ -138,7 +133,7 @@ async function drawn(
     typeof background === "object" ? keptPicture(orgId, background.photo).catch(gone) : null,
     signature.logo && blobs ? currentOrgLogo({ db, blobs }, orgId) : null,
   ]);
-  const bytes = await signaturePicture({
+  const picture = await signaturePicture({
     look,
     name,
     workspace,
@@ -147,7 +142,7 @@ async function drawn(
     photo: photo?.body ?? null,
     logo: logo?.body ?? null,
   });
-  return bytes && { bytes, contentType: "image/png", named: signatureSaysNames(name, workspace) };
+  return picture && { ...picture, named: signatureSaysNames(name, workspace) };
 }
 
 /** A signature as it leaves under an agent's first email of a conversation, its picture still to be kept. */
@@ -251,7 +246,7 @@ export function emailHtml(text: string, { picture, alt, lines, ai }: AgentMailPi
   return [
     '<!DOCTYPE html><html><body><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5">',
     ...body,
-    `<img src="cid:${idOf(picture)}" width="400" alt="${inert(alt)}" style="display:block;max-width:100%;height:auto;border:0;margin:0 0 8px">`,
+    `<img src="cid:${idOf(picture)}" width="400" alt="${inert(alt)}" style="display:block;max-width:100%;height:auto;border:0;border-radius:14px;margin:0 0 8px">`,
     // Its own lines were refused with an address or a number in them, and hours are not for `inertText` to hide.
     ...lines.map((line) => paragraph(escapeHtml(line), "0")),
     // Reads as well on white as on the black a mail program may put behind it.

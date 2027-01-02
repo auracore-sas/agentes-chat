@@ -668,7 +668,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "Ajanlarınızın adları ve rolleri, talimatlarının başı ve kullanabildikleri araçlar",
               "Karşılaştırdığı bellek öğeleri",
               "Bir ajanın görevi ve araç sonuçlarının başı",
-              "Bir misyonun hedefi ve bir ajanın bunun için çalıştırmak istediği komutlar",
+              "Bir ajanın çalıştırmak istediği komutlar",
               "Bağlı bir uygulamanın sunduğu araçlar",
               "Bir ajanın kullandığı sayfa ya da ekran, ekran görüntüleri dahil",
             ],
@@ -1063,7 +1063,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Gelen kutusu**: Yanıtınızı bekleyen her şey. Nelerin neden değiştiğini görmek için **Ajan iyileştirmeleri** filtresini kullanın.",
               "**Ana sayfa**: Günün: seni bekleyenler ve ajanlarının şu an yaptıkları",
               "**Onaylar**: Ajanların sizden izin istedikleri",
-              "**İleti dizileri**: Ayrılan konuşmalar ve misyonlar",
+              "**İleti dizileri**: Takip ettiğiniz ya da sizden bahsedilen ileti dizileri",
               "**Görevler**: Kişiler ve ajanlar için ekibin işleri",
               "**Wiki**: Ekibin bildikleri, herkes için yazılmış",
               "**Drive**: Dosyalar, raporlar ve tablolar",
@@ -1115,7 +1115,6 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Ayarlar\u00a0›\u00a0Bildirimler**: Burada size bildirim olarak ulaşanlar. Gelen kutusu her şeyi saklar.",
               "**Ayarlar\u00a0›\u00a0agentes.chat uygulamaları**: Bilgisayarda ve telefonda aynı workspace, hesabınızla.",
               "**Ayarlar\u00a0›\u00a0Genel**: Ad, saat dilimi ve her ajanın çalışma alanı hakkında bildikleri.",
-              "**Ayarlar\u00a0›\u00a0Sağ kol**: Her kişiyle kendi DM'inde ekibi kuran asistan.",
               "**Ayarlar\u00a0›\u00a0Üyeler**: Çalışma alanında kimler var.",
               "**Ayarlar\u00a0›\u00a0Davetler**: Kimin girebileceği ve ne alacağı.",
               "**Ayarlar\u00a0›\u00a0Roller**: Her rol izin, kanal ve ajan ekler.",
@@ -1178,7 +1177,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Dışarıdan gelen sorular**: ajan basit bir soruyu kendi başına yanıtlar. Yanıt çalışma alanının içinden bir bilgi kullanıyorsa önce bir kişi e-postanın tamamını okur ve e-posta ancak onun onayıyla gönderilir. Bu, **Hiç sorma** seviyesindeki bir ajan için de geçerlidir. **Her zaman sor** seviyesinde her e-posta onay bekler.",
               "**Özel bir ajan** dışarıdaki kişilere yalnızca kendi başlattığı konuşmalarda yanıt verir. Diğer e-postalar **E-posta** bölümünde yanıtsız bekler. Ajan adına karar veren kişinin gelen kutusundaki bir satır bunu belirtir ama telefonuna bildirim gitmez.",
-              "**Kapatmak**: o sayfadaki **E-posta ayarları** ya da birkaç ajan için birden **Ayarlar\u00a0›\u00a0Ajanların e-postası**. Yazan kişiye haber verilmez ve kapalıyken gelenler saklanmaz. E-postaları okumayı sürdürmek istiyor ama ajanın dışarıdakileri yanıtlamasını istemiyorsanız e-postayı açık bırakın ve **Kimler yazabilir** ayarını değiştirin.",
+              "**Kapatmak**: o sayfadaki **E-posta ayarları** ya da birkaç ajan için birden **Ayarlar\u00a0›\u00a0Ajanların e-postası**. Kapalıyken gönderilen e-postalar reddedilir ve yazan kişiye, e-postasının teslim edilmediğini kendi e-posta hizmeti bildirir. E-postaları okumayı sürdürmek istiyor ama ajanın dışarıdakileri yanıtlamasını istemiyorsanız e-postayı açık bırakın ve **Kimler yazabilir** ayarını değiştirin.",
               "**Adres aynı kalır**, ajanın ya da çalışma alanının adı değişse de. Ajanlar yalnızca kendi alan adınızı kullanırsanız yeni adres alır (**Ayarlar\u00a0›\u00a0Ajanların e-postası**, yöneticiler için). Eski adresler de e-posta almaya devam eder.",
             ],
           },
@@ -1189,8 +1188,22 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Bir çalışma alanını silmek",
         blocks: [
           "Bir çalışma alanını yalnızca bir sahip silebilir: **Ayarlar\u00a0›\u00a0Genel**, **Sıfırla veya sil** altında. Çalışma alanının adı ve siz olduğunuzun kanıtı istenir, örneğin e-postanıza gönderilen bir kod.",
-          "O andan itibaren herkes yalnızca okuyabilir, ajanları ve rutinleri durur. 7 gün sonra kalıcı olarak silinir: konuşmaları, dosyaları, ajanları ve onların belleği. Uygulamaların ve posta kutularının bağlantısı da kesilir. Kendi depolamanızdaki dosyalar orada kalır. agentes.chat planı varsa plan yenilenmez ve para iadesi yapılmaz.",
+          "O andan itibaren herkes yalnızca okuyabilir, ajanları ve rutinleri durur. 7 gün sonra kalıcı olarak silinir: konuşmaları, dosyaları, ajanları ve onların belleği. Uygulamaların ve posta kutularının bağlantısı da kesilir. Kendi depolamanızdaki dosyalar orada kalır. agentes.chat planı varsa silmek planı iptal etmez: plan, ücretini ödeyen kişide kalır ve o kişi iptal edene kadar yenilenir. Yalnızca son ödemesi gerçekleşmeyen plan çalışma alanıyla birlikte sona erer. Para iadesi yapılmaz.",
           "O güne kadar herhangi bir sahip, uygulamanın üst kısmındaki **Çalışma alanını geri yükle** ile onu geri getirebilir. Sonrasında geri alınamaz. Ajanlarını saklamak için önce [çalışma alanını dışa aktarın](/help/import#export). Dışa aktarılan dosyada konuşmalar ile yalnızca bazı kişilerin gördüğü sayfalar ve dosyalar bulunmaz.",
+        ],
+      },
+      {
+        id: "paid-plan",
+        heading: "agentes.chat planını kullanmak veya iptal etmek",
+        blocks: [
+          {
+            list: [
+              "**Ücretini ödediğiniz bir planı kullanmak**: planı olan bir çalışma alanınız silindiyse yenisini oluşturun veya yönettiğiniz, planı olmayan bir çalışma alanını açın. Web'de plan istediği yerde ücretini ödediğiniz plan görünür: **Burada kullan**'ı seçin. O anda ücret alınmaz, planın ödenmiş tarihi ve yenilemesi aynı kalır.",
+              "**Bir planı iptal etmek**: ücretini ödeyen kişi **Ayarlar\u00a0›\u00a0Plan ve faturalandırma** bölümünden faturalandırma sayfasını açar ve orada iptal eder. Plan, ödenmiş dönemin sonuna kadar çalışır.",
+              "**Ödemelerinizi görmek veya çalışma alanınız kalmadıysa iptal etmek**: https://billing.agentes.chat/refund adresini açın, ödeme yaptığınız e-postayı ve oraya gönderilen kodu yazın. Sayfa, silinmiş bir çalışma alanınınki de dahil planlarınızı, yenilenen her planda **Yenilemeyi iptal et** düğmesini ve son 60 gündeki satın alımlarınızı gösterir.",
+              "**İadeler**: satın alımlar kesindir, yaşadığınız ülkenin yasasının tüketicilere cayma hakkı tanıdığı durumlar hariç. Aynı sayfa hangi satın alımdan ne zamana kadar cayabileceğinizi ve bunun planınızda neyi değiştirdiğini söyler.",
+            ],
+          },
         ],
       },
       {
@@ -1238,6 +1251,15 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
           "Lodi, onunla konuşan kişinin erişimiyle çalışır, asla fazlasıyla değil. Senin açamadığın bir kanalı, uygulamayı veya dosyayı Lodi de senin için açamaz.",
           "Yalnızca seninle olan sohbetini hatırlar. Başka birinin Lodi'ye anlattıkları o kişide kalır.",
           "Bir yöneticinin Lodi'ye verdiği uygulamalar ve veritabanları, onunla konuşan herkes için çalışır.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Senin talimatların ve çalışma alanınınkiler",
+        blocks: [
+          "Lodi'nin sayfasında, **Yalnızca sizin için** altındaki **Talimatların**, Lodi'den her zaman istediklerini tutar, örneğin \"Bana kısa maddelerle yanıt ver\". Herkes kendininkileri yazabilir. Seninkileri yalnızca sen görür ve değiştirirsin, Lodi de onlara yalnızca sana yanıt verirken uyar. Sohbetinde her zaman yapmasını istediklerin de orada durur.",
+          "Lodi'nin **Talimatlar** sekmesindeki **Herkes için talimatlar** çalışma alanınındır. Onları yalnızca yöneticiler değiştirebilir ve Lodi buradaki herkesle onlara uyar.",
+          "İkisi farklı olduğunda, Lodi'nin sana nasıl yanıt verdiğini ve senin için nasıl çalıştığını seninkiler belirler. Çalışma alanının yasakladığı ya da onaya bıraktığı şeyler geçerli kalır.",
         ],
       },
       {

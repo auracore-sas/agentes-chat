@@ -671,7 +671,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "Les noms et rôles de vos agents, le début de leurs instructions et les outils qu’ils peuvent utiliser",
               "Les éléments de mémoire qu’il compare",
               "La tâche d’un agent et le début des résultats de ses outils",
-              "L’objectif d’une mission et les commandes qu’un agent veut exécuter pour elle",
+              "Les commandes qu’un agent veut exécuter",
               "Les outils proposés par une app connectée",
               "La page ou l’écran qu’un agent utilise, captures d’écran comprises",
             ],
@@ -1066,7 +1066,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Boîte de réception** : Tout ce qui attend votre réponse. Le filtre **Améliorations des agents** indique ce qui a changé et pourquoi.",
               "**Accueil** : Ta journée : ce qui t'attend et ce que font tes agents",
               "**Approbations** : Ce que les agents vous demandent d'autoriser",
-              "**Fils** : Les conversations qui partent en fil, et les missions",
+              "**Fils** : Les fils que vous suivez ou dans lesquels vous avez été mentionné",
               "**Tâches** : Le travail de l'équipe, pour les personnes et les agents",
               "**Wiki** : Ce que l'équipe sait, écrit pour tous",
               "**Drive** : Fichiers, rapports et tableaux",
@@ -1118,7 +1118,6 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Paramètres\u00a0›\u00a0Notifications** : Ce qui vous parvient en notification ici. La boîte de réception garde tout.",
               "**Paramètres\u00a0›\u00a0Apps agentes.chat** : Le même workspace sur l'ordinateur et le téléphone, avec votre compte.",
               "**Paramètres\u00a0›\u00a0Général** : Nom, fuseau horaire et ce que chaque agent sait de l'espace de travail.",
-              "**Paramètres\u00a0›\u00a0Bras droit** : L'assistant qui construit l'équipe avec chaque personne, dans son DM.",
               "**Paramètres\u00a0›\u00a0Membres** : Qui fait partie de l'espace de travail.",
               "**Paramètres\u00a0›\u00a0Invitations** : Qui peut entrer et ce que la personne reçoit.",
               "**Paramètres\u00a0›\u00a0Rôles** : Chaque rôle ajoute des autorisations, des canaux et des agents.",
@@ -1181,7 +1180,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Questions de l'extérieur** : l'agent répond de lui-même aux questions simples. Quand une réponse utilise quelque chose d'interne à l'espace de travail, une personne lit d'abord l'e-mail en entier, et il ne part qu'avec son approbation. Cela vaut aussi pour un agent réglé sur **Ne jamais demander**. Avec **Toujours demander**, chaque e-mail attend une approbation.",
               "**Un agent privé** ne répond aux personnes de l'extérieur que dans les conversations qu'il a commencées. Les autres e-mails attendent sans réponse sous **E-mail**, et une ligne dans la boîte de réception de la personne qui décide pour l'agent le signale, sans notification sur son téléphone.",
-              "**Le désactiver** : **Paramètres de l'e-mail** sur cette page, ou **Paramètres\u00a0›\u00a0E-mail des agents** pour plusieurs agents à la fois. Les personnes qui écrivent n'en sont pas informées, et ce qui arrive tant qu'il est désactivé n'est pas conservé. Pour continuer à lire les e-mails sans que l'agent réponde aux personnes de l'extérieur, laissez l'e-mail activé et modifiez **Qui peut lui écrire**.",
+              "**Le désactiver** : **Paramètres de l'e-mail** sur cette page, ou **Paramètres\u00a0›\u00a0E-mail des agents** pour plusieurs agents à la fois. Les e-mails envoyés tant qu'il est désactivé sont refusés, et les personnes qui écrivent apprennent par leur propre service de messagerie qu'ils n'ont pas été remis. Pour continuer à lire les e-mails sans que l'agent réponde aux personnes de l'extérieur, laissez l'e-mail activé et modifiez **Qui peut lui écrire**.",
               "**L'adresse reste la même** quand l'agent ou l'espace de travail change de nom. Seul votre propre domaine donne de nouvelles adresses aux agents (**Paramètres\u00a0›\u00a0E-mail des agents**, pour les administrateurs), et les anciennes continuent de recevoir des e-mails.",
             ],
           },
@@ -1192,8 +1191,22 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Supprimer un espace de travail",
         blocks: [
           "Seul un propriétaire peut supprimer un espace de travail : **Paramètres\u00a0›\u00a0Général**, sous **Réinitialiser ou supprimer**. L'app demande le nom de l'espace de travail et une preuve que c'est bien vous, comme un code envoyé à votre adresse e-mail.",
-          "À partir de là, tout le monde peut seulement le lire, et ses agents et ses routines s'arrêtent. 7 jours plus tard, il est supprimé définitivement : ses conversations, fichiers, agents et leur mémoire, avec ses apps et boîtes mail déconnectées. Les fichiers dans votre propre stockage y restent. S'il a un abonnement agentes.chat, celui-ci n'est plus renouvelé et rien n'est remboursé.",
+          "À partir de là, tout le monde peut seulement le lire, et ses agents et ses routines s'arrêtent. 7 jours plus tard, il est supprimé définitivement : ses conversations, fichiers, agents et leur mémoire, avec ses apps et boîtes mail déconnectées. Les fichiers dans votre propre stockage y restent. S'il a un abonnement agentes.chat, la suppression ne le résilie pas : il reste à la personne qui le paie et se renouvelle jusqu'à ce qu'elle le résilie. Seul un abonnement dont le dernier paiement n'est pas passé prend fin avec l'espace de travail. Rien n'est remboursé.",
           "Jusqu'à ce jour, n'importe quel propriétaire peut le récupérer avec **Restaurer l'espace de travail**, en haut de l'app. Ensuite, c'est irréversible. Pour garder ses agents, [exportez l'espace de travail](/help/import#export) d'abord. L'export ne contient pas de conversations, ni de pages ou de fichiers que seules certaines personnes voient.",
+        ],
+      },
+      {
+        id: "paid-plan",
+        heading: "Utiliser ou résilier un abonnement agentes.chat",
+        blocks: [
+          {
+            list: [
+              "**Utiliser un abonnement déjà payé** : quand un de vos espaces de travail avec abonnement a été supprimé, créez-en un autre, ou ouvrez-en un que vous gérez et qui n'a pas d'abonnement. Là où il demande un abonnement, sur le web, il indique ce que vous avez déjà payé : choisissez **Utiliser ici**. Rien n'est facturé à ce moment, et l'abonnement garde sa date payée et son renouvellement.",
+              "**Résilier un abonnement** : la personne qui le paie ouvre la page de facturation dans **Paramètres\u00a0›\u00a0Abonnement et facturation** et résilie là. L'abonnement fonctionne jusqu'à la fin de la période déjà payée.",
+              "**Voir vos paiements, ou résilier sans espace de travail** : ouvrez https://billing.agentes.chat/refund, saisissez l'adresse e-mail avec laquelle vous avez payé et le code qui y est envoyé. La page affiche vos abonnements, y compris celui d'un espace de travail supprimé, avec **Annuler le renouvellement** pour chaque abonnement qui se renouvelle, et vos achats des 60 derniers jours.",
+              "**Remboursements** : les achats sont définitifs, sauf là où la loi du pays où vous vivez donne aux consommateurs un droit de rétractation. La même page indique de quel achat vous pouvez vous rétracter, jusqu'à quand, et ce que cela change pour votre abonnement.",
+            ],
+          },
         ],
       },
       {
@@ -1241,6 +1254,15 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
           "Lodi agit avec les accès de la personne qui lui parle, jamais plus. Si vous ne pouvez pas ouvrir un canal, une app ou un fichier, Lodi ne peut pas l'ouvrir pour vous non plus.",
           "Il ne se souvient que de votre propre conversation avec lui. Ce qu'une autre personne dit à Lodi reste avec elle.",
           "Les apps et bases de données qu'un admin a données à Lodi fonctionnent pour tous ceux qui lui parlent.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Vos instructions et celles du workspace",
+        blocks: [
+          "Sur la page de Lodi, sous **Rien que pour vous**, **Vos instructions** gardent ce que vous voulez de Lodi à chaque fois, comme « Répondez-moi en points courts ». Chacun peut écrire les siennes. Vous seul voyez et modifiez les vôtres, et Lodi ne les suit que lorsqu'il vous répond. Ce que vous lui demandez de toujours faire dans votre conversation y est aussi.",
+          "**Instructions pour tous**, dans l'onglet **Instructions** de Lodi, sont celles du workspace. Seuls les admins les modifient, et Lodi les suit avec chaque personne ici.",
+          "Là où les deux diffèrent, les vôtres décident de la façon dont Lodi vous répond et travaille pour vous. Ce que le workspace interdit ou soumet à approbation reste valable.",
         ],
       },
       {

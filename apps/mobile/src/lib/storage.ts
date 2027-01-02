@@ -51,8 +51,12 @@ export const STORED = {
   homeSectorsCollapsed: "home-sectors-collapsed",
   /** Which of Conversas' parts show and in what order (JSON `HomeLayout`, Você › Personalizar Conversas); none: all. */
   homeLayout: "home-layout",
+  /** On a large screen, how wide the list is beside a page, as the person left it (ADR 0212, `ListSizes`). */
+  listColumn: "list-column",
   /** The phone's Home Screen choices by place, person and workspace. No card data (ADR 0307). */
   homeWidgets: "home-widgets",
+  /** The place (server and account) whose agents the phone's Home Screen widget reads (ADR 0307). */
+  homeWidgetTeam: "home-widget-team",
   /** The widgets each person views in color on this phone (ADR 0324 §3). */
   colorfulWidgets: "colorful-widgets",
   /** The Threads list's sections the person collapsed (JSON list). */

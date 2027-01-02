@@ -19,7 +19,7 @@ export { ACT_LINE, LONE_LINE } from "./ActLine";
 export { AppMark } from "./AppMark";
 export { Button, type ButtonProps, type ButtonVariant, slopOf } from "./Button";
 export { Card, type CardProps } from "./Card";
-export { CardStrip, type CardStripProps, StripButton } from "./CardStrip";
+export { CardStrip, type CardStripProps, StripButton, useStripSides } from "./CardStrip";
 export { ChartAxis } from "./ChartAxis";
 export { Chip, type ChipProps } from "./Chip";
 export { CodeInput, type CodeInputProps } from "./CodeInput";
@@ -48,6 +48,7 @@ export {
   EventPillAction,
   type EventPillActionProps,
   type EventPillProps,
+  EventPillResult,
   EventPillStart,
   EventPillText,
   EventPillUnderName,
@@ -105,7 +106,7 @@ export { ICON_BUTTON_SIZE, IconButton, type IconButtonProps, SOFT_BUTTON } from 
 export { IconTile, ROW_TILE } from "./IconTile";
 export { InfoHint, type InfoHintOptions, useInfoHint } from "./InfoHint";
 export { type ChipLine, InlineChip } from "./InlineChip";
-export { InlineIcon, InlineMark } from "./InlineIcon";
+export { InlineIcon, InlineMark, MARK_GAP } from "./InlineIcon";
 export { ItemRows } from "./ItemRows";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";
@@ -179,7 +180,7 @@ export { RefreshControl } from "./RefreshControl";
 export { ROLE_MARK, RoleMark } from "./RoleMark";
 export { RoomyPage, useRowSize } from "./RoomyPage";
 export { Row, type RowProps } from "./Row";
-export { ROW_CARD_INSET, RowAction } from "./RowAction";
+export { ROW_ACTION_WORDS, ROW_CARD_INSET, RowAction } from "./RowAction";
 export { CheckMark, Disclosure, MenuMark, ROW_MARK } from "./RowMarks";
 export { RowMenu, type RowMenuItem, type RowMenuProps } from "./RowMenu";
 export { ROW_OUT_MS, RowPressable, type RowPressableProps } from "./RowPressable";
@@ -209,14 +210,23 @@ export {
   useRouteSheetScrollable,
   useSheetProps,
 } from "./Sheet";
-export { SheetContent, useSheetBody } from "./SheetContent";
+export { SheetContent, useSheetBody, useSheetTop } from "./SheetContent";
 export { SheetFoot, SheetTitle, useTrayEdges } from "./SheetHead";
 export { SheetScreen, type SheetScreenProps } from "./SheetScreen";
 export { SHEET_SKY_OVERLAP, SheetSky } from "./SheetSky";
 export { SheetSurface } from "./SheetSurface";
 export { Shelf } from "./Shelf";
 export { SideScroll, type SideScrollProps } from "./SideScroll";
-export { Refreshing, RowBones, SkeletonList, SkeletonOver, SkeletonRow, useFirstLoad, usePulse } from "./Skeleton";
+export {
+  Refreshing,
+  RowBones,
+  SkeletonList,
+  SkeletonOver,
+  SkeletonRow,
+  useFirstLoad,
+  usePulse,
+  WordsBones,
+} from "./Skeleton";
 export { type SwipeAction, SwipeRow } from "./SwipeRow";
 export { searchCancelVisible, searchShowsResults } from "./searchMode";
 export { Tag } from "./Tag";
@@ -237,8 +247,7 @@ export { ToastHost, type ToastInput, useToast } from "./Toast";
 export { ToggleSwitch } from "./Toggle";
 export { TOKEN_GAP, TOKEN_H, Token, type TokenProps, TokenWrap } from "./Token";
 export { TrayBody } from "./TrayBody";
-export { DuoProvider, TwoPane, useFoldRoom, useWide, useWindowFold } from "./TwoPane";
-export { TabFoot, useOwnFoot } from "./tab-foot";
+export { TabFoot } from "./tab-foot";
 export { TextCap, TextScaleProvider, useFontScale, useTextScale } from "./text-scale";
 export {
   type AppColors,
@@ -266,3 +275,4 @@ export { createTray, type Tray, trayInFront, useSheetWay } from "./tray";
 export { CHROME_MAX_SCALE, countStyle, type TypeStyle, typeScale } from "./type-scale";
 export { useChanges } from "./useChanges";
 export { useLeaving } from "./useLeaving";
+export { DuoProvider, useFoldRoom, usePageFoldRoom, useWide, useWindowFold } from "./WindowShape";

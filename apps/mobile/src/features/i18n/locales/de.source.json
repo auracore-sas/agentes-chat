@@ -299,6 +299,18 @@
   "menu.unreadElsewhere": {
     "value": "Unread in other workspaces"
   },
+  "columns.width": {
+    "value": "List width"
+  },
+  "columns.show": {
+    "value": "Show the list"
+  },
+  "columns.hide": {
+    "value": "Hide the list"
+  },
+  "columns.empty": {
+    "value": "What you open shows up here."
+  },
   "home.greeting.morning": {
     "value": "Good morning, {{name}}"
   },
@@ -536,9 +548,6 @@
   "chats.seeAll": {
     "value": "See all chats"
   },
-  "chats.splitEmpty": {
-    "value": "Your chats open here."
-  },
   "chats.draft": {
     "value": "Draft:"
   },
@@ -731,9 +740,6 @@
   "new.chatSearch": {
     "value": "Search for a person or an agent"
   },
-  "new.to": {
-    "value": "To:"
-  },
   "new.people": {
     "value": "People"
   },
@@ -743,9 +749,6 @@
   "new.create": {
     "value": "Create"
   },
-  "new.routineHint": {
-    "value": "An agent does it on their own, on a schedule"
-  },
   "new.wikiPage": {
     "value": "Wiki page"
   },
@@ -754,9 +757,6 @@
   },
   "new.talk": {
     "value": "Chat with someone"
-  },
-  "new.inviteHint": {
-    "value": "By email or link"
   },
   "new.agent.question": {
     "value": "What will this agent do?"
@@ -785,9 +785,6 @@
   "along.agent": {
     "value": "An agent"
   },
-  "along.waits": {
-    "value": "{{name}} · waiting for you"
-  },
   "along.on": {
     "value": "{{name}} · {{what}}"
   },
@@ -810,7 +807,7 @@
     "value": "Send to {{name}}"
   },
   "share.pick": {
-    "value": "Pick an agent"
+    "value": "Choose a destination"
   },
   "share.more": {
     "value": "+{{count}}"
@@ -828,7 +825,7 @@
     "value": "Open what you want to send and tap Share."
   },
   "share.noneTakes": {
-    "value": "No agent here takes messages from you"
+    "value": "No one here takes messages from you"
   },
   "share.noAgents": {
     "value": "No agents yet"
@@ -1077,12 +1074,6 @@
   },
   "chat.question.placeholder": {
     "value": "Your answer"
-  },
-  "chat.question.answered": {
-    "value": "{{name}} answered: {{answer}}"
-  },
-  "chat.question.answeredByYou": {
-    "value": "You answered: {{answer}}"
   },
   "chat.question.taken": {
     "value": "This question was already answered or closed."
@@ -1963,9 +1954,6 @@
   "agents.title": {
     "value": "Agents"
   },
-  "agents.splitEmpty": {
-    "value": "Your agents' pages open here."
-  },
   "agents.subtitle": {
     "value": {
       "one": "{{count}} on the team · {{working}} working",
@@ -2636,9 +2624,6 @@
   "find.recent": {
     "value": "Recent"
   },
-  "find.placeholder": {
-    "value": "Search people, agents, messages"
-  },
   "find.actions": {
     "value": "Actions"
   },
@@ -3011,6 +2996,12 @@
   "me.liveActivityHint": {
     "value": "When an agent works on something you asked for, it shows at the top of the screen, in any app, and on the Lock Screen. With the app closed, it needs iOS 17.2 or later."
   },
+  "me.siri": {
+    "value": "Call with Siri"
+  },
+  "me.siriHint": {
+    "value": "Say “call Iris on agentes”, in the car or with your phone in your pocket. It works for your agents and your team."
+  },
   "me.version": {
     "value": "agentes.chat · version {{version}}"
   },
@@ -3020,9 +3011,6 @@
   "me.status": {
     "value": "Status"
   },
-  "me.workspace": {
-    "value": "Workspace"
-  },
   "me.help": {
     "value": "Help"
   },
@@ -3031,27 +3019,6 @@
   },
   "me.whatsNew": {
     "value": "What's new"
-  },
-  "me.workspaceMore": {
-    "value": {
-      "one": "{{count}} more",
-      "other": "{{count}} more"
-    }
-  },
-  "me.workspaceMoreElsewhere": {
-    "value": {
-      "one": "{{count}} more, on another server",
-      "other": "{{count}} more, on another server"
-    }
-  },
-  "me.workspaceMoreServers": {
-    "value": {
-      "one": "{{count}} more, on other servers",
-      "other": "{{count}} more, on other servers"
-    }
-  },
-  "me.work": {
-    "value": "Work"
   },
   "me.dashboards": {
     "value": "Dashboards"
@@ -3100,6 +3067,12 @@
   },
   "me.teamServerQuestion": {
     "value": "What's the server's address?"
+  },
+  "me.twoStep.noApp": {
+    "value": "No authenticator app found. Copy the key into yours."
+  },
+  "me.twoStep.share": {
+    "value": "Save somewhere else"
   },
   "me.computerSignIn.title": {
     "value": "Sign in on a computer"
@@ -3604,9 +3577,6 @@
   },
   "drive.title": {
     "value": "Drive"
-  },
-  "drive.search": {
-    "value": "Search the Drive"
   },
   "drive.type.all": {
     "value": "All"
@@ -5932,6 +5902,45 @@
   "settings.deleteIntro": {
     "value": "{{name}} turns read-only for everyone right away and is deleted for good in 7 days."
   },
+  "settings.plan.name": {
+    "value": "Your plan"
+  },
+  "settings.plan.renews": {
+    "value": "Paid until {{date}}, then renews for {{price}}."
+  },
+  "settings.plan.renewsThen": {
+    "value": "Paid until {{date}}, then renews."
+  },
+  "settings.plan.ends": {
+    "value": "Paid until {{date}}. It doesn't renew."
+  },
+  "settings.plan.unknown": {
+    "value": "It goes on renewing, unless you've canceled it or its last payment failed."
+  },
+  "settings.plan.late": {
+    "value": "Its last payment didn't go through, so it ends with this workspace."
+  },
+  "settings.plan.lateMove": {
+    "value": "Its last payment didn't go through. It ends with this workspace unless you move it first."
+  },
+  "settings.plan.onWeb": {
+    "value": "To cancel the renewal, use the web."
+  },
+  "settings.plan.move": {
+    "value": "Move plan to {{name}}"
+  },
+  "settings.plan.short.renews": {
+    "value": "Your plan is paid until {{date}}, then renews."
+  },
+  "settings.plan.short.ends": {
+    "value": "Your plan is paid until {{date}} and doesn't renew."
+  },
+  "settings.plan.short.unknown": {
+    "value": "Your plan may still renew."
+  },
+  "settings.plan.short.late": {
+    "value": "Your plan's last payment didn't go through. Without it, the plan ends."
+  },
   "settings.holdDelete": {
     "value": "Hold to delete"
   },
@@ -6804,7 +6813,7 @@
     "value": "Pick at most 200 agents."
   },
   "vault.access.sentence.none": {
-    "value": "No agent uses it yet."
+    "value": "No agent is picked yet."
   },
   "vault.access.sentence.personalAll": {
     "value": "Your agents use it when you ask."
@@ -6984,7 +6993,7 @@
     "value": "This iPhone shows the last widget you allowed."
   },
   "dashboards.widget.screenAndroid": {
-    "value": "Touch and hold an empty spot on the Home Screen. Tap Widgets, find agentes and choose your widget."
+    "value": "Touch and hold an empty spot on the Home Screen. Tap Widgets, find agentes and add the widget. To choose what it shows, touch and hold it and open its settings."
   },
   "dashboards.example.stats1": {
     "value": "Visitors"
@@ -7233,7 +7242,7 @@
     "value": "Every topic in its own conversation"
   },
   "empty.threads.text": {
-    "value": "Hold a message to reply in a thread or turn it into a mission."
+    "value": "Follow a thread or be mentioned in one, and it shows up here."
   },
   "empty.threads.action": {
     "value": "Go to Chats"
@@ -7959,7 +7968,7 @@
     "value": "Go on with the API key when every plan is at its limit"
   },
   "aiHub.keyFallbackHint": {
-    "value": "After the last account, agents go on with the workspace's API key, which is paid per use. Missions never move to the key."
+    "value": "After the last account, agents go on with the workspace's API key, which is paid per use."
   },
   "aiHub.keyFallbackLocked": {
     "value": "Only an admin changes this."
@@ -8206,6 +8215,12 @@
   },
   "arrival.tour.now": {
     "value": "now"
+  },
+  "car.unsentTitle": {
+    "value": "Your answer to {{name}} hasn't gone out"
+  },
+  "car.unsentText": {
+    "value": "Tap to open the conversation and send it."
   },
   "phoneCall.call": {
     "value": "Call"

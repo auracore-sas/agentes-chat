@@ -7,21 +7,23 @@ import { agentsByHandle, currentHandles, getAgentCached } from "./agents";
 import { decidesAgentApprovals } from "./approval-rules";
 import { cancelAheadApproval, cancelableAhead } from "./approvals";
 import { canTalkTo, NO_OWNER, OWNER_COLUMNS, speakerFor } from "./audience";
-import { runAuthorityById } from "./authority";
+import { unknownOrigin } from "./authority";
 import { ASK_CHOICES_TOOL, someoneAnswers } from "./blocks";
+import { thatItReads } from "./calls/asked";
 import { channelNameIs, typedChannelName } from "./channels";
 import { preparesPost } from "./connectors/presets";
 import { cardPlace } from "./consultations";
 import { getChannelCached } from "./context";
 import { schedulesOf } from "./context/summaries";
 import { personAgentDmKey } from "./dms";
-import { ForbiddenError } from "./errors";
+import { ForbiddenError, NotFoundError } from "./errors";
 import { cutText, stringsOf } from "./format";
 import { watchesFor } from "./mail/watches";
 import { place } from "./places";
 import { relayedRefusal, relayedRequest } from "./requester";
 import { isRightHand } from "./right-hand";
 import { readLodiPrefs } from "./right-hand-prefs";
+import { rightHandReach } from "./right-hand-reach";
 import { ROUTINE_REPORT, routineReportOf } from "./routine-brief";
 import { HOOK_METHODS, routineHookKeys } from "./routine-hooks";
 import { vaultAction, vaultKeyOf } from "./routine-keys";
@@ -46,13 +48,15 @@ import {
   type RoutineTrigger,
   type RoutineTriggerInput,
   type RoutineView,
+  requireRoutineEditor,
+  routinesOpenTo,
   routineTimezone,
   scheduleInZone,
   startRoutineNow,
   updateRoutine,
 } from "./routines";
 import { timezoneName } from "./rrule";
-import { replyThreadOf } from "./runs";
+import { askedByRunOf, authorityOfCall, replyThreadOf } from "./runs";
 import { describeWhen, parseWhen } from "./schedule";
 import { localDateTimeOf } from "./schedule-reader";
 import { surfaceOn } from "./surfaces/config";
@@ -79,9 +83,15 @@ const failed = (error: unknown): ToolOutput => ({
  * scheduled or changed (a routine's run doesn't even list these tools).
  */
 async function requesterOf(ctx: ToolContext) {
-  const authority = await runAuthorityById(ctx.db, ctx.orgId, ctx.runId);
+  const authority = await authorityOfCall(ctx);
   return authority.kind === "person" ? authority.personId : null;
 }
+
+/**
+ * Whether what this run writes in a routine is its person's own words (`routines.own_words`): only the right hand's,
+ * on what they asked themselves. Else a message passed on could ask for later what it may not have now.
+ */
+const inOwnWords = async (ctx: ToolContext) => (await rightHandReach(ctx.db, ctx))?.full === true;
 
 /**
  * This conversation: the thread in a channel, or the DM itself (flat). A run
@@ -551,7 +561,8 @@ async function triggerOf(ctx: ToolContext, raw: Record<string, unknown>): Promis
  */
 async function ownRoutine(ctx: ToolContext, id: string, anyAgent = false) {
   const row = await routineRow(ctx.db, ctx.orgId, id);
-  if (!row || row.deletedAt) return { row: null, error: `You have no routine ${id}. Use list_routines.` };
+  if (!row || row.deletedAt || !(await routinesOpenTo(ctx.db, ctx.orgId, askedByRunOf(ctx)))(row))
+    return { row: null, error: `You have no routine ${id}. Use list_routines.` };
   // A widget's routine follows its widget (ADR 0135 §4): people change it there; its agent changes nothing of it.
   if ((row.target as { type?: unknown }).type === "widget") {
     return {
@@ -898,6 +909,7 @@ export function createScheduleToolSource(
             forUserId,
             askAgent: input.ask_agent === true,
             toldThere: there.wish,
+            ownWords: await inOwnWords(ctx),
           });
           return {
             content: `Scheduled reminder ${r.id} for ${when.description}. Confirm it to the person with that day, date, time and time zone, in their language; call it a reminder and say it shows in the calendar.${there.note}`,
@@ -1006,6 +1018,7 @@ export function createScheduleToolSource(
               report: routineReportOf(input.report),
               ownActions: ownActionsOf(input),
               toldThere: there.wish,
+              ownWords: await inOwnWords(ctx),
               ...(str(input.model)
                 ? {
                     model: await pickedModel(routineDeps(ctx), ctx.orgId, requester, str(input.model), {
@@ -1066,6 +1079,9 @@ export function createScheduleToolSource(
       async execute(input, ctx) {
         try {
           const person = await requesterOf(ctx);
+          // The agent's own view is for its own work alone.
+          if (!person && unknownOrigin(await authorityOfCall(ctx)))
+            return { content: "Nobody is known to be behind this work, so no routine is shown to it.", isError: true };
           const [handle = ""] = await currentHandles(ctx.db, ctx.orgId, [
             str(input.agent).trim().replace(/^@/, "").toLowerCase(),
           ]);
@@ -1094,7 +1110,9 @@ export function createScheduleToolSource(
           }
           const mineOnly = agentId === ctx.agentId;
           const talks = await speakerFor(ctx.db, ctx.orgId, person);
-          const list = (await listOrgRoutines(ctx.db, ctx.orgId, { agentId, viewerId: person })).filter(
+          const list = (
+            await listOrgRoutines(ctx.db, ctx.orgId, { agentId, viewerId: person, runId: askedByRunOf(ctx) })
+          ).filter(
             (r) =>
               isRoutine(r) &&
               (!str(input.id) || r.id === str(input.id)) &&
@@ -1109,12 +1127,9 @@ export function createScheduleToolSource(
                 content: `No routine ${str(input.id)} that you can see${handle && handle !== "all" ? ` among @${handle}'s` : ""}: it was deleted, it isn't a routine, its agent isn't one the person can talk to, or it reports to a conversation they aren't in. list_routines with agent "all" and no id shows the ones you can, with their ids.`,
                 isError: true,
               };
+            const readable = await thatItReads(ctx.db, ctx.orgId, askedByRunOf(ctx));
             return {
-              content: mineOnly
-                ? "You have no routines."
-                : handle === "all"
-                  ? "No routines."
-                  : `@${handle} has no routines.`,
+              content: `${mineOnly ? "You have no routines" : handle === "all" ? "No routines" : `@${handle} has no routines`}${readable}.`,
             };
           }
           const channelOf = (r: RoutineView) =>
@@ -1233,6 +1248,8 @@ export function createScheduleToolSource(
               ...(input.report !== undefined ? { report: routineReportOf(input.report) } : {}),
               ...(typeof input.active === "boolean" ? { active: input.active } : {}),
               ...(there.wish ? { toldThere: there.wish } : stopped ? { toldThere: false } : {}),
+              // One with anyone else's words in it stays so: a model may write some of them again.
+              ownWords: (await inOwnWords(ctx)) && "kept",
               ...(Array.isArray(input.own_actions) || Array.isArray(input.keys)
                 ? { ownActions: ownActionsOf(input, ownActions) }
                 : {}),
@@ -1413,8 +1430,9 @@ export function createScheduleToolSource(
         try {
           const requester = await requesterOf(ctx);
           if (!requester) return noRequester;
-          const list = await listReminders(ctx.db, requester, ctx.orgId);
-          if (list.length === 0) return { content: "No pending reminders." };
+          const list = await listReminders(ctx.db, requester, ctx.orgId, askedByRunOf(ctx));
+          if (list.length === 0)
+            return { content: `No pending reminders${await thatItReads(ctx.db, ctx.orgId, askedByRunOf(ctx))}.` };
           return { content: list.map((r) => `${r.id} — ${r.description}: ${r.message}`).join("\n") };
         } catch (error) {
           return failed(error);
@@ -1435,7 +1453,10 @@ export function createScheduleToolSource(
         try {
           const requester = await requesterOf(ctx);
           if (!requester) return noRequester;
-          const r = await cancelReminder(routineDeps(ctx), requester, ctx.orgId, str(input.id));
+          const row = await routineRow(ctx.db, ctx.orgId, str(input.id));
+          if (!row || !(await routinesOpenTo(ctx.db, ctx.orgId, askedByRunOf(ctx)))(row))
+            throw new NotFoundError("Reminder not found");
+          const r = await cancelReminder(routineDeps(ctx), requester, ctx.orgId, row.id);
           return { content: `Cancelled the reminder for ${r.description}: ${r.message}` };
         } catch (error) {
           return failed(error);
@@ -1458,7 +1479,11 @@ export function createScheduleToolSource(
             description:
               "The exact name of the tool that does it (behind a big connector: its real name, from find_tools)",
           },
-          arguments: { type: "object", description: "Exactly what that tool takes, as its schema says" },
+          arguments: {
+            type: "object",
+            description: "Exactly what that tool takes, as its schema says",
+            additionalProperties: true,
+          },
           when: { type: "string", minLength: 1, maxLength: 120 },
           routine: { type: "string", minLength: 36, maxLength: 36, description: "Instead of `when`" },
           replaces: {
@@ -1504,6 +1529,8 @@ export function createScheduleToolSource(
           if (routineId) {
             const own = await ownRoutine(ctx, routineId);
             if (!own.row) return { content: own.error, isError: true };
+            // Its run does what is prepared for it with its creator's reach: who may not change it adds nothing to it.
+            await requireRoutineEditor(ctx.db, requester, ctx.orgId, own.row);
             const target = own.row.target as RoutineTarget;
             if (target.type === "conversation" && target.reminder) {
               return { content: `Routine ${routineId} doesn't run you (a reminder).`, isError: true };
@@ -1538,6 +1565,7 @@ export function createScheduleToolSource(
                 description: when.description,
                 message: str(input.title),
                 askAgent: true,
+                ownWords: await inOwnWords(ctx),
                 // No card holds how it went: its run always tells, a failure too.
                 ...(unasked ? { report: "always" as const } : {}),
               });

@@ -557,6 +557,7 @@ export function buildEngine(o: EngineOptions) {
       },
     },
     pubsub: adapters.pubsub,
+    context,
   };
   // The Vault (ADR 0144): built-in items sealed with the installation's key wrapper, plus the external sources
   // (1Password, Bitwarden, a module's) the adapters bring.
@@ -774,7 +775,13 @@ export function buildEngine(o: EngineOptions) {
       createRecordsToolSource({ db, artifacts }),
       createContextToolSource(context),
       createNotebookToolSource(),
-      createProductHelpToolSource(isAgentesCloud(config.PUBLIC_URL) ? "cloud" : "selfhost"),
+      createProductHelpToolSource(isAgentesCloud(config.PUBLIC_URL) ? "cloud" : "selfhost", {
+        ai: { gateway, machines: machineHub },
+        get calls() {
+          return calls;
+        },
+        picksComputers: !workspaceComputer,
+      }),
       createCodingToolSource({
         db,
         pubsub: adapters.pubsub,

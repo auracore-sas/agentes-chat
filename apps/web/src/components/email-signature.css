@@ -13,6 +13,8 @@
   max-width: 100%;
   height: auto;
   aspect-ratio: 4;
+  /* The email's 14 of 400 by 100, at any size: a photo comes with square corners. */
+  border-radius: 3.5% / 14%;
 }
 .email-sign__picture--row {
   width: 80px;
@@ -96,7 +98,6 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
-  margin-block-end: var(--space-2);
 }
 @media (max-width: 640px) {
   .email-paper {

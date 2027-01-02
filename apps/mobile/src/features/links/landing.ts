@@ -37,8 +37,9 @@ export function namesPlace(href: string | { pathname?: string }): boolean {
 /** A pushed screen shown in place, without its slide (the start screen restored at launch, ADR 0108): its param. */
 export const STILL_PARAM = "still";
 
-/** `href` opened in place (`STILL_PARAM`), its other params kept. */
-export const stillHref = (href: string) => `${href}${href.includes("?") ? "&" : "?"}${STILL_PARAM}=1`;
+/** `href` opened in place (`STILL_PARAM`), its other params kept; one that is already stays as it is. */
+export const stillHref = (href: string) =>
+  new RegExp(`[?&]${STILL_PARAM}=1`).test(href) ? href : `${href}${href.includes("?") ? "&" : "?"}${STILL_PARAM}=1`;
 
 /** Whether a route's params say it was opened in place. */
 export const isStill = (params: unknown): boolean =>
@@ -82,6 +83,15 @@ export const overTabs = (stack: StackNow<Pick<StackRoute, "key" | "name">> | und
   routeUnder(stack, key)?.name === "(tabs)";
 
 type Routes = (StackRoute | Omit<StackRoute, "key">)[];
+
+/**
+ * The action that leaves a stack with `routes`, the one at `index` in front. The router takes only a whole state, its
+ * key and the names it knows with it: what is given one in parts it leaves as it was, and says so to nobody.
+ */
+export const resetTo = (stack: object, index: number, routes: readonly object[]) => ({
+  type: "RESET",
+  payload: { ...stack, index, routes },
+});
 
 /**
  * The stack with the screen `under` put right beneath the one `key`, so Back goes there; null when it is there already

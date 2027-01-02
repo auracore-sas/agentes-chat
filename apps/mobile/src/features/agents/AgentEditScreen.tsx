@@ -23,6 +23,7 @@ import {
   takenHandles,
 } from "@agenteschat/client/lib/new-agent";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, View } from "react-native";
@@ -42,6 +43,7 @@ import {
 import { router } from "@/ui/navigation";
 import { MessageText } from "../chat/MessageText";
 import { useWidenAsk } from "../chat/ReachLines";
+import { OwnInstructionsRow } from "../right-hand/Instructions";
 import { useFailed } from "../routines/hooks";
 import { usePersonalView } from "../settings/hooks";
 import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -97,7 +99,7 @@ function EditForm({ id }: { id: string }) {
   const owns = useOwnsAgent();
   const owner = owns(agent);
   // The right hand's name and @ are read where their fields would be.
-  const fields = editableFields({ admin, editor: editsAgent(agent), owner, rightHand });
+  const fields = editableFields({ admin, editor: editsAgent(agent), owner, rightHand, writes: agent?.canWrite });
   const onPlan = engineOfBrain(agent?.brain?.kind) !== "agent";
   const { personal, others } = usePersonalView();
   const saved = useMemo<AgentDraft | null>(
@@ -150,7 +152,7 @@ function EditForm({ id }: { id: string }) {
   const set = <K extends keyof AgentDraft>(key: K, value: AgentDraft[K]) => setEdits((e) => ({ ...e, [key]: value }));
   const instructions = (
     <>
-      <GroupedHeader>{t("agent.instructions")}</GroupedHeader>
+      <GroupedHeader>{t(rightHand ? "rightHand.instructions.everyone" : "agent.instructions")}</GroupedHeader>
       {/* The list draws the field's surface (radius 14, raised), as on "Create agent". */}
       <GroupedList>
         {fields.has("instructions") ? (
@@ -175,7 +177,23 @@ function EditForm({ id }: { id: string }) {
           </Text>
         )}
       </GroupedList>
-      {!fields.has("instructions") ? <GroupedFooter>{t("mobile.agentEdit.adminsOnly")}</GroupedFooter> : null}
+      {!fields.has("instructions") ? (
+        <GroupedFooter>
+          {rightHand
+            ? t(modeKey(org, "agentPage.lock.rightHand"), { name: agent.name })
+            : t("mobile.agentEdit.adminsOnly")}
+        </GroupedFooter>
+      ) : rightHand ? (
+        <GroupedFooter>{t("rightHand.instructions.everyoneNote", agentGrammar(agent.name))}</GroupedFooter>
+      ) : null}
+      {rightHand ? (
+        <>
+          <Gap />
+          <GroupedList>
+            <OwnInstructionsRow agentId={id} />
+          </GroupedList>
+        </>
+      ) : null}
     </>
   );
 

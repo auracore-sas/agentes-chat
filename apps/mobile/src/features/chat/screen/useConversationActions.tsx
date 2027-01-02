@@ -14,6 +14,7 @@ import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audienc
 import { DEFAULT_TEXT_SIZE } from "@agenteschat/client/lib/chat-look";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import type { WorkMove } from "@agenteschat/client/lib/long-work";
+import { MISSIONS_RETIRED } from "@agenteschat/client/lib/missions-retired";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigation } from "expo-router";
@@ -21,7 +22,6 @@ import { type ComponentProps, type RefObject, useCallback, useEffect, useMemo, u
 import type { useTranslation } from "react-i18next";
 import { SHEET_PICTURE, type useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { useChatOpener } from "../../chats/split";
 import { chatHref, consultationHref } from "../../links/logic";
 import { ConversationSearch } from "../../search/ConversationSearch";
 import { hitTarget } from "../../search/logic";
@@ -65,7 +65,6 @@ export function useConversationActions({
   channelId,
   threadId,
   focusId,
-  quietFocus,
   listUp,
   orgId,
   api,
@@ -89,11 +88,6 @@ export function useConversationActions({
   channelId: string;
   threadId: string | null;
   focusId: string | null;
-  /**
-   * `focusId` is where the conversation was being read on the other display (ADR 0212): gone to at once, at the top of
-   * the view, not lit, and quietly given up when it can't be reached.
-   */
-  quietFocus: boolean;
   /** The list is mounted (a moment after the screen, `ChatScreen`'s `listUp`): a message found is scrolled to then. */
   listUp: boolean;
   orgId: string;
@@ -121,6 +115,7 @@ export function useConversationActions({
     | "coding"
     | "dm"
     | "dmAgent"
+    | "dmFormer"
     | "dmAgentId"
     | "isThread"
     | "keepShown"
@@ -141,6 +136,7 @@ export function useConversationActions({
     channel,
     dm,
     dmAgent,
+    dmFormer,
     dmAgentId,
     isThread,
     keepShown,
@@ -156,12 +152,13 @@ export function useConversationActions({
   // ── Holding a message, swiping it ──
   // "Responder" quotes the message above the field, in the conversation or the thread (the server keeps the quote in
   // the same place), wherever I can write.
-  const canMission = !mission && (Boolean(dm) || Boolean(channel));
+  const canMission = !MISSIONS_RETIRED && !mission && (Boolean(dm) || Boolean(channel));
   const canReply =
     member &&
     !org?.deletion &&
     (!isThread || thread.data?.state !== "archived") &&
     channel?.can?.post !== false &&
+    !dmFormer &&
     (!dmAgent || canTalk(dmAgent));
   // Editing needs the field here, deleting only a place that is open: the server's rules (ADR 0336).
   const takes = useTakesMessageChanges();
@@ -221,7 +218,8 @@ export function useConversationActions({
   // Going to a message (a pin, `?m=`): found among the rows, or the page around it read from the server at any
   // distance; then scrolled to and lit for a moment.
   const [seek, setSeek] = useState<string | null>(focusId);
-  const quietSeek = useRef(quietFocus ? focusId : null);
+  /** The one gone to by the app itself, at once and without the light. */
+  const quietSeek = useRef<string | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   // The target whose page was asked for, and whether it came.
   const [around, setAround] = useState<{ id: string; done: boolean } | null>(null);
@@ -425,8 +423,8 @@ export function useConversationActions({
     router.push(channelMembersHrefs.list(channelId));
   };
 
-  // What the conversation's options are about: its sheet ("…" on Android and in a pane, the pill of a thread or of a
-  // person's DM) and the system's menu "…" opens from iOS's bar (`ChatHeader`) list the same rows from it
+  // What the conversation's options are about: its sheet ("…" on Android, the pill of a thread or of a person's DM)
+  // and the system's menu "…" opens from iOS's bar (`ChatHeader`) list the same rows from it
   // (`useThreadOptionRows`, `useChannelOptionRows`).
   const options: ConversationOptionsOf =
     info && isThread
@@ -436,7 +434,7 @@ export function useConversationActions({
           coding: data.coding,
           readOnly: !canReply,
           mission,
-          onMission: () => openNewMission("", info.id),
+          ...(MISSIONS_RETIRED ? {} : { onMission: () => openNewMission("", info.id) }),
           onPins: openPins,
         }
       : {
@@ -489,7 +487,6 @@ export function useConversationActions({
             onSearch={options.onSearch}
           />,
         );
-  const opener = useChatOpener();
   // Holding the pill: "Trocar de conversa". The pick swaps the conversation in place (the route's params; the
   // screen is keyed by them), not a new screen sliding in: the slide made the header's pill jump at its end.
   // The swap waits for the sheet to be gone (it lives in this screen, which the swap remounts): `sheet.close` says when.
@@ -501,8 +498,6 @@ export function useConversationActions({
         channelId={channelId}
         onPick={(id) => {
           if (id === channelId) sheet.close();
-          // Beside the list (ADR 0212) the pick opens in the split's pane, which draws this screen afresh.
-          else if (opener) sheet.close(() => opener.open({ channelId: id, threadId: null }));
           else sheet.close(() => router.setParams({ channelId: id, thread: "", handoff: "", m: "" }));
         }}
       />,

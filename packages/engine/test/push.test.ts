@@ -24,16 +24,19 @@ import {
   approvalIsHighRisk,
   type CallsEngine,
   callToken,
+  createAgent,
   createChannel,
   createJobHandlers,
   createLocalKeyWrapper,
   createOrganization,
+  createRole,
   declineCall,
   deliverPush,
   deliverRingOver,
   drainOutbox,
   invitePerson,
   type JobHandler,
+  joinRunFailure,
   leaveCall,
   listMembers,
   listPushDevices,
@@ -42,6 +45,9 @@ import {
   markChannelRead,
   markNotificationDone,
   markNotificationRead,
+  type NoticePrefs,
+  type NotificationActor,
+  type NotificationKind,
   notePhoneJoinsCalls,
   noticeCategoryOf,
   noticeOn,
@@ -62,12 +68,16 @@ import {
   RING_AGAIN_MS,
   RING_MS,
   ROUTINE_STALLED_GATHER_MS,
+  readNoticePrefs,
   registerPushDevice,
   remindNotifications,
   renderPush,
   ringTimedOut,
   sealSecret,
   setApprovalWording,
+  setMemberRoles,
+  setNoticeFrom,
+  setNoticeLevel,
   setNoticePref,
   snoozeNotification,
   startOrJoinCall,
@@ -93,6 +103,8 @@ const deps = () => ({ db: f.db, pubsub: f.pubsub });
 /** An iPhone's APNs device token (ADR 0178). */
 const TOKEN_BIA = "b1a0".repeat(16);
 const TOKEN_BIA_EN = "b1a1".repeat(16);
+/** The token of the same iPhone's calls (ADR 0355). */
+const VOIP_BIA = "b1ac".repeat(16);
 /** An Android phone's FCM registration token (ADR 0152). */
 const FCM_BIA = `bia-android:APA91b${"a".repeat(140)}`;
 
@@ -528,7 +540,10 @@ describe("push delivery", () => {
       "waitingEmail",
       "replies",
       "mentions",
+      "directMessages",
       "agentMentions",
+      "agentMessages",
+      "routineReports",
       "agentCalls",
       "routines",
       "computers",
@@ -576,10 +591,10 @@ describe("push delivery", () => {
     await mention(agent);
     await drain();
     expect(push.sent).toHaveLength(3);
-    expect(noticeCategoryOf("dm", false, [agent, person])).toBe("agentMentions");
-    expect(noticeCategoryOf("dm", false, [person])).toBe("mentions");
+    expect(noticeCategoryOf("dm", false, [agent, person])).toBe("agentMessages");
+    expect(noticeCategoryOf("dm", false, [person])).toBe("directMessages");
     // Sent for a person through their agent: it is that person's message.
-    expect(noticeCategoryOf("dm", false, [agent], { onBehalfOf: "Ana" })).toBe("mentions");
+    expect(noticeCategoryOf("dm", false, [agent], { onBehalfOf: "Ana" })).toBe("directMessages");
     expect(
       noticeOn(
         { agentMentions: false },
@@ -598,6 +613,211 @@ describe("push delivery", () => {
       { id: "mentions", on: false },
       { id: "agentMentions", on: true },
     ]);
+    // Direct messages, never chosen, stay as they were too.
+    expect(after.categories.find((c) => c.id === "directMessages")?.on).toBe(true);
+  });
+
+  test("a mention and a DM are apart, for people and for agents, and older choices hold for both until changed", () => {
+    const agent = [{ type: "agent", id: "a" }] as const;
+    const person = [{ type: "user", id: "p" }] as const;
+    const on = (prefs: NoticePrefs, kind: string, actors: readonly NotificationActor[]) =>
+      noticeOn(prefs, { kind, waiting: false, actors });
+    expect(on({ directMessages: false }, "mention", person)).toBe(true);
+    expect(on({ directMessages: false }, "dm", person)).toBe(false);
+    expect(on({ agentMessages: false }, "mention", agent)).toBe(true);
+    expect(on({ agentMessages: false }, "dm", agent)).toBe(false);
+    // Chosen while one switch held both.
+    expect(on({ mentions: false }, "dm", person)).toBe(false);
+    expect(on({ mentions: true, agentMentions: false }, "dm", agent)).toBe(false);
+  });
+
+  test("only people: what a person says and what waits on me push; an agent's word, its answer and a routine's report don't", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    expect((await noticePrefsView(f.db, f.org.id, bia.id)).level).toBe("agents");
+    const people = await setNoticeLevel(f.db, f.org.id, bia.id, "people");
+    expect(people.level).toBe("people");
+    expect(people.categories.find((c) => c.id === "agentCalls")?.on).toBe(false);
+    const agent = { type: "agent", id: f.agent.id } as const;
+    const tell = (kind: NotificationKind, actor: NotificationActor, waiting = false, routine?: true) =>
+      notify(deps(), {
+        orgId: f.org.id,
+        userIds: [bia.id],
+        kind,
+        groupKey: `${kind}:${crypto.randomUUID()}`,
+        waiting,
+        actor,
+        source: { channelId: f.general.id },
+        latest: { text: kind, ...(routine ? { routine } : {}) },
+      });
+    const all = async () => {
+      await tell("mention", { type: "user", id: f.owner.id });
+      await tell("approval", agent, true);
+      await tell("dm", agent);
+      await tell("agent_reply", agent);
+      await tell("dm", agent, false, true);
+      await drain();
+      return push.sent.splice(0).map((m) => m.data?.kind);
+    };
+    expect((await all()).sort()).toEqual(["approval", "mention"]);
+    // A routine's report alone, quieted: what the agents say themselves still notifies.
+    expect((await setNoticeLevel(f.db, f.org.id, bia.id, "agents")).level).toBe("agents");
+    expect((await setNoticePref(f.db, f.org.id, bia.id, "routineReports", false)).level).toBeNull();
+    expect((await all()).sort()).toEqual(["agent_reply", "approval", "dm", "mention"]);
+  });
+
+  test("picked by name: only those people, a role's people as they are now, and those agents push; what waits still does", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    const [caio, duda] = [await addMember(f.db, f.org.id, "member"), await addMember(f.db, f.org.id, "member")];
+    const finance = await createRole(f.db, f.owner.id, f.org.id, { name: "Finance" });
+    const other = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Other", handle: "other", role: "Tests" },
+      { model: "claude-sonnet-5-5" },
+    );
+    const from = {
+      allPeople: false,
+      allAgents: false,
+      roleIds: [finance.id],
+      userIds: [caio.id],
+      agentIds: [other.id],
+    };
+    const view = await setNoticeFrom(f.db, f.org.id, bia.id, { ...from, userIds: [caio.id, "gone"] });
+    expect([view.level, view.from]).toEqual(["chosen", from]);
+
+    const tell = (actor: NotificationActor, kind: NotificationKind = "mention", more = {}) =>
+      notify(deps(), {
+        orgId: f.org.id,
+        userIds: [bia.id],
+        kind,
+        groupKey: `${kind}:${crypto.randomUUID()}`,
+        waiting: false,
+        actor,
+        source: { channelId: f.general.id },
+        latest: { text: actor.id },
+        ...more,
+      });
+    const user = (id: string) => ({ type: "user", id }) as const;
+    const agent = (id: string) => ({ type: "agent", id }) as const;
+    const pushed = async (...notices: Promise<unknown>[]) => {
+      await Promise.all(notices);
+      await drain();
+      return push.sent.splice(0).length;
+    };
+    expect(await pushed(tell(user(caio.id)), tell(agent(other.id), "dm"))).toBe(2);
+    expect(
+      await pushed(tell(user(duda.id)), tell(agent(f.agent.id), "dm"), tell(agent(f.agent.id), "agent_reply")),
+    ).toBe(0);
+    // The approval of an agent they didn't pick still waits on them, and a routine that failed is nobody's words.
+    expect(
+      await pushed(tell(agent(f.agent.id), "approval", { waiting: true }), tell(agent(f.agent.id), "routine_failed")),
+    ).toBe(2);
+    // A call is the caller's, though it waits on an answer.
+    const prefs = await readNoticePrefs(f.db, f.org.id, bia.id);
+    const rings = (from: string) => noticeOn(prefs, { kind: "call_incoming", waiting: true, actors: [user(from)] });
+    expect([rings(duda.id), rings(caio.id)]).toEqual([false, true]);
+    // An agent they didn't pick, writing for somebody they did.
+    expect(await pushed(tell(agent(f.agent.id), "dm", { latest: { onBehalfOf: "Caio", onBehalfOfId: caio.id } }))).toBe(
+      1,
+    );
+
+    await setMemberRoles(f.db, f.owner.id, f.org.id, duda.id, [finance.id]);
+    expect(await pushed(tell(user(duda.id)))).toBe(1);
+    await setMemberRoles(f.db, f.owner.id, f.org.id, duda.id, []);
+    expect(await pushed(tell(user(duda.id)))).toBe(0);
+
+    // A level takes over, and the picks are kept for later.
+    const back = await setNoticeLevel(f.db, f.org.id, bia.id, "agents");
+    expect([back.level, back.from]).toEqual(["agents", from]);
+    expect(await pushed(tell(user(duda.id)), tell(agent(f.agent.id), "dm"))).toBe(2);
+  });
+
+  test("picked by name, in one thread: whoever else wrote before or after them never takes their push", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    const [caio, duda] = [
+      await addMember(f.db, f.org.id, "member", "caio"),
+      await addMember(f.db, f.org.id, "member", "duda"),
+    ];
+    await setNoticePref(f.db, f.org.id, bia.id, "threads", true);
+    const from = { allPeople: false, allAgents: false, roleIds: [], userIds: [caio.id], agentIds: [] };
+    await setNoticeFrom(f.db, f.org.id, bia.id, from);
+    const reply = (thread: string, actor: NotificationActor, text: string) =>
+      notify(deps(), {
+        orgId: f.org.id,
+        userIds: [bia.id],
+        kind: "thread_reply",
+        groupKey: `thread:${thread}`,
+        actor,
+        source: { channelId: f.general.id, label: "#general" },
+        latest: { text },
+      });
+    const pushed = async () => {
+      await drain();
+      return push.sent.splice(0).map((m) => `${m.title} ${m.body}`);
+    };
+    const [theirs, other] = [{ type: "user", id: caio.id } as const, { type: "user", id: duda.id } as const];
+
+    // Someone else and an agent answered first: theirs is the first she hears, and the one after it says no more.
+    await reply("before", other, "cedo");
+    await reply("before", { type: "agent", id: f.agent.id }, "feito");
+    expect(await pushed()).toEqual([]);
+    await reply("before", theirs, "o contrato");
+    expect(await pushed()).toEqual([expect.stringMatching(/caio.*o contrato/i)]);
+    await reply("before", theirs, "de novo");
+    expect(await pushed()).toEqual([]);
+
+    // Someone else answers while theirs is on its way: it still goes, as theirs, with nobody else's words.
+    await reply("after", theirs, "a proposta");
+    await reply("after", other, "segredo");
+    const [late, ...more] = await pushed();
+    expect(late).toMatch(/caio/i);
+    expect(late).not.toMatch(/duda|segredo/i);
+    expect(more).toEqual([]);
+  });
+
+  test("picked by name: their agent's failure is told, though another agent's of the same cause is still unread", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    const other = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Other", handle: "other", role: "Tests" },
+      { model: "claude-sonnet-5-5" },
+    );
+    const from = { allPeople: false, allAgents: false, roleIds: [], userIds: [], agentIds: [other.id] };
+    await setNoticeFrom(f.db, f.org.id, bia.id, from);
+    const failed = async (agentId: string) => {
+      const failure = { key: `run_failed:${agentId}`, agentId, channelId: f.general.id, messageId: agentId };
+      const cause = { reason: "no_credit" };
+      if (!(await joinRunFailure(deps(), f.org.id, bia.id, failure, cause)))
+        await notify(deps(), {
+          orgId: f.org.id,
+          userIds: [bia.id],
+          kind: "run_failed",
+          groupKey: failure.key,
+          actor: { type: "agent", id: agentId },
+          source: { channelId: f.general.id },
+          latest: { ...cause, failures: [failure] },
+        });
+      await drain();
+      return push.sent.splice(0).length;
+    };
+    expect([await failed(f.agent.id), await failed(other.id)]).toEqual([0, 1]);
+  });
+
+  test("an agent picked by who heard only people is heard: its kinds come on, and it may call", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    await setNoticeLevel(f.db, f.org.id, bia.id, "people");
+    const nobody = { allPeople: false, allAgents: false, roleIds: [], userIds: [], agentIds: [] };
+    const { categories } = await setNoticeFrom(f.db, f.org.id, bia.id, { ...nobody, agentIds: [f.agent.id] });
+    const on = categories.filter((c) => c.on).map((c) => c.id);
+    expect(on).toEqual(expect.arrayContaining(["replies", "agentMentions", "agentMessages", "agentCalls"]));
   });
 
   test("categories: anything waiting is `waiting`; unknown kinds and stored junk notify nothing", () => {
@@ -1336,6 +1556,74 @@ describe("Android push (FCM)", () => {
     const only = (await listPushDevices(f.db, bia.id)).map((d) => d.id);
     push.failing.add(RINGS_ALONE);
     await expect(deliverPush({ db: f.db, push }, ring?.id ?? "", { only })).rejects.toMatchObject({ retryable: true });
+  });
+
+  test("an iPhone whose system rings is told once, there, and until when; its missed call is any notification", async () => {
+    const { bia, calls, push, drain, start, invite } = await called();
+    const iphone = { token: TOKEN_BIA, platform: "ios", locale: "en", appVersion: "0.1.40" } as const;
+    await registerPushDevice(f.db, bia.id, { ...iphone, appId: "chat.agentes.app", voipToken: VOIP_BIA });
+    const callId = await start();
+    await invite(callId);
+    expect(await drain()).toHaveLength(1);
+    const [ring] = await f.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "call_incoming"));
+    const until = (ring?.createdAt.getTime() ?? 0) + RING_MS;
+    expect(push.sent[0]).toMatchObject({
+      to: VOIP_BIA,
+      voip: true,
+      apns: { topic: "chat.agentes.app" },
+      data: { notificationId: ring?.id, callId, channelId: f.general.id, endsAt: new Date(until).toISOString() },
+    });
+    expect((await pushJobs()).filter((p) => p.ring || p.only)).toEqual([]);
+
+    await ringTimedOut(calls, callId, bia.id);
+    await drain();
+    expect(push.sent.map((m) => [m.to, m.data.kind, m.voip])).toEqual([[TOKEN_BIA, "call_missed", undefined]]);
+
+    // Each push its system takes has to ring: a ring that is over is never one more.
+    await invite(callId);
+    await drain();
+    await declineCall(calls, bia.id, f.org.id, callId);
+    expect(await drain()).toEqual([]);
+
+    // Calls turned off for the app since, as its next registration says: as a notification.
+    await registerPushDevice(f.db, bia.id, iphone);
+    await invite(callId);
+    expect(await drain()).toEqual(["ios call_incoming"]);
+  });
+
+  test.each([
+    ["is gone", { unregistered: true }],
+    ["is refused, as by a key that can't send one", { unregistered: false, retryable: false, status: 403 }],
+  ])("an iPhone whose address for rings %s rings as the others at once, and from then on", async (_, answer) => {
+    const { bia, push, drain, start, invite } = await called();
+    const iphone = { token: TOKEN_BIA, platform: "ios", locale: "en", appVersion: "0.1.40" } as const;
+    await registerPushDevice(f.db, bia.id, { ...iphone, voipToken: VOIP_BIA });
+    const { send } = push;
+    push.send = async (messages) =>
+      messages.some((m) => m.voip) ? messages.map((m) => ({ token: m.to, ok: false, ...answer })) : send(messages);
+    await invite(await start());
+    await drain();
+    const [device] = await listPushDevices(f.db, bia.id);
+    expect(device).toMatchObject({ token: TOKEN_BIA, voipToken: null });
+    expect(push.sent).toMatchObject([{ to: TOKEN_BIA, category: "call_incoming" }]);
+    expect((await pushJobs()).filter((p) => p.ring)).toHaveLength(1);
+  });
+
+  test("an iPhone that gives another address for rings as one is on its way to the old one rings there", async () => {
+    const { bia, push, drain, start, invite } = await called();
+    const iphone = { token: TOKEN_BIA, platform: "ios", locale: "en", appVersion: "0.1.40" } as const;
+    await registerPushDevice(f.db, bia.id, { ...iphone, voipToken: VOIP_BIA });
+    const next = "c".repeat(64);
+    const { send } = push;
+    push.unregistered.add(VOIP_BIA);
+    push.send = async (messages) => {
+      await registerPushDevice(f.db, bia.id, { ...iphone, voipToken: next });
+      return send(messages);
+    };
+    await invite(await start());
+    await drain();
+    expect(push.sent).toMatchObject([{ to: next, voip: true }]);
+    expect(await listPushDevices(f.db, bia.id)).toMatchObject([{ token: TOKEN_BIA, voipToken: next }]);
   });
 
   test("a server that sends no Android push: the phone stays registered, and it is no failure", async () => {

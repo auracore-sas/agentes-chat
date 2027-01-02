@@ -6,7 +6,7 @@ import {
   useAgentEmailSettings,
   useUpdateAgent,
 } from "@agenteschat/client";
-import { emailAudienceLine } from "@agenteschat/client/lib/agent-email";
+import { emailAudienceLine, shownEmailState } from "@agenteschat/client/lib/agent-email";
 import { shownApprovalsLevel } from "@agenteschat/client/lib/approvals-level";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -26,6 +26,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddressList } from "@/components/AddressList";
 import { ApprovalsLevelDialog } from "@/components/ApprovalsLevelDialog";
+import { usePlanHold } from "@/components/ai/plan-hold";
 import { SignatureSample } from "@/components/EmailSignature";
 import { EmailSignatureDialog } from "@/components/EmailSignatureDialog";
 import { ErrorState, LoadingList } from "@/components/Loading";
@@ -54,6 +55,7 @@ export function AgentEmailDialog({
   const [signs, setSigns] = useState(false);
   const g = agentGrammar(agent.name);
   const s = settings.data;
+  const held = usePlanHold() !== null;
   // What was chosen shows while it saves; refused, what is saved is back.
   const shown = s && { ...s, ...(update.isPending ? update.variables : {}) };
   const save = (input: AgentEmailInput) => update.mutate({ agentId: agent.id, ...input });
@@ -79,11 +81,9 @@ export function AgentEmailDialog({
                 <SettingRow
                   title={t("agentEmail.dialog.address")}
                   status={
-                    shown.enabled && s?.state === "creating"
-                      ? t("agentEmail.creating.text")
-                      : shown.enabled && s?.state === "failed"
-                        ? t("agentEmail.failed.text")
-                        : (shown.address ?? undefined)
+                    shown.enabled && (s?.state === "creating" || s?.state === "failed")
+                      ? t(`agentEmail.${shownEmailState(s.state, held)}.text`)
+                      : (shown.address ?? undefined)
                   }
                 >
                   {shown.enabled && s?.state === "failed" && (
@@ -131,13 +131,11 @@ export function AgentEmailDialog({
                     id="agent-email-signature"
                     title={t("agentEmail.signature.title")}
                     status={
-                      signature.locked
-                        ? t("agentEmail.signature.locked")
-                        : used.kind === "made"
-                          ? t("agentEmail.signature.made", g)
-                          : signature.own
-                            ? t(`agentEmail.signature.${used.kind}`)
-                            : t("agentEmail.signature.workspaces")
+                      used.kind === "made"
+                        ? t("agentEmail.signature.made", g)
+                        : signature.own
+                          ? t(`agentEmail.signature.${used.kind}`)
+                          : t("agentEmail.signature.workspaces")
                     }
                   >
                     <SignatureSample
@@ -146,11 +144,9 @@ export function AgentEmailDialog({
                       name={agent.name}
                       signature={used}
                     />
-                    {!signature.locked && (
-                      <Button size="sm" aria-describedby="agent-email-signature-status" onClick={() => setSigns(true)}>
-                        {t("approvalsLevel.edit")}
-                      </Button>
-                    )}
+                    <Button size="sm" aria-describedby="agent-email-signature-status" onClick={() => setSigns(true)}>
+                      {t("approvalsLevel.edit")}
+                    </Button>
                   </SettingRow>
                 )}
               </SettingRows>

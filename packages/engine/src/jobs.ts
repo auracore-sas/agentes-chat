@@ -156,6 +156,7 @@ import { onMissionTaskEnded, syncMissionFiles } from "./mission-sync";
 import { afterMachineTaskEnded, afterMissionRunEnded, startQueuedMissionTasks } from "./mission-worktree";
 import { type MissionDeps, missionOfThread, missionRole, reactivateMission } from "./missions";
 import { KEEP_GOING_JOB, keepMissionGoing, type MissionEngine } from "./missions-engine";
+import { MISSIONS_RETIRED } from "./missions-retired";
 import { NO_INTERNET_NOTICE_JOB, noticeAgentsNoInternet } from "./no-internet-notice";
 import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers";
 import { followPostedOffer, OFFER_CARD_FOLLOW_JOB, postDueOffers } from "./offer-cards";
@@ -197,6 +198,7 @@ import type { SandboxDeps } from "./sandbox";
 import { indexSource, reindexOrg } from "./search";
 import { activateDeliveredSecret, discardClosedSecret } from "./secrets";
 import type { ServerCalls } from "./server-id";
+import { runSkillOpinion, SKILL_CHECK_JOB, SKILL_OPINION_JOB, settleSkillChange } from "./skill-changes";
 import { describeSkill, SKILL_DESCRIBE_JOB } from "./skill-library";
 import { runSkillUpdates, SKILL_UPDATES_JOB } from "./skill-updates";
 import type { SkillDeps } from "./skills";
@@ -209,8 +211,10 @@ import {
   queueSurfaceDelivery,
   SURFACE_ANSWER_JOB,
   SURFACE_FALLBACK_JOB,
+  SURFACE_UNSENT_JOB,
   surfaceAnswerKept,
   surfacePlanStarted,
+  tellUnsent,
 } from "./surfaces/deliveries";
 import { queueToldThere, TOLD_THERE_JOB } from "./surfaces/told-there";
 import { sayTeamHello } from "./team-templates";
@@ -1502,7 +1506,9 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       await checkMissionDone(missions, String(job.payload.missionId), Number(job.payload.attempt ?? 0) || 0);
     },
     // A mission run ended a while ago: with plan items open and nothing waiting on a person, the work goes on.
+    // Queued before missions were retired, it wakes nobody.
     [KEEP_GOING_JOB]: async (job) => {
+      if (MISSIONS_RETIRED) return;
       await keepMissionGoing(missions, String(job.payload.missionId));
     },
     // The person at a connected computer answered an agent's folder request (ADR 0036 §8): the agent wakes.
@@ -1660,7 +1666,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       await announceFileConversation({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), messageId);
       if (deps.siteIcons) await deps.siteIcons.name(await messageSites(deps.db, orgOf(job), messageId));
     },
-    [SURFACE_FALLBACK_JOB]: (job) => fallBack({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.deliveryId)),
+    [SURFACE_FALLBACK_JOB]: (job) => fallBack({ db: deps.db }, String(job.payload.deliveryId)),
+    [SURFACE_UNSENT_JOB]: (job) => tellUnsent({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.deliveryId)),
     // What a person asked to be told on their outside chat, held by their quiet hours there.
     [TOLD_THERE_JOB]: async (job) => {
       await queueToldThere(deps, orgOf(job), String(job.payload.messageId), true);
@@ -1679,7 +1686,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         presence: deps.presence,
         server: deps.pushServer,
       };
-      const { notificationId, held, ring, only, line, over, at } = job.payload;
+      const { notificationId, held, ring, only, line, over, at, messageId, since } = job.payload;
       if (over === true) await deliverRingOver(to, String(notificationId));
       else
         await deliverPush(to, String(notificationId), {
@@ -1688,6 +1695,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           only: Array.isArray(only) ? only.map(String) : undefined,
           line: line ? String(line) : undefined,
           at: at ? String(at) : undefined,
+          messageId: messageId ? String(messageId) : undefined,
+          since: since ? String(since) : undefined,
         });
     },
     // The Live Activity of a person's agents at work, on their iPhones (ADR 0210): sent when what it shows changed.
@@ -1699,6 +1708,19 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (!deps.context) return;
       await describeSkill(deps.context, orgOf(job), String(job.payload.skillId));
       await publishAgentsChanged(deps.pubsub, orgOf(job));
+    },
+    // A change to a skill whose evaluation its save didn't wait for, or a suggestion's (ADR 0348).
+    [SKILL_CHECK_JOB]: async (job) => {
+      const skills = { ...deps.skills, db: deps.db, pubsub: deps.pubsub, context: deps.context };
+      await settleSkillChange(skills, orgOf(job), String(job.payload.changeId), {
+        outside: job.payload.outside === true,
+        readOutside: job.payload.readOutside === true,
+      });
+    },
+    // An agent reads a change that waits, asked by who decides it (ADR 0348 §4).
+    [SKILL_OPINION_JOB]: async (job) => {
+      const skills = { ...deps.skills, db: deps.db, pubsub: deps.pubsub, context: deps.context };
+      await runSkillOpinion(skills, orgOf(job), String(job.payload.changeId), String(job.payload.agentId));
     },
     // A workspace's skills that update by themselves from their links, once a day.
     [SKILL_UPDATES_JOB]: async (job) => {

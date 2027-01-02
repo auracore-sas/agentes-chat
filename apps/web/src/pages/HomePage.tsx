@@ -62,6 +62,7 @@ import { TYPED_VALUES } from "@/i18n";
 import { Trans } from "@/i18n/Trans";
 import { usePageTitle } from "@/lib/page-title";
 import { RECENT_ICON } from "@/lib/recents";
+import { sealed } from "@/lib/sealed";
 import { useToast } from "@/lib/toast";
 import "./home.css";
 // Its "Para você" draws the inbox's rows (Face, SystemFace, the calm card).
@@ -127,7 +128,7 @@ export function HomePage() {
 
   // What the page shows, in its person's order: kept on their own home board, whichever dashboard's widgets it shows.
   const widgets = useHomeWidgets(org.id);
-  const { own, ownPending } = widgets.home;
+  const { own, ownPending, ownFailed } = widgets.home;
   const { parts, save } = useHomeParts(org.id, own);
   const latest = useRef(parts);
   latest.current = parts;
@@ -149,7 +150,8 @@ export function HomePage() {
   const wide = wideParts(layout);
   const slide = useSlide(layout.map((key) => (wide.has(key) ? `${key} wide` : key)).join());
 
-  const setupButton = useRef<HTMLButtonElement>(null);
+  /** The header's Customize, or "Done" in its place while the widgets are being organized. */
+  const headButton = useRef<HTMLButtonElement>(null);
   const [settingUp, setSettingUp] = useState(false);
   const mayChange = !!own?.canEdit && !org.deletion;
   const change = (next: HomePlace[]) =>
@@ -157,14 +159,18 @@ export function HomePage() {
   const hide = (key: HomePart) => {
     change(withPartShown(parts, key, false));
     // Its ⋯ went with it: the focus goes to where it can be brought back.
-    setupButton.current?.focus({ preventScroll: true });
+    headButton.current?.focus({ preventScroll: true });
     toast.show(t("home.customize.hidden", { name: names[key] }), "info", {
       label: t("channelCategories.undo"),
       run: () => change(withPartShown(latest.current, key, true)),
     });
   };
   const customize = () => {
-    scrollerOf(setupButton.current)?.scrollTo({ top: 0, behavior: scrollMotion() });
+    // The focus goes up first: given back to the panel's ⋯, it would hold the page where it is.
+    headButton.current?.focus({ preventScroll: true });
+    scrollerOf(headButton.current)?.scrollTo({ top: 0, behavior: scrollMotion() });
+    // Organizing hides the button the list opens from, and each of its moves is kept already.
+    widgets.setArranging(false);
     setSettingUp(true);
   };
 
@@ -318,10 +324,10 @@ export function HomePage() {
           )
         }
         actions={
-          <HomeWidgetsActions orgId={org.id} widgets={widgets} shown={showsPart(parts, "widgets")}>
+          <HomeWidgetsActions orgId={org.id} widgets={widgets} shown={showsPart(parts, "widgets")} doneRef={headButton}>
             {mayChange && (
               <HomeSetup
-                button={setupButton}
+                button={headButton}
                 open={settingUp}
                 onOpenChange={setSettingUp}
                 parts={parts}
@@ -337,6 +343,14 @@ export function HomePage() {
       {/* Being deleted, the workspace takes no message: the line on top says why. */}
       {canAsk && <AskAgent agents={askable} />}
 
+      {ownFailed && (
+        // Another dashboard's widgets show, so their place doesn't say it: these are the usual parts, not their choice.
+        <ErrorState
+          message={t("noticePrefs.loadFailed")}
+          onRetry={() => void widgets.home.refetch()}
+          retrying={ownFailed.retrying}
+        />
+      )}
       {ownPending ? (
         // Which parts they keep isn't known yet: nothing they put away shows for a moment.
         <LoadingCards count={2} />
@@ -451,7 +465,7 @@ function RecentRow({ p, now }: { p: RecentPlace; now: number }) {
         ? previewBody(t, last.excerpt, last.meta, last.mediaKind)
         : null;
   return (
-    <li>
+    <li {...sealed(p)}>
       <button
         type="button"
         className="home-row ac-mediarow ac-mediarow--row"
@@ -616,9 +630,9 @@ function MissionRow({ m, dir }: { m: Mission; dir: Dir }) {
 }
 
 /**
- * An agent at work, its face in its aura (as in the sidebar): whom it helps (work another agent handed it, listed where
- * it was handed off), else its line (ADR 0084), else what it is on, where and since when. It opens the conversation, at
- * the reply that handed it off.
+ * An agent at work, its face in its aura (as in the sidebar): who asked for its work (another agent handed it, listed
+ * where it was handed off), else its line (ADR 0084), else what it is on, where and since when. It opens the
+ * conversation, at the reply that handed it off.
  */
 function WorkRow({ w, dir, now }: { w: WorkItem; dir: Dir; now: number }) {
   const { t, i18n } = useTranslation();
@@ -628,7 +642,7 @@ function WorkRow({ w, dir, now }: { w: WorkItem; dir: Dir; now: number }) {
   const forName = w.forAgentId ? dir.anyAgent(w.forAgentId)?.name : undefined;
   const helping =
     forName && w.forAgentId
-      ? withAgentFace(t("chat.consultPanel.helping", agentGrammar(forName)), forName, w.forAgentId)
+      ? withAgentFace(t("chat.consultPanel.asked", agentGrammar(forName)), forName, w.forAgentId)
       : null;
   const line = agentLine(t, shown?.line ?? null, i18n.language);
   const name = agent?.name ?? t("channel.unknownAgent");

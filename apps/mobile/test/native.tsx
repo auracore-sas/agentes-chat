@@ -7,7 +7,7 @@ import { mock } from "bun:test";
 import { readFileSync } from "node:fs";
 import { plugin } from "bun";
 import { resolveHref } from "expo-router/build/link/href";
-import type { ComponentType, ReactNode, RefObject } from "react";
+import type { ComponentType, ReactElement, ReactNode, RefObject } from "react";
 import app from "../package.json";
 import { m4a } from "./m4a";
 
@@ -133,15 +133,19 @@ export const phone = {
   pickerAsked: [] as unknown[],
   /** The rows a list was told to go to by itself (`scrollToIndex`), in order. */
   rows: [] as number[],
-  /** The window's width: a phone's held upright; a large screen's shows two panes. */
+  /** The window's width: a phone's held upright; a large screen's is laid out in columns. */
   width: 390,
   height: 844,
+  /** The screen that window is on, where it is larger (an iPad's). */
+  screen: null as { width: number; height: number } | null,
   /** The system's text size, 1 at its default. */
   fontScale: 1,
   /** The screen's address parameters (`useLocalSearchParams`). */
   params: {} as Record<string, string>,
   /** The clock's color a screen asks for over what is under it (`StatusBar`); null: the app's own. */
   clock: null as "light" | "dark" | "auto" | null,
+  /** How a screen asked the phone to be held (`lockAsync`), in order. */
+  turns: [] as string[],
 };
 
 /** What the phone tells the app as it happens, by name: a listener a test calls with `tell`. */
@@ -301,11 +305,13 @@ export function resetPhone() {
     rows: [],
     width: 390,
     height: 844,
+    screen: null,
     fontScale: 1,
     params: {},
     clock: null,
+    turns: [],
   });
-  Object.assign(session, { asked: [], answer: null });
+  Object.assign(session, { asked: [], answer: null, says: null });
   Object.assign(audio, {
     log: [],
     asks: 0,
@@ -462,6 +468,7 @@ function View({ ref, children, ...p }: Props) {
       ref={own}
       {...aria(p)}
       onTouchStart={p.onTouchStart ? (e) => p.onTouchStart(lands(e, e.currentTarget)) : undefined}
+      onClickCapture={p.onClickCapture}
       // One that takes the finger keeps it from the button it stands in.
       onClick={p.onStartShouldSetResponder?.() ? (e) => e.stopPropagation() : activates ? activate : undefined}
     >
@@ -833,6 +840,11 @@ export const pullDown = () => {
   scroll({ eventName: "onScrollEndDrag", contentOffset: down, targetContentOffset: down });
 };
 
+/** The window taken to another width, as an iPad's is by its corner. */
+export const resizeWindow = (width: number) => {
+  phone.width = width;
+  tell("window");
+};
 const WINDOW = {
   get width() {
     return phone.width;
@@ -957,7 +969,10 @@ standIn("react-native", () => ({
     },
     exitApp: noop,
   },
-  Dimensions: only("Dimensions", { get: () => WINDOW, addEventListener: listener }),
+  Dimensions: only("Dimensions", {
+    get: (of: string) => (of === "screen" ? { ...WINDOW, ...phone.screen } : WINDOW),
+    addEventListener: listener,
+  }),
   PixelRatio: only("PixelRatio", {
     get: () => 3,
     getFontScale: () => phone.fontScale,
@@ -965,7 +980,13 @@ standIn("react-native", () => ({
   }),
   Appearance: { getColorScheme: () => "light", setColorScheme: noop, addChangeListener: listener },
   I18nManager: { isRTL: false },
-  useWindowDimensions: () => WINDOW,
+  useWindowDimensions: () => {
+    useSyncExternalStore(
+      (changed) => hear("window", changed).remove,
+      () => phone.width,
+    );
+    return WINDOW;
+  },
   useColorScheme: () => "light",
   processColor: (c: unknown) => c,
 }));
@@ -980,6 +1001,8 @@ let stack: ((over: Href[]) => void) | null = null;
 let up = true;
 /** The routes `Stacked` draws. */
 let routes: string[] = [];
+/** Its first screen is the tabs (`layout`). */
+let tabbed = false;
 const put = (next: Href[]) => {
   if (!stack) return;
   over = next;
@@ -992,11 +1015,15 @@ interface Hold {
   ask: (leaving: { repeat: () => void }) => void;
 }
 const holds = new Set<Hold>();
-/** Takes the screens from this place up down, once each of them that is held lets go: any way out asks them. */
-const leaving = (from: number, go: () => void, freed = new Set<Hold>()) => {
-  const held = [...holds].filter((hold) => hold.at >= from && !freed.has(hold));
+/**
+ * Takes those screens down, by their places or from one up, once each of them that is held lets go: any way out asks
+ * them.
+ */
+const leaving = (which: number | readonly number[], go: () => void, freed = new Set<Hold>()) => {
+  const goes = (at: number) => (typeof which === "number" ? at >= which : which.includes(at));
+  const held = [...holds].filter((hold) => goes(hold.at) && !freed.has(hold));
   if (!held.length) return go();
-  for (const hold of held) hold.ask({ repeat: () => leaving(from, go, freed.add(hold)) });
+  for (const hold of held) hold.ask({ repeat: () => leaving(which, go, freed.add(hold)) });
 };
 const open = (to: Href, under: Href[]) => {
   phone.opened.push(to);
@@ -1008,7 +1035,13 @@ export const back = (screens = 1) =>
     phone.back++;
     put(over.slice(0, -screens));
   });
-const replace = (to: Href) => leaving(over.length, () => open(to, over.slice(0, -1)));
+const replace = (to: Href) => {
+  if (tabbed && !over.some((held) => routed(held, routes)))
+    throw new Error(
+      `with nothing over the tabs, ${resolveHref(to)} takes their own place, and nothing is left under it`,
+    );
+  leaving(over.length, () => open(to, over.slice(0, -1)));
+};
 /**
  * Down to the last screen of this link's route, which gets its parameters. One the stack doesn't hold takes the top
  * one's place; one the test doesn't draw is a tab's root, under them all.
@@ -1020,36 +1053,45 @@ const dismissTo = (to: Href) => {
   leaving(at < 0 ? 0 : at + 2, () => open(to, over.slice(0, Math.max(at, 0))));
 };
 
+/** What the router knows a screen of `Stacked` by. */
+const keyOf = (to: Href, i: number) => `${i} ${resolveHref(to)}`;
 /** A screen in `Stacked`: its place, whether it is the one on top, and its own address parameters. */
 const Placed = React.createContext<{ at: number; top: boolean; params?: Record<string, string> } | null>(null);
 const useOnTop = () => React.useContext(Placed)?.top ?? true;
+const { IsFocusedContext } = await import("expo-router/build/react-navigation/core/useIsFocused");
 /** Whether the screen has the focus: on top of its stack, with nothing over the app's. */
 const useFocus = () => {
   const inApp = useSyncExternalStore(
     (changed) => hear("screen", changed).remove,
     () => now.focused,
   );
-  return useOnTop() && inApp;
+  const top = useOnTop();
+  // A part of the app that says by itself when it is in front: the list beside its page, in columns.
+  return (React.useContext(IsFocusedContext) as boolean | undefined) ?? (top && inApp);
 };
 /** Heard, as the navigation's own is: nothing is drawn as the focus comes and goes. */
 const useFocusEffect = (effect: () => (() => void) | undefined) => {
-  const top = useOnTop();
+  // A part of the app that says by itself when it is in front: the list beside its page, in columns.
+  const own = React.useContext(NavigationContext);
+  const top = useOnTop() || Boolean(own);
   useEffect(() => {
     let undo: (() => void) | undefined;
     let on = false;
     const follow = () => {
-      if (on === (top && now.focused)) return;
+      if (on === (own ? own.isFocused() : top && now.focused)) return;
       on = !on;
       if (on) undo = effect();
       else undo?.();
     };
     follow();
-    const { remove } = hear("screen", follow);
+    const deaf = own
+      ? ["focus", "blur"].map((event) => own.addListener(event, follow))
+      : [hear("screen", follow).remove];
     return () => {
-      remove();
+      for (const stop of deaf) stop();
       if (on) undo?.();
     };
-  }, [effect, top]);
+  }, [effect, top, own]);
 };
 const useParams = () => {
   const first = useSyncExternalStore(
@@ -1083,29 +1125,63 @@ function routed(to: Href, routes: string[]) {
     return { route, params };
   }
 }
+interface StackedRoute {
+  key: string;
+  name: string;
+  params?: object | undefined;
+}
+/** What the router hands whoever lays its stack out (`Stack`'s `layout`), as far as the app's own reads it. */
+interface StackedLayout {
+  state: { index: number; routes: StackedRoute[] };
+  descriptors: Record<string, { render: () => ReactNode }>;
+  navigation: {
+    dispatch: (action: { type: string; payload: object; source?: string; target?: string }) => void;
+    emit: (event: { type: string; target?: string }) => void;
+    isFocused: () => boolean;
+    getState: () => StackedLayout["state"] & { key: string; routeNames: readonly string[] };
+  };
+  children: ReactNode;
+}
+/** The stack as the system has it: the screens it is handed, each covering the one before. */
+function Handed({ state, descriptors }: Pick<StackedLayout, "state" | "descriptors">) {
+  return state.routes.map(({ key }, i) => {
+    const screen = descriptors[key]?.render() as ReactElement;
+    return (
+      <div key={screen.key} hidden={i < state.index}>
+        {screen}
+      </div>
+    );
+  });
+}
+
 /**
  * A flow's screens as the phone stacks them: what one pushes covers it, its state kept, and back uncovers it. `screens`:
  * each by its route's path; one that isn't there is only told (`phone.opened`). `starts`: the app starts with these
- * over the first, and its router says that nothing can be dismissed until they are up.
+ * over the first, and its router says that nothing can be dismissed until they are up. `layout`: the stack's own, the
+ * first screen the tabs.
  */
 export function Stacked({
   first,
   screens,
   starts = [],
+  layout,
 }: {
   first: ReactNode;
   screens: Record<string, ComponentType>;
   starts?: Href[];
+  layout?: (stack: StackedLayout) => ReactNode;
 }) {
   const [links, setLinks] = useState(starts);
   useLayoutEffect(() => {
     stack = setLinks;
     routes = Object.keys(screens);
+    tabbed = layout !== undefined;
     over = starts;
     up = starts.length === 0;
     return () => {
       stack = null;
       routes = [];
+      tabbed = false;
       over = [];
     };
   }, []);
@@ -1115,13 +1191,56 @@ export function Stacked({
   const drawn = links.flatMap((to, i) => {
     const { route, params } = routed(to, Object.keys(screens)) ?? {};
     const Screen = route && screens[route];
-    return Screen ? [{ key: `${i} ${route}`, at: i + 1, params, ui: <Screen /> }] : [];
+    if (!Screen) return [];
+    // As the router's: another link opened in its place is another screen of the stack.
+    const is = { key: keyOf(to, i), name: route.slice(1), params };
+    return [{ key: `${i} ${route}`, at: i + 1, params, to, is, ui: <Screen /> }];
   });
-  return [{ key: "first", at: 0, ui: first }, ...drawn].map(({ key, ui, ...place }, i) => (
-    <Placed key={key} value={{ ...place, top: i === drawn.length }}>
-      <div hidden={i < drawn.length}>{ui}</div>
-    </Placed>
-  ));
+  const tabs = { key: "first", name: "(tabs)" };
+  const descriptors = Object.fromEntries(
+    [{ key: "first", at: 0, is: tabs, ui: first, params: undefined }, ...drawn].map(
+      ({ key, ui, is, at, params }, i) => {
+        const screen = (
+          <Placed key={key} value={{ at, params, top: i === drawn.length }}>
+            <NavigationRouteContext value={layout && is}>{ui}</NavigationRouteContext>
+          </Placed>
+        );
+        return [is.key, { render: () => screen }];
+      },
+    ),
+  );
+  const state = {
+    stale: false,
+    key: "main",
+    index: drawn.length,
+    routes: [tabs, ...drawn.map((d) => d.is)],
+    routeNames: [tabs.name, ...Object.keys(screens).map((route) => route.slice(1))],
+  };
+  const handed = <Handed state={state} descriptors={descriptors} />;
+  if (!layout) return handed;
+  // As the router's: a state given in parts is left out.
+  const reset = (to: Partial<typeof state>) => {
+    if (to.stale !== false || to.key !== state.key || !to.routeNames) return;
+    const stays = (d: (typeof drawn)[number]) => to.routes?.some((r) => r.key === d.is.key) ?? false;
+    const gone = drawn.filter((d) => !stays(d)).map((d) => d.at);
+    leaving(gone, () => put(drawn.filter(stays).map((d) => d.to)));
+  };
+  // One screen by its key, wherever it is in the stack by now; one that is gone is nothing to take.
+  const drop = (key: string | undefined) => {
+    const at = over.findIndex((to, i) => keyOf(to, i) === key);
+    if (at >= 0) leaving([at + 1], () => put(over.toSpliced(at, 1)));
+  };
+  return layout({
+    state,
+    descriptors,
+    navigation: {
+      dispatch: ({ type, payload, source }) => (type === "POP" ? drop(source) : reset(payload)),
+      emit: ({ type, target }) => tell(`${type} ${drawn.find((d) => d.is.key === target)?.at}`),
+      isFocused: () => now.focused,
+      getState: () => state,
+    },
+    children: handed,
+  });
 }
 
 const router = only("router", {
@@ -1217,8 +1336,14 @@ function BarItems({ items }: { items: BarItem[] }) {
     );
   });
 }
+/** What the bar drawn last was told: as any of it changes, the system is given its items again. */
+let barTold: Props = {};
+export const barOptions = (): Readonly<Props> => barTold;
 /** A screen's native bar: its title a heading, its items buttons and menus. */
 function Bar({ options: o = {} }: { options?: Props }) {
+  useEffect(() => {
+    barTold = o;
+  }, [o]);
   const slot = (render: Any) => (typeof render === "function" ? render({}) : null);
   return (
     <div data-bar="" data-tint={o.headerTintColor}>
@@ -1231,6 +1356,8 @@ function Bar({ options: o = {} }: { options?: Props }) {
   );
 }
 const inContext = (name: string) => Object.assign(React.createContext<Any>(undefined), { displayName: name });
+const NavigationContext = inContext("Navigation");
+const NavigationRouteContext = inContext("NavigationRoute");
 /** What the screen has the system draw round it, as it last said it (`navigation.setOptions`). */
 let said: Props = {};
 export const screenOptions = (): Readonly<Props> => said;
@@ -1345,12 +1472,12 @@ standIn("expo-router", () => ({
   DefaultTheme: { colors: {} },
 }));
 standIn("expo-router/react-navigation", () => ({
-  CommonActions: { navigate: (name: string) => ({ type: "NAVIGATE", payload: { name } }) },
+  TabActions: { jumpTo: (name: string) => ({ type: "JUMP_TO", payload: { name } }) },
   useFocusEffect,
   useHeaderHeight: () => 0,
   HeaderHeightContext: inContext("HeaderHeight"),
-  NavigationContext: inContext("Navigation"),
-  NavigationRouteContext: inContext("NavigationRoute"),
+  NavigationContext,
+  NavigationRouteContext,
 }));
 standIn("expo-router/build/link/preview/native", () => ({
   NativeLinkPreview: View,
@@ -1764,6 +1891,7 @@ standIn("react-native-gesture-handler", () => ({
   useLongPressGesture: (hold: Props) => ({ hold }),
   usePinchGesture: (pinch: Props) => ({ pinch }),
   useManualGesture: gesture,
+  useNativeGesture: gesture,
   useExclusiveGestures: together,
   useSimultaneousGestures: together,
   useCompetingGestures: together,
@@ -1827,15 +1955,16 @@ standIn("react-native-svg", () => ({
   ...Object.fromEntries(SVG.map((name) => [name, nothing])),
 }));
 /** `data-picture`: what it loads and how, as no one reads it on the screen. */
-const picture = ({ source, cachePolicy, recyclingKey, transition, ...p }: Props) => (
+const Picture = ({ ref, source, cachePolicy, recyclingKey, transition, ...p }: Props) => (
   <div
+    ref={useNative(ref, p)}
     {...aria(p)}
     role={p.accessibilityLabel ? "img" : undefined}
     data-picture={JSON.stringify({ source, cachePolicy, recyclingKey, transition })}
   />
 );
 standIn("expo-image", () => ({
-  Image: Object.assign(picture, {
+  Image: Object.assign(Picture, {
     prefetch: async () => true,
     clearMemoryCache: noop,
     getCachePathAsync: async () => null,
@@ -1993,8 +2122,8 @@ standIn("expo-status-bar", () => ({
   },
 }));
 standIn("expo-screen-orientation", () => ({
-  OrientationLock: { DEFAULT: 0, PORTRAIT_UP: 3, LANDSCAPE: 5 },
-  lockAsync: async () => {},
+  OrientationLock: { DEFAULT: "any way", PORTRAIT_UP: "upright", LANDSCAPE: "lying down" },
+  lockAsync: async (way: string) => void phone.turns.push(way),
 }));
 standIn("expo-network", () => ({
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true }),
@@ -2020,12 +2149,14 @@ export const session = {
   cookies: {} as Record<string, string | Promise<string>>,
   asked: [] as [what: string, input: unknown][],
   answer: null as ((what: string) => Refusal | Promise<Refusal>) | null,
+  /** What a request that went through brings back; null: nothing. */
+  says: null as ((what: string, input: unknown) => unknown) | null,
   read: async () => {},
 };
 const signInRequest = (what: string) => async (input: unknown) => {
   session.asked.push([what, input]);
   const error = (await session.answer?.(what)) ?? null;
-  return { data: error ? null : {}, error };
+  return { data: error ? null : (session.says?.(what, input) ?? {}), error };
 };
 standIn("expo-apple-authentication", () => ({ isAvailableAsync: async () => false }));
 standIn("@better-auth/expo/client", () => ({ expoClient: nothing }));
@@ -2050,6 +2181,7 @@ standIn("better-auth/react", () => ({
       signUp: only("authClient.signUp", { email: signInRequest("signUp") }),
       requestPasswordReset: signInRequest("requestPasswordReset"),
       resetPassword: signInRequest("resetPassword"),
+      sendVerificationEmail: signInRequest("sendVerificationEmail"),
     }),
 }));
 
@@ -2121,10 +2253,6 @@ standIn("react-native-pager-view", () => ({
       return <div>{this.props.children}</div>;
     }
   },
-}));
-standIn("expo-screen-orientation", () => ({
-  OrientationLock: { DEFAULT: 0, PORTRAIT_UP: 3, LANDSCAPE: 5 },
-  lockAsync: async () => {},
 }));
 /** A web page inside the app: nothing of it runs here. */
 standIn("react-native-webview", () => ({ WebView: ({ ref: _, ...p }: Props) => <div ref={useNative(null, p)} /> }));

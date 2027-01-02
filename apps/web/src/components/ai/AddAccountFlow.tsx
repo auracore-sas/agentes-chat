@@ -686,6 +686,7 @@ function AddAccountFlow({
             placeholder={placeholder}
             aria-label={label}
             aria-describedby={keyHintId}
+            data-private=""
             onChange={(e) => take(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -903,7 +904,7 @@ function AddAccountFlow({
   const deviceCode = (n: number | undefined, label: string, code: string, stuck?: ReactNode) => (
     <Step n={n} side={waiting}>
       <b>{label}</b>
-      <span className="agp-addacct__code">
+      <span className="agp-addacct__code" data-private="">
         <output aria-label={label}>{code}</output>
         <Button size="sm" onClick={() => void copy()}>
           <SwapLabel icon="copy" altIcon="check" label={t("common.copy")} alt={t("common.copied")} showAlt={copied} />
@@ -961,9 +962,11 @@ function AddAccountFlow({
           </Step>
         )}
         {!login && !again && (
-          <Button size="sm" variant="ghost" icon="key" onClick={() => setCursorKey(true)}>
-            {t("agentPage.work.brain.add.cursorKey")}
-          </Button>
+          <span className="agp-addacct__other ac-acts">
+            <Button size="sm" variant="ghost" icon="key" onClick={() => setCursorKey(true)}>
+              {t("agentPage.work.brain.add.cursorKey")}
+            </Button>
+          </span>
         )}
       </>
     );
@@ -1006,9 +1009,11 @@ function AddAccountFlow({
           </Step>
         )}
         {!login && !again && (
-          <Button size="sm" variant="ghost" onClick={() => setEnterprise((on) => !on)}>
-            {t(enterprise ? "agentPage.work.brain.add.geminiPersonal" : "agentPage.work.brain.add.geminiEnterprise")}
-          </Button>
+          <span className="agp-addacct__other ac-acts">
+            <Button size="sm" variant="ghost" onClick={() => setEnterprise((on) => !on)}>
+              {t(enterprise ? "agentPage.work.brain.add.geminiPersonal" : "agentPage.work.brain.add.geminiEnterprise")}
+            </Button>
+          </span>
         )}
       </>
     );

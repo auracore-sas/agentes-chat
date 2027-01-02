@@ -120,6 +120,12 @@
     "allWorkspaces": "Lihat semua",
     "unreadElsewhere": "Belum dibaca di ruang kerja lain"
   },
+  "columns": {
+    "width": "Lebar daftar",
+    "show": "Tampilkan daftar",
+    "hide": "Sembunyikan daftar",
+    "empty": "Yang kamu buka muncul di sini."
+  },
   "home": {
     "greeting": {
       "morning": "Selamat pagi, {{name}}",
@@ -218,7 +224,6 @@
       "channels": "Kanal"
     },
     "seeAll": "Lihat semua obrolan",
-    "splitEmpty": "Obrolanmu terbuka di sini.",
     "draft": "Draf:",
     "wait": {
       "verb": {
@@ -305,15 +310,12 @@
     "channelPersonal": "Percakapan grup",
     "channelFinePersonal": "Untuk satu topik, dengan beberapa agen.",
     "chatSearch": "Cari orang atau agen",
-    "to": "Kepada:",
     "people": "Orang",
     "search": "Orang atau agen",
     "create": "Buat",
-    "routineHint": "Agen mengerjakannya sendiri, sesuai jadwal",
     "wikiPage": "Halaman wiki",
     "event": "Acara",
     "talk": "Mengobrol dengan seseorang",
-    "inviteHint": "Lewat email atau tautan",
     "agent": {
       "question": "Apa yang akan dikerjakannya?"
     },
@@ -331,7 +333,6 @@
   },
   "along": {
     "agent": "Seorang agen",
-    "waits": "{{name}} · menunggumu",
     "on": "{{name}} · {{what}}",
     "working": "{{name}} sedang bekerja",
     "more": "+{{count}}"
@@ -341,13 +342,13 @@
     "to": "Kepada",
     "line": "Tambahkan pesan, kalau mau",
     "send": "Kirim ke {{name}}",
-    "pick": "Pilih agen",
+    "pick": "Pilih tujuan",
     "more": "+{{count}}",
     "firstTen": "{{count}} item pertama dikirim di pesan ini.",
     "waiting": "Menerima…",
     "nothing": "Tidak ada yang dibagikan",
     "nothingHint": "Buka yang ingin kamu kirim lalu ketuk Bagikan.",
-    "noneTakes": "Tidak ada agen di sini yang menerima pesan dari Anda",
+    "noneTakes": "Tidak ada yang menerima pesan dari Anda di sini",
     "noAgents": "Belum ada agen",
     "noAgentsHint": "Buat satu dan agen itu muncul di sini, siap menerima.",
     "createAgent": "Buat agen"
@@ -435,8 +436,6 @@
     "question": {
       "own": "Jawab dengan kata-kataku sendiri",
       "placeholder": "Jawabanmu",
-      "answered": "{{name}} menjawab: {{answer}}",
-      "answeredByYou": "Kamu menjawab: {{answer}}",
       "taken": "Pertanyaan ini sudah dijawab atau ditutup.",
       "closed": "Ditutup tanpa jawaban."
     },
@@ -808,7 +807,6 @@
   },
   "agents": {
     "title": "Agen",
-    "splitEmpty": "Halaman agenmu terbuka di sini.",
     "subtitle_other": "{{count}} di tim · {{working}} sedang bekerja",
     "free": "Senggang",
     "new": "Agen baru",
@@ -1000,7 +998,6 @@
     "title": "Cari",
     "short": "Cari",
     "recent": "Terbaru",
-    "placeholder": "Cari orang, agen, pesan",
     "actions": "Tindakan",
     "people": "Orang",
     "agents": "Agen",
@@ -1145,17 +1142,14 @@
     "notificationsKindsHint": "Aktivitas menyimpan semuanya. Ini berlaku untuk ruang kerja ini, di semua perangkatmu.",
     "liveActivity": "Agen di Dynamic Island",
     "liveActivityHint": "Saat agen mengerjakan sesuatu yang kamu minta, ia muncul di atas layar, di aplikasi apa pun, dan di Layar Terkunci. Saat aplikasi tertutup, perlu iOS 17.2 atau lebih baru.",
+    "siri": "Menelepon dengan Siri",
+    "siriHint": "Katakan “telepon Iris di agentes”, di mobil atau saat ponsel ada di saku. Berlaku untuk agen dan timmu.",
     "version": "agentes.chat · versi {{version}}",
     "edit": "Ubah",
     "status": "Status",
-    "workspace": "Ruang kerja",
     "help": "Bantuan",
     "helpCenter": "Pusat bantuan",
     "whatsNew": "Yang baru",
-    "workspaceMore_other": "{{count}} lainnya",
-    "workspaceMoreElsewhere_other": "{{count}} lainnya, di server lain",
-    "workspaceMoreServers_other": "{{count}} lainnya, di beberapa server lain",
-    "work": "Pekerjaan",
     "dashboards": "Dasbor",
     "agentStyle": "Cara agen berbicara",
     "workspaces": "Ruang kerja",
@@ -1172,6 +1166,10 @@
     "accountNoWorkspace": "Belum ada ruang kerja",
     "teamServerLeadShort": "Sama dengan yang kamu buka di browser.",
     "teamServerQuestion": "Apa alamat servernya?",
+    "twoStep": {
+      "noApp": "Aplikasi autentikator tidak ditemukan. Salin kuncinya ke aplikasimu.",
+      "share": "Simpan di tempat lain"
+    },
     "computerSignIn": {
       "title": "Masuk di komputer",
       "stepOpen": "Di komputer, buka {{server}}.",
@@ -1373,7 +1371,6 @@
   },
   "drive": {
     "title": "Drive",
-    "search": "Cari di Drive",
     "type": {
       "all": "Semua",
       "documents": "Dokumen",
@@ -2317,6 +2314,23 @@
     "deleteAlert": "Mulai sekarang semua orang hanya bisa membacanya. Masih bisa dipulihkan selama 7 hari.",
     "deleteAction": "Hapus",
     "deleteIntro": "{{name}} langsung jadi hanya-baca untuk semua orang dan dihapus selamanya dalam 7 hari.",
+    "plan": {
+      "name": "Paketmu",
+      "renews": "Dibayar sampai {{date}}, lalu diperpanjang seharga {{price}}.",
+      "renewsThen": "Dibayar sampai {{date}}, lalu diperpanjang.",
+      "ends": "Dibayar sampai {{date}}. Tidak diperpanjang.",
+      "unknown": "Paket tetap diperpanjang, kecuali kamu sudah membatalkannya atau pembayaran terakhirnya gagal.",
+      "late": "Pembayaran terakhirnya gagal, jadi paket berakhir bersama ruang kerja ini.",
+      "lateMove": "Pembayaran terakhirnya gagal. Paket berakhir bersama ruang kerja ini, kecuali kamu memindahkannya dulu.",
+      "onWeb": "Untuk membatalkan perpanjangan, gunakan web.",
+      "move": "Pindahkan paket ke {{name}}",
+      "short": {
+        "renews": "Paketmu dibayar sampai {{date}}, lalu diperpanjang.",
+        "ends": "Paketmu dibayar sampai {{date}} dan tidak diperpanjang.",
+        "unknown": "Paketmu mungkin masih diperpanjang.",
+        "late": "Pembayaran terakhir paketmu gagal. Jika tidak dibayar, paket berakhir."
+      }
+    },
     "holdDelete": "Tahan untuk menghapus",
     "deleteFailed": "Tidak bisa menghapus ruang kerja. Coba lagi.",
     "holdReset": "Tahan untuk mengatur ulang",
@@ -2663,7 +2677,7 @@
       "tooManyPeople": "Pilih paling banyak 500 orang.",
       "tooManyAgents": "Pilih paling banyak 200 agen.",
       "sentence": {
-        "none": "Belum ada agen yang menggunakannya.",
+        "none": "Belum ada agen yang dipilih.",
         "personalAll": "Agenmu menggunakannya saat kamu minta.",
         "everyAgent": "Semua agen",
         "personal_other": "{{agents}} menggunakannya saat kamu minta.",
@@ -2738,7 +2752,7 @@
       "screenIos": "Sentuh dan tahan area kosong di layar utama. Ketuk Edit lalu Tambah Widget, atau ketuk +. Cari agentes dan tambahkan widget.",
       "screenChoose": "Untuk memilih kontennya, sentuh dan tahan widget lalu ketuk Edit Widget.",
       "screenLatest": "iPhone ini menampilkan widget terakhir yang Anda izinkan.",
-      "screenAndroid": "Sentuh dan tahan area kosong di layar utama. Ketuk Widget, cari agentes, lalu pilih widget Anda."
+      "screenAndroid": "Sentuh dan tahan area kosong di layar utama. Ketuk Widget, cari agentes, lalu tambahkan widget. Untuk memilih kontennya, sentuh dan tahan widget lalu buka setelannya."
     },
     "example": {
       "stats1": "Pengunjung",
@@ -2846,7 +2860,7 @@
     },
     "threads": {
       "title": "Setiap topik di percakapannya sendiri",
-      "text": "Tahan pesan untuk membalas di utas atau menjadikannya misi.",
+      "text": "Ikuti sebuah utas atau disebut di dalamnya, dan utas itu muncul di sini.",
       "action": "Buka Obrolan"
     },
     "chats": {
@@ -3154,7 +3168,7 @@
     "orderSub": "Saat mencapai batas, agen lanjut dengan akun berikutnya.",
     "orderGroup": "{{plan}} · {{computer}}",
     "keyFallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
-    "keyFallbackHint": "Setelah akun terakhir, agen lanjut dengan kunci API workspace, yang ditagih per pemakaian. Misi tidak pernah pindah ke kunci.",
+    "keyFallbackHint": "Setelah akun terakhir, agen lanjut dengan kunci API workspace, yang ditagih per pemakaian.",
     "keyFallbackLocked": "Hanya admin yang bisa mengubah ini.",
     "limits": "Batas",
     "usage": "Penggunaan per agen",
@@ -3259,6 +3273,10 @@
       "savedMonday": "{{name}} menyimpannya hari Senin",
       "now": "sekarang"
     }
+  },
+  "car": {
+    "unsentTitle": "Balasanmu untuk {{name}} belum terkirim",
+    "unsentText": "Ketuk untuk membuka percakapan dan mengirimnya."
   },
   "phoneCall": {
     "call": "Panggil",

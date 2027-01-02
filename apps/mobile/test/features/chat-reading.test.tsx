@@ -7,6 +7,7 @@ import {
   above,
   Before,
   connect,
+  FIELD,
   flickDown,
   layOut,
   live,
@@ -18,7 +19,19 @@ import {
   sockets,
   toMe,
 } from "../chat";
-import { animate, chatList, given, keys, now, resizeChatList, scroll, styleOf, tell } from "../native";
+import {
+  animate,
+  chatList,
+  given,
+  keys,
+  now,
+  resizeChatList,
+  resizeWindow,
+  screenFirst,
+  scroll,
+  styleOf,
+  tell,
+} from "../native";
 import {
   asked,
   controls,
@@ -36,6 +49,7 @@ import {
   words,
 } from "../render";
 
+const { StyleSheet } = await import("react-native");
 const { frameClock } = await import("../../src/agent/clock");
 const { ChatScreen } = await import("../../src/features/chat/ChatScreen");
 const { listKeyboardRoom } = await import("../../src/features/chat/dock-height");
@@ -457,6 +471,30 @@ describe("opening", () => {
     // Once.
     await goBy(1000);
     expect(chatList.moves).toHaveLength(taken);
+  });
+
+  test.each([
+    ["as tall as the list was given room for, it shows and stays", 0, []],
+    [
+      "a pill taller, it shows at once, and is at its end once it has the pill's room",
+      52,
+      [{ to: "end", animated: false }],
+    ],
+  ])("with what stands over its field %s", async (_, pill, then) => {
+    await openChat({ over: <Before set={() => void Object.assign(chatList, { ready: false })} /> });
+    const tall = chatList.firstEnd + pill;
+    const field = on().getByLabelText(/^Message/, { selector: "textarea" });
+    chatList.moves.splice(0);
+    // The scroll view hears of the room late: until then it goes no further than it can.
+    const late = screenFirst();
+    for (const at of above(field)) if (given.get(at)?.collapsable === false) act(() => layOut(at, { height: tall }));
+    await act(async () => chatList.props.onReady());
+    await pass();
+    expect([shown(), chatList.moves]).toEqual([1, []]);
+    late();
+    await pass();
+    expect(chatList.props.contentInsetEndAdjustment.get()).toBe(tall);
+    expect(chatList.moves).toEqual(then);
   });
 
   test("it waits a little for the rows read beside the messages, never long; and shows whatever the list says", async () => {
@@ -933,4 +971,28 @@ test("pulled past its last message, the agent peeks out from behind the dock and
   await show(null);
   await event("onScroll", 1380);
   expect(heard).toBe(0);
+});
+
+/** How far in from the page's start something stands, by the room all that holds it leaves there. */
+const startOf = (el: Element) =>
+  [...above(el)].reduce((sum, at) => {
+    const {
+      paddingHorizontal,
+      paddingLeft = paddingHorizontal,
+      marginHorizontal,
+      marginLeft = marginHorizontal,
+    } = styleOf(at);
+    return sum + (Number(paddingLeft) || 0) + (Number(marginLeft) || 0);
+  }, 0);
+
+test("as its page gets wider than the readable column, what is said and the field under it move in to it together", async () => {
+  await openChat();
+  const starts = () => {
+    const { paddingHorizontal: said } = StyleSheet.flatten(chatList.props.contentContainerStyle);
+    return { said, field: startOf(on().getByLabelText(FIELD, { selector: "textarea" })) };
+  };
+  const { said, field } = starts();
+  await act(async () => resizeWindow(1032));
+  // 720 points of it, in the middle.
+  expect(starts()).toEqual({ said: said + 156, field: field + 156 });
 });

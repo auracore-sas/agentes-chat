@@ -134,6 +134,12 @@
     "allWorkspaces": "Ver todos",
     "unreadElsewhere": "Sin leer en otros espacios de trabajo"
   },
+  "columns": {
+    "width": "Ancho de la lista",
+    "show": "Mostrar la lista",
+    "hide": "Ocultar la lista",
+    "empty": "Lo que abras aparece aquí."
+  },
   "home": {
     "greeting": {
       "morning": "Buenos días, {{name}}",
@@ -232,7 +238,6 @@
       "channels": "Canales"
     },
     "seeAll": "Ver todos los chats",
-    "splitEmpty": "Tus chats se abren aquí.",
     "draft": "Borrador:",
     "wait": {
       "verb": {
@@ -323,15 +328,12 @@
     "channelPersonal": "Conversación en grupo",
     "channelFinePersonal": "Para un tema, con varios agentes.",
     "chatSearch": "Busca una persona o un agente",
-    "to": "Para:",
     "people": "Personas",
     "search": "Persona o agente",
     "create": "Crear",
-    "routineHint": "Un agente lo hace solo, según el horario",
     "wikiPage": "Página de la wiki",
     "event": "Evento",
     "talk": "Hablar con alguien",
-    "inviteHint": "Por correo o enlace",
     "agent": {
       "question": "¿Qué va a hacer?"
     },
@@ -349,7 +351,6 @@
   },
   "along": {
     "agent": "Un agente",
-    "waits": "{{name}} · esperándote",
     "on": "{{name}} · {{what}}",
     "working": "{{name}} está trabajando",
     "more": "+{{count}}"
@@ -359,13 +360,13 @@
     "to": "Para",
     "line": "Escribe algo, si quieres",
     "send": "Enviar a {{name}}",
-    "pick": "Elige un agente",
+    "pick": "Elige un destino",
     "more": "+{{count}}",
     "firstTen": "Los primeros {{count}} van en este mensaje.",
     "waiting": "Recibiendo…",
     "nothing": "Nada para compartir",
     "nothingHint": "Abre lo que quieres enviar y toca Compartir.",
-    "noneTakes": "Ningún agente de aquí recibe mensajes tuyos",
+    "noneTakes": "Nadie de aquí recibe mensajes tuyos",
     "noAgents": "Todavía no hay agentes",
     "noAgentsHint": "Crea uno y aparecerá aquí, listo para recibir.",
     "createAgent": "Crear agente"
@@ -467,8 +468,6 @@
     "question": {
       "own": "Responder con mis palabras",
       "placeholder": "Tu respuesta",
-      "answered": "{{name}} respondió: {{answer}}",
-      "answeredByYou": "Respondiste: {{answer}}",
       "taken": "Esta pregunta ya se respondió o se cerró.",
       "closed": "Se cerró sin respuesta."
     },
@@ -862,7 +861,6 @@
   },
   "agents": {
     "title": "Agentes",
-    "splitEmpty": "Las páginas de tus agentes se abren aquí.",
     "subtitle_one": "{{count}} en el equipo · {{working}} trabajando",
     "subtitle_many": "{{count}} en el equipo · {{working}} trabajando",
     "subtitle_other": "{{count}} en el equipo · {{working}} trabajando",
@@ -1180,7 +1178,6 @@
     "title": "Buscar",
     "short": "Buscar",
     "recent": "Recientes",
-    "placeholder": "Busca personas, agentes, mensajes",
     "actions": "Acciones",
     "people": "Personas",
     "agents": "Agentes",
@@ -1327,20 +1324,14 @@
     "notificationsKindsHint": "Actividad lo guarda todo. Esto se aplica a este espacio de trabajo, en todos tus dispositivos.",
     "liveActivity": "Agentes en la Dynamic Island",
     "liveActivityHint": "Cuando un agente trabaja en algo que pediste, aparece en la parte superior de la pantalla, en cualquier app, y en la pantalla de bloqueo. Con la app cerrada, necesita iOS 17.2 o posterior.",
+    "siri": "Llamar con Siri",
+    "siriHint": "Di “llama a Iris en agentes”, en el coche o con el teléfono en el bolsillo. Sirve para tus agentes y tu equipo.",
     "version": "agentes.chat · versión {{version}}",
     "edit": "Editar",
     "status": "Estado",
-    "workspace": "Espacio de trabajo",
     "help": "Ayuda",
     "helpCenter": "Centro de ayuda",
     "whatsNew": "Novedades",
-    "workspaceMore_one": "{{count}} más",
-    "workspaceMore_other": "{{count}} más",
-    "workspaceMoreElsewhere_one": "{{count}} más, en otro servidor",
-    "workspaceMoreElsewhere_other": "{{count}} más, en otro servidor",
-    "workspaceMoreServers_one": "{{count}} más, en otros servidores",
-    "workspaceMoreServers_other": "{{count}} más, en otros servidores",
-    "work": "Trabajo",
     "dashboards": "Paneles",
     "agentStyle": "Cómo hablan los agentes",
     "workspaces": "Espacios de trabajo",
@@ -1357,6 +1348,10 @@
     "accountNoWorkspace": "Aún sin espacio de trabajo",
     "teamServerLeadShort": "La misma que abres en el navegador.",
     "teamServerQuestion": "¿Cuál es la dirección del servidor?",
+    "twoStep": {
+      "noApp": "No se encontró ninguna app de autenticación. Copia la clave en la tuya.",
+      "share": "Guardar en otro lugar"
+    },
     "computerSignIn": {
       "title": "Iniciar sesión en una computadora",
       "stepOpen": "En la computadora, abre {{server}}.",
@@ -1568,7 +1563,6 @@
   },
   "drive": {
     "title": "Drive",
-    "search": "Buscar en el Drive",
     "type": {
       "all": "Todos",
       "documents": "Documentos",
@@ -2559,6 +2553,23 @@
     "deleteAlert": "Desde ahora todos solo pueden leerlo. Se puede restaurar durante 7 días.",
     "deleteAction": "Eliminar",
     "deleteIntro": "{{name}} queda en solo lectura para todos de inmediato y se elimina para siempre en 7 días.",
+    "plan": {
+      "name": "Tu plan",
+      "renews": "Pagado hasta el {{date}}, luego se renueva por {{price}}.",
+      "renewsThen": "Pagado hasta el {{date}}, luego se renueva.",
+      "ends": "Pagado hasta el {{date}}. No se renueva y termina ese día.",
+      "unknown": "Sigue renovándose, salvo que lo hayas cancelado o que el último pago haya fallado.",
+      "late": "El último pago no se concretó, así que termina con este espacio de trabajo.",
+      "lateMove": "El último pago no se concretó. Termina con este espacio de trabajo si no lo mueves antes.",
+      "onWeb": "La renovación se cancela en la web.",
+      "move": "Mover plan a {{name}}",
+      "short": {
+        "renews": "Tu plan está pagado hasta el {{date}} y luego se renueva.",
+        "ends": "Tu plan está pagado hasta el {{date}} y no se renueva.",
+        "unknown": "Es posible que tu plan aún se renueve.",
+        "late": "El último pago de tu plan no se concretó. Sin él, el plan termina."
+      }
+    },
     "holdDelete": "Mantén presionado para eliminar",
     "deleteFailed": "No se pudo eliminar el espacio de trabajo. Inténtalo de nuevo.",
     "holdReset": "Mantén pulsado para reiniciar",
@@ -2921,7 +2932,7 @@
       "tooManyPeople": "Elige como máximo 500 personas.",
       "tooManyAgents": "Elige como máximo 200 agentes.",
       "sentence": {
-        "none": "Ningún agente lo usa todavía.",
+        "none": "Todavía no hay ningún agente elegido.",
         "personalAll": "Tus agentes lo usan cuando se lo pides.",
         "everyAgent": "Todos los agentes",
         "personal_one": "{{agents}} lo usa cuando se lo pides.",
@@ -3000,7 +3011,7 @@
       "screenIos": "Mantén pulsado un espacio vacío en la pantalla de inicio. Toca Editar y luego Añadir widget, o toca +. Busca agentes y añade el widget.",
       "screenChoose": "Para elegir qué muestra, mantén pulsado el widget y toca Editar widget.",
       "screenLatest": "Este iPhone muestra el último widget que has permitido.",
-      "screenAndroid": "Mantén pulsado un espacio vacío en la pantalla de inicio. Toca Widgets, busca agentes y elige tu widget."
+      "screenAndroid": "Mantén pulsado un espacio vacío en la pantalla de inicio. Toca Widgets, busca agentes y añade el widget. Para elegir qué muestra, mantén pulsado el widget y abre sus ajustes."
     },
     "example": {
       "stats1": "Visitantes",
@@ -3114,7 +3125,7 @@
     },
     "threads": {
       "title": "Cada tema en su propia conversación",
-      "text": "Mantén presionado un mensaje para responder en un hilo o convertirlo en misión.",
+      "text": "Sigue un hilo o recibe una mención en uno, y aparecerá aquí.",
       "action": "Ir a Chats"
     },
     "chats": {
@@ -3448,7 +3459,7 @@
     "orderSub": "En el límite, los agentes siguen con la siguiente cuenta.",
     "orderGroup": "{{plan}} · {{computer}}",
     "keyFallback": "Seguir con la clave de API cuando todos los planes estén en el límite",
-    "keyFallbackHint": "Tras la última cuenta, los agentes siguen con la clave de API del workspace, que cobra por uso. Las misiones nunca pasan a la clave.",
+    "keyFallbackHint": "Tras la última cuenta, los agentes siguen con la clave de API del workspace, que cobra por uso.",
     "keyFallbackLocked": "Solo un admin cambia esto.",
     "limits": "Límites",
     "usage": "Uso por agente",
@@ -3557,6 +3568,10 @@
       "savedMonday": "{{name}} lo guardó el lunes",
       "now": "ahora"
     }
+  },
+  "car": {
+    "unsentTitle": "Tu respuesta a {{name}} no ha salido",
+    "unsentText": "Toca para abrir la conversación y enviarla."
   },
   "phoneCall": {
     "call": "Llamar",

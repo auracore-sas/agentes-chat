@@ -26,10 +26,13 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { callPageCloses, callPageTakes } from "@/features/calls/page";
+import { openBeside } from "@/features/columns/open";
 import {
   isStill,
   landsOnRoot,
   overTabs,
+  resetTo,
+  routesUp,
   STILL_PARAM,
   type StackRoute,
   withConversationUnder,
@@ -73,9 +76,16 @@ const going =
     go(...args);
   };
 
+/** Both open a screen: what the list of a large window's columns asks for takes the page's place (`openBeside`). */
 const WAYS = {
-  push: pushOnce(going((...args: Parameters<typeof expoRouter.push>) => expoRouter.push(...args))),
-  navigate: going((...args: Parameters<typeof expoRouter.navigate>) => expoRouter.navigate(...args)),
+  push: pushOnce(
+    going((...args: Parameters<typeof expoRouter.push>) => {
+      if (!openBeside(expoRouter, args[0])) expoRouter.push(...args);
+    }),
+  ),
+  navigate: going((...args: Parameters<typeof expoRouter.navigate>) => {
+    if (!openBeside(expoRouter, args[0])) expoRouter.navigate(...args);
+  }),
   replace: going((...args: Parameters<typeof expoRouter.replace>) => expoRouter.replace(...args)),
   dismissTo: going((...args: Parameters<typeof expoRouter.dismissTo>) => expoRouter.dismissTo(...args)),
 };
@@ -191,11 +201,10 @@ export function useSideInsets() {
  * A tab's stack root, for a large title the screen draws (`LargeTitleScreen`: on Android, and on iOS where art stands
  * behind the bar): a clear bar whose title fades in on scroll. A tab root under the system's large title (iOS) sets
  * the system's bar over these, as the pushed screens do: under this clear bar the system's large title stayed expanded
- * over the list.
+ * over the list. The root has the whole width, for its sky: its list keeps clear of the system's sides by itself.
  */
 export function useLargeTitleOptions(): NativeStackNavigationOptions {
   const { colors } = useTheme();
-  const side = useSideInsets();
   return useMemo<NativeStackNavigationOptions>(
     () => ({
       headerShown: true,
@@ -205,9 +214,9 @@ export function useLargeTitleOptions(): NativeStackNavigationOptions {
       headerLargeTitleEnabled: false,
       headerTitleStyle: barTitleStyle(colors.ink),
       headerTintColor: colors.ink,
-      contentStyle: { backgroundColor: colors.bg, ...side },
+      contentStyle: { backgroundColor: colors.bg },
     }),
-    [colors, side],
+    [colors],
   );
 }
 
@@ -309,16 +318,19 @@ function usePutUnder(put: ((routes: readonly StackRoute[], key: string) => objec
   const route = useRoute();
   const done = useRef(false);
   const ready = put !== null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as soon as it is known
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as soon as it is known and the screen is up
   useEffect(() => {
     if (!put || done.current) return;
-    done.current = true;
     const state = navigation.getState();
-    const routes = state && put(state.routes, route.key);
+    // A screen made ready for a tap on an iPhone's preview is not up yet. Once it is, its `navigation` is another.
+    if (!state || !routesUp(state).some((r) => r.key === route.key)) return;
+    done.current = true;
+    const routes = put(state.routes, route.key);
     if (!routes) return;
-    // No `stale: false`: the navigator gives the new route its key and keeps the others as they are.
-    navigation.dispatch({ type: "RESET", payload: { index: state.index + 1, routes } });
-  }, [ready]);
+    // At once: put off, it would land after a Back pressed meanwhile and bring the screen up again. The navigator gives
+    // the new route its key and keeps the others as they are.
+    navigation.dispatchSync(resetTo(state, state.index + 1, routes));
+  }, [ready, navigation]);
 }
 
 /**

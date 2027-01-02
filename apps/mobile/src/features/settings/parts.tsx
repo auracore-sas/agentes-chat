@@ -34,7 +34,6 @@ import { useColors, useNow, usePullRefresh } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
 import { showActionSheet } from "../shared/PickerSheet";
 import { copyText, type HeaderWordAction, MONO, successHaptic } from "../shared/parts";
-import { useSplitGuard } from "../shared/SplitPanes";
 
 /**
  * What the workspace's settings screens share (each one a screen pushed with the platform's push, as Você's): their
@@ -159,25 +158,21 @@ function FormPage({
 
 /**
  * Leaving a form with changes not saved asks first (back, the edge swipe, a replace), as editing an agent does: the
- * changes go only when the person says so. In a split's detail pane (ADR 0212) another row of the list replacing the
- * form asks the same (`useSplitGuard`). Returns `leave`, which a finished save calls before it goes on, so it isn't
+ * changes go only when the person says so. Returns `leave`, which a finished save calls before it goes on, so it isn't
  * asked about what it just saved.
  */
 export function useUnsavedGuard(dirty: boolean): () => void {
   const { t } = useTranslation();
   const leaving = useRef(false);
-  const ask = (repeat: () => void) =>
+  useHoldScreen(dirty, ({ repeat }) => {
+    if (leaving.current) return repeat();
     confirmAction({
       title: t("mobile.agentEdit.discardTitle"),
       text: t("mobile.agentEdit.discardText"),
       action: t("mobile.agentEdit.discard"),
       onConfirm: repeat,
     });
-  useHoldScreen(dirty, ({ repeat }) => {
-    if (leaving.current) return repeat();
-    ask(repeat);
   });
-  useSplitGuard(dirty ? (go) => (leaving.current ? go() : ask(go)) : null);
   return () => {
     leaving.current = true;
   };
@@ -252,6 +247,19 @@ export function Gap() {
   return <View style={styles.gap} />;
 }
 
+/** What few need, behind one line. */
+export function Folded({ label, opens = false, children }: { label: string; opens?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(opens);
+  return (
+    <>
+      <View style={styles.fold}>
+        <Button variant="text" size="sm" wrap label={label} expanded={open} onPress={() => setOpen(!open)} />
+      </View>
+      {open ? children : null}
+    </>
+  );
+}
+
 /**
  * What a page says off its cards, in its own words, whole: what is about to happen, before the cards that say the rest.
  * It starts where the groups' names do.
@@ -264,10 +272,13 @@ export function Lead({ children }: { children: ReactNode }) {
   );
 }
 
-/** The name of a part of a long page that holds groups of its own, over the first one's. */
-export function PartHeader({ children }: { children: string }) {
+/**
+ * The name of a part of a long page that holds groups of its own, over the first one's name; `overRows`: over the first
+ * one's rows, when it has none.
+ */
+export function PartHeader({ children, overRows = false }: { children: string; overRows?: boolean }) {
   return (
-    <Text variant="title3" accessibilityRole="header" style={styles.part}>
+    <Text variant="title3" accessibilityRole="header" style={[styles.part, overRows && styles.partOverRows]}>
       {children}
     </Text>
   );
@@ -476,12 +487,14 @@ export function Meter({
 }
 
 const styles = StyleSheet.create({
+  fold: { paddingHorizontal: SPACE[1], paddingTop: SPACE[3] },
   // On a large screen the page's readable column adds its margins to them.
   body: { paddingHorizontal: SCREEN_X },
   gap: { height: SPACE[4] },
   lead: { paddingHorizontal: SPACE[1] },
   // The first group's name brings its own room over it: the two stand together.
   part: { paddingHorizontal: SPACE[1], paddingTop: SPACE[8], marginBottom: -SPACE[3] },
+  partOverRows: { marginBottom: SPACE[2] },
   // The command's words where the rows' words start (16 in), as a grouped row's.
   command: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
   commandText: { flex: 1, minWidth: 0 },

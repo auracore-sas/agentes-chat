@@ -16,6 +16,8 @@ import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { PROVIDERS, type ProviderCause, ProviderError, providerCause } from "@agenteschat/providers";
 import { wakeLineOfRun } from "./approval-order";
+import type { ArtifactActor } from "./artifacts";
+import { authorityOfRun, type RunAuthority, runAuthorityById } from "./authority";
 import { contextFull, emptyAnswer, modelStopped } from "./brains/failure-causes";
 import { BRAIN_NAMES, type ComputerBrainKind, planName, SYSTEM_REFUSED } from "./brains/types";
 import { cliWorkSql } from "./cli-work";
@@ -213,6 +215,33 @@ export function replyThreadOf(
   return run.threadRootId === run.triggerMessageId && !run.replyInThread && !run.confidential ? null : run.threadRootId;
 }
 
+/** Who holds what one agent uses at a time (a browser profile, a phone): the run, or the background task without one. */
+export const holderIdOf = (ctx: Pick<ToolContext, "runId" | "bridge">) => ctx.runId || (ctx.bridge?.taskId ?? "");
+
+/**
+ * The run a call answers to, whose bounds it keeps: its own, or the one that started the background task it comes from
+ * (ADR 0032, addendum of 2026-12-30). What only a run may do (record a step, wait for a person, use a person's own
+ * things) asks for `runId` instead.
+ */
+export const askedByRunOf = (ctx: { runId?: string | null; bridge?: ToolContext["bridge"] }) =>
+  ctx.runId || (ctx.bridge?.startedByRunId ?? "");
+
+/** Who is behind the run a call answers to (`askedByRunOf`): what every guard of a tool asks. */
+export const authorityOfCall = (
+  ctx: Pick<ToolContext, "orgId" | "runId" | "bridge" | "readRun"> & { db: Executor },
+): Promise<RunAuthority> =>
+  ctx.readRun ? authorityOfRun(ctx.db, ctx.readRun) : runAuthorityById(ctx.db, ctx.orgId, askedByRunOf(ctx));
+
+/** The agent of a call, as the reader and maker of files, with the run the call answers to (`askedByRunOf`). */
+export const fileActorOf = (ctx: ToolContext): Extract<ArtifactActor, { type: "agent" }> => ({
+  type: "agent",
+  agentId: ctx.agentId,
+  channelId: ctx.channelId,
+  threadId: replyThreadOf(ctx),
+  runId: askedByRunOf(ctx) || null,
+  ...(ctx.runId ? {} : { offRun: true }),
+});
+
 /**
  * Allowed transitions of `agent_runs.status` (docs/adr/0008-agent-runs.md):
  * `queued → running → ((waiting_approval | waiting_input) → running)* → done | failed`,
@@ -338,10 +367,12 @@ export interface CliFailure {
  */
 const REFUSED_START = /\brefus(?:e|es|ing) to start\b/i;
 /**
- * A CLI's sandbox that didn't start on its computer, before the model was asked: bubblewrap's `bwrap: …`, or Grok
- * Build's own "Sandbox initialization failed: …" / "Platform not supported: …" (no Landlock or Seatbelt there).
+ * A CLI's sandbox that didn't start on its computer, before the model was asked: bubblewrap's `bwrap: …`, Grok Build's
+ * own "Sandbox initialization failed: …" / "Platform not supported: …" (no Landlock or Seatbelt there), or Cursor's
+ * "Sandbox is not available on this system…" / "Sandbox requires macOS or Linux".
  */
-const SANDBOX_FAILED = /\bbwrap: |\bsandbox initialization failed\b|\bplatform not supported\b/i;
+const SANDBOX_FAILED =
+  /\bbwrap: |\bsandbox initialization failed\b|\bplatform not supported\b|\bsandbox is not available on this system\b|\bsandbox requires macos or linux\b/i;
 
 /**
  * A CLI that refused to start on its computer, or whose sandbox didn't: every retry fails the same way until someone
@@ -579,6 +610,12 @@ export const actedSql = sql<boolean>`exists (select 1 from ${agentRunSteps} wher
 export const wentOnSql = (runId: SQL) =>
   sql`exists (select 1 from ${agentRunSteps} go where go.run_id = ${runId} and go.kind = 'context'
     and go.data->>'continuedRunId' is not null)`;
+
+/**
+ * On a run's `context` step: the run whose conversation it was given to start from (`continuedTranscript`), or that left
+ * it words of its own (why it took a request of this one back).
+ */
+export const CARRIES_ON = "carriesOn";
 
 /**
  * The stable code (and params) of a run's stored `error`, for the app to

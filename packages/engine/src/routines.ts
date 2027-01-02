@@ -13,6 +13,7 @@ import {
   ne,
   or,
   rowsOf,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -39,6 +40,7 @@ import { UUID } from "./authority";
 import { brainOf } from "./brain-settings";
 import { BRAIN_PLAN_NAMES, type BrainKind, isComputerBrain } from "./brains/types";
 import { caches, type TtlCache } from "./cache";
+import { closedToRun } from "./calls/asked";
 import { canceledBy } from "./cancel";
 import { requireChannelAccess } from "./channels";
 import {
@@ -59,7 +61,7 @@ import { cronOccurrences, nextCronTime, zonedTimeForward } from "./cron";
 import { requireWidget, viewerOf, widgetRights } from "./dashboards/access";
 import { isWidgetChangeRun, widgetFiring, widgetRunStarting } from "./dashboards/refresh-fire";
 import { widgetChangeOf, widgetRoutineGone, widgetRoutineHeld } from "./dashboards/refresh-ledger";
-import { openDm } from "./dms";
+import { openDm, personAgentDmKey } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishListChanged, publishMessageCreated, publishRoutineRuns, publishUserEvent } from "./events";
 import {
@@ -69,6 +71,7 @@ import {
   githubFilterOf,
   isGitHubPrEvent,
   normalizeGitHubFilter,
+  requireGitHubFor,
 } from "./git/github-routines";
 import { releaseRoutineEmails } from "./mail/inbound";
 import {
@@ -89,6 +92,7 @@ import { maySql } from "./permissions";
 import { requireContact } from "./person-blocks";
 import { firstIn, productEvent } from "./product-events";
 import { isRightHand, thinkingAgent } from "./right-hand";
+import { startedByTime } from "./right-hand-reach";
 import {
   type RoutineAccess,
   type RoutineBrief,
@@ -506,6 +510,11 @@ export interface RoutineInput {
   model?: string | null;
   /** Its creator's wish to be told on their outside chat too (`takeToldThere`): their own words to the right hand. */
   toldThere?: ToldThere | null;
+  /**
+   * Its text is its creator's own words (`routines.own_words`): typed by them, or asked of the right hand themselves.
+   * Left out: nobody says so.
+   */
+  ownWords?: boolean;
 }
 
 export type RoutineTriggerInput =
@@ -1855,7 +1864,7 @@ export async function createRoutine(
   if (!input.paused && startsRuns(trigger.triggerType, input.target)) await checkRoutineCap(db, orgId, agent.id);
   if (input.trigger.type === "email") await checkWatchable(db, orgId, agent.id, input.trigger.accountId, actorId);
   if (input.trigger.type === "connector") await checkConnectorTrigger(db, orgId, agent.id, input.trigger, actorId);
-  if (trigger.eventFilter) await checkGitHubFilter(db, orgId, agent.id, githubFilterOf(trigger.eventFilter));
+  if (trigger.eventFilter) await checkGitHubFilter(db, orgId, agent.id, githubFilterOf(trigger.eventFilter), actorId);
   if (trigger.event === "telegram.message") await checkTelegramTrigger(db, orgId, agent.id, actorId);
   const hooks = input.trigger.type === "webhook" || input.trigger.type === "connector" ? hooksOf(deps) : null;
   const ownActions = ownActionsOf(input.ownActions ?? []);
@@ -1878,6 +1887,7 @@ export async function createRoutine(
       report: routineReportOf(input.report),
       ownActions,
       model,
+      ownWords: input.ownWords === true,
       createdByUserId: actorId,
     })
     .returning();
@@ -1955,7 +1965,7 @@ async function connectorRefusal(
   connectionId: string,
 ) {
   const [connection] = await db
-    .select({ ownerUserId: schema.connectorConnections.ownerUserId })
+    .select()
     .from(schema.connectorConnections)
     .where(and(eq(schema.connectorConnections.id, connectionId), eq(schema.connectorConnections.orgId, row.orgId)));
   return connection ? connectorNotYours(db, row.orgId, connection, row.createdByUserId) : null;
@@ -2009,18 +2019,22 @@ export async function listRoutines(db: Database, actorId: string, orgId: string,
  * reaches); and, of an agent that answers them, those reporting where they may know of it. A routine's name often
  * repeats what was asked for, so one reporting to a direct conversation or a private channel is known only to the people
  * in it, as its instructions are (ADR 0053 §9). A private agent's routines stay hidden from who merely holds "Criar
- * rotinas" or "Editar qualquer agente" (ADR 0085 addendum of 2026-11-17).
+ * rotinas" or "Editar qualquer agente" (ADR 0085 addendum of 2026-11-17). `runId`: the agent's run that reads for them,
+ * which may know of fewer (`routinesOpenTo`).
  */
 export async function routineSeer(
   db: Database,
   orgId: string,
   viewerId: string,
-): Promise<(r: Pick<RoutineRow, "agentId" | "createdByUserId" | "target">) => boolean> {
-  const [{ answers, manages }, conversations] = await Promise.all([
+  runId?: string,
+): Promise<(r: RoutinePlace) => boolean> {
+  const [{ answers, manages }, conversations, open] = await Promise.all([
     seerAgents(db, orgId, viewerId),
     openConversations(db, orgId, viewerId),
+    routinesOpenTo(db, orgId, runId),
   ]);
   return (r) => {
+    if (!open(r)) return false;
     if (r.createdByUserId === viewerId || manages.has(r.agentId)) return true;
     if (!answers.has(r.agentId)) return false;
     const target = r.target as unknown as RoutineTarget;
@@ -2028,6 +2042,26 @@ export async function routineSeer(
     if (target.type === "dm") return false;
     const channelId = conversationOf(target);
     return !channelId || conversations.has(channelId);
+  };
+}
+
+type RoutinePlace = Pick<RoutineRow, "agentId" | "createdByUserId" | "target">;
+
+/** Whether a run may know of a routine or reminder: not of one that reports in a conversation closed to it (`closedToRun`). */
+export async function routinesOpenTo(db: Database, orgId: string, runId: string | null | undefined) {
+  const closed = await closedToRun(db, orgId, runId);
+  const dms = closed.length
+    ? await db
+        .select({ key: channels.dmKey })
+        .from(channels)
+        .where(and(eq(channels.orgId, orgId), inArray(channels.id, closed), isNotNull(channels.dmKey)))
+    : [];
+  return (r: RoutinePlace) => {
+    const target = r.target as unknown as RoutineTarget;
+    if (target.type === "dm")
+      return !r.createdByUserId || !dms.some((d) => d.key === personAgentDmKey(r.createdByUserId ?? "", r.agentId));
+    const channelId = conversationOf(target);
+    return !channelId || !closed.includes(channelId);
   };
 }
 
@@ -2097,12 +2131,12 @@ const seerRows = (db: Database, orgId: string) =>
  * no person check here, the caller is an agent of the org and filters what it
  * may show (audiences, private conversations). Optionally one agent's only.
  * With `viewerId` (the person behind the run), the routines, prompts and run records that person sees in Settings ›
- * Rotinas.
+ * Rotinas; with `runId`, those the run may know of (`routineSeer`).
  */
 export async function listOrgRoutines(
   db: Database,
   orgId: string,
-  options: { agentId?: string; viewerId?: string | null } = {},
+  options: { agentId?: string; viewerId?: string | null; runId?: string } = {},
 ) {
   const rows = await db
     .select()
@@ -2115,7 +2149,7 @@ export async function listOrgRoutines(
       ),
     )
     .orderBy(routines.createdAt);
-  const sees = options.viewerId ? await routineSeer(db, orgId, options.viewerId) : null;
+  const sees = options.viewerId ? await routineSeer(db, orgId, options.viewerId, options.runId) : null;
   return views(db, sees ? rows.filter(sees) : rows, options.viewerId ?? null, undefined, { model: true });
 }
 
@@ -2136,7 +2170,7 @@ async function requireManagedRoutine(db: Database, actorId: string, orgId: strin
 }
 
 /** Edit: its creator, or who manages the agent's routines (`managesRoutinesOf`, ADR 0085 addendum of 2026-11-17). */
-async function requireRoutineEditor(db: Database, actorId: string, orgId: string, routine: RoutineRow) {
+export async function requireRoutineEditor(db: Database, actorId: string, orgId: string, routine: RoutineRow) {
   const membership = await requirePermission(db, actorId, orgId, "read");
   const target = targetOf(routine);
   if (target.type === "widget") await requireWidget(db, actorId, orgId, target.widgetId, "edit");
@@ -2232,6 +2266,22 @@ export interface RoutinePatch {
    * on the one they turned off, and never makes one.
    */
   toldThere?: ToldThere | boolean;
+  /** As in `RoutineInput`, of what this changes. `kept`: theirs, but it never makes text with anyone else's all theirs. */
+  ownWords?: boolean | "kept";
+}
+
+/**
+ * Whether a changed routine's text is still its creator's own (`routines.own_words`), for the statement that writes the
+ * change: it reads the row as it is then, not as it was before a change made meanwhile. Not in the creator's own words,
+ * a change ends it when it is to the instructions or where it reports: the run reads what was said there. What starts it
+ * is each run's to judge (`startedByTime`), and a run on its creator's own words reads no name (`RoutineBrief.ownWords`).
+ */
+function ownWordsAfter(actorId: string, patch: RoutinePatch, set: Partial<typeof routines.$inferInsert>): SQL {
+  const theirs = patch.ownWords ? sql`${routines.createdByUserId} is not distinct from ${actorId}` : sql`false`;
+  const reworded = set.prompt === undefined ? sql`false` : ne(routines.prompt, set.prompt);
+  const others = or(reworded, patch.target === undefined ? undefined : ne(routines.target, set.target ?? {}));
+  const again = patch.ownWords === true ? sql`(${theirs} and ${reworded})` : sql`false`;
+  return sql`(${routines.ownWords} and (${theirs} or not (${others}))) or ${again}`;
 }
 
 /**
@@ -2274,7 +2324,9 @@ export async function updateRoutine(
   }
   const agent = await getAgent(db, orgId, agentId);
   // Pausing needs nothing of its agent: an archived agent's routine can still be switched off.
-  const pausing = patch.active === false && Object.entries(patch).every(([k, v]) => k === "active" || v === undefined);
+  const pausing =
+    patch.active === false &&
+    Object.entries(patch).every(([k, v]) => k === "active" || k === "ownWords" || v === undefined);
   if (!agent || (agent.archivedAt && !pausing)) throw new NotFoundError("Agent not found");
   if (set.agentId && !canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId)))
     throw await audienceError(db, agent, actorId);
@@ -2353,7 +2405,11 @@ export async function updateRoutine(
   // A GitHub routine's repositories must be its agent's.
   const eventFilter = patch.trigger !== undefined ? set.eventFilter : current.eventFilter;
   if (eventFilter && (patch.trigger !== undefined || set.agentId)) {
-    await checkGitHubFilter(db, orgId, agentId, githubFilterOf(eventFilter));
+    await checkGitHubFilter(db, orgId, agentId, githubFilterOf(eventFilter), current.createdByUserId);
+    // What it waits for on the team's GitHub is chosen by who GitHub is for, whoever made the routine.
+    if (patch.trigger !== undefined) await requireGitHubFor(db, orgId, actorId);
+  } else if (eventFilter && patch.active === true) {
+    await requireGitHubFor(db, orgId, current.createdByUserId);
   }
   const event = patch.trigger !== undefined ? set.event : current.event;
   requireHearingsOwner(actorId, current, { event, target });
@@ -2428,7 +2484,12 @@ export async function updateRoutine(
   const row = await db.transaction(async (tx) => {
     const [updated] = await tx
       .update(routines)
-      .set({ ...set, ...(patch.active === false ? { pausedReason: pausedByThem() } : {}), updatedAt: new Date() })
+      .set({
+        ...set,
+        ownWords: ownWordsAfter(actorId, patch, set),
+        ...(patch.active === false ? { pausedReason: pausedByThem() } : {}),
+        updatedAt: new Date(),
+      })
       .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
       .returning();
     if (!updated) throw new NotFoundError("Routine not found");
@@ -2468,7 +2529,8 @@ export async function updateRoutine(
       row,
       patch.trigger?.type === "webhook"
         ? { methods: patch.trigger.methods, groupBy: patch.trigger.groupBy, trusted: patch.trigger.trusted }
-        : { methods: DEFAULT_HOOK_METHODS },
+        : // Its mark was for the workspace's own calls, not for what an app now sends to the same address.
+          { methods: DEFAULT_HOOK_METHODS, ...(connectorTrigger && !hadConnector ? { trusted: false } : {}) },
     );
   if (connectorTrigger || hadConnector) await syncConnector(deps, row, connectorTrigger);
   // Pausing also stops its work in progress (§6.7); resuming clears why it paused itself.
@@ -2479,6 +2541,7 @@ export async function updateRoutine(
     await wakeHeldRuns(deps, row.id);
   }
   if (row.triggerType !== current.triggerType) await endAiWait(deps, row);
+  if (row.ownWords !== current.ownWords) changed.push("ownWords");
   const before: Record<string, unknown> = {};
   const after: Record<string, unknown> = {};
   for (const key of changed) {
@@ -2582,6 +2645,7 @@ export async function duplicateRoutine(
       nextRunAt: null,
       pausedReason: null,
       failuresInRow: 0,
+      ownWords: current.ownWords && current.createdByUserId === actorId,
       createdByUserId: actorId,
     })
     .returning();
@@ -2837,7 +2901,7 @@ export async function handRoutinesTo(
         if (r.createdByUserId && !canTalkTo(to, r.createdByUserId, await speakerFor(tx, orgId, r.createdByUserId)))
           throw new ForbiddenError("Its creator can't talk to that agent");
         await checkTarget(tx, orgId, toId, target, r.createdByUserId);
-        if (r.eventFilter) await checkGitHubFilter(tx, orgId, toId, githubFilterOf(r.eventFilter));
+        if (r.eventFilter) await checkGitHubFilter(tx, orgId, toId, githubFilterOf(r.eventFilter), r.createdByUserId);
         if (r.event === "telegram.message") await checkTelegramTrigger(tx, orgId, toId, r.createdByUserId);
         const watch = watched.get(r.id);
         if (watch) await checkWatchable(tx, orgId, toId, watch.accountId, r.createdByUserId);
@@ -3389,6 +3453,9 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
     ...(inbound ? { inbound: true as const } : {}),
+    ...(isRightHand(agent) && routine.ownWords && startedByTime(routine.triggerType, run.event)
+      ? { ownWords: true as const }
+      : {}),
     dueAt: slotOf(run).toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
@@ -3506,7 +3573,8 @@ export async function continueRoutineUsagePause(
 /**
  * Take over (§6.2): an admin or the agent's owner becomes the routine's creator (the one it reports
  * for and who hears about it), after the same checks as creating it: they can talk to the agent and
- * post where it reports. Why it paused itself is cleared; resuming stays a separate choice.
+ * post where it reports, and GitHub is for them when it waits on pull requests. Why it paused itself is cleared;
+ * resuming stays a separate choice.
  */
 export async function takeOverRoutine(
   deps: RoutineDeps,
@@ -3530,6 +3598,7 @@ export async function takeOverRoutine(
       "routine.take_over_no_access",
     );
   }
+  if (current.eventFilter) await requireGitHubFor(db, orgId, actorId);
   // The new creator has different access. Never reuse the preceding creator's script or its cursor.
   const row = await db.transaction(async (tx) => {
     const [updated] = await tx
@@ -3541,6 +3610,8 @@ export async function takeOverRoutine(
         ...(current.createdByUserId !== actorId
           ? { scriptAskedAt: null, target: withToldThere(current.target, null) }
           : {}),
+        // Whose it is as this is written: another person may have taken it over since it was read.
+        ownWords: sql`${routines.ownWords} and ${routines.createdByUserId} is not distinct from ${actorId}`,
       })
       .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
       .returning();
@@ -3621,6 +3692,8 @@ export async function createReminder(
     report?: RoutineReport;
     /** As in `RoutineInput`; only for a reminder of the person's own. */
     toldThere?: ToldThere | null;
+    /** As in `RoutineInput`. */
+    ownWords?: boolean;
   },
 ): Promise<ReminderView> {
   const { db } = deps;
@@ -3663,6 +3736,7 @@ export async function createReminder(
       timezone: input.timezone,
       description: input.description,
       nextRunAt: input.at,
+      ownWords: input.ownWords === true,
       createdByUserId: requesterId,
     })
     .returning();
@@ -3718,8 +3792,8 @@ export async function calendarReminders(
   });
 }
 
-/** The person's pending reminders (created by them), soonest first. */
-export async function listReminders(db: Database, requesterId: string, orgId: string) {
+/** The person's pending reminders (created by them), soonest first; those `runId` may know of (`routinesOpenTo`). */
+export async function listReminders(db: Database, requesterId: string, orgId: string, runId?: string) {
   const rows = await db
     .select()
     .from(routines)
@@ -3733,7 +3807,7 @@ export async function listReminders(db: Database, requesterId: string, orgId: st
     )
     .orderBy(routines.nextRunAt)
     .limit(50);
-  return rows.map(reminderView);
+  return rows.filter(await routinesOpenTo(db, orgId, runId)).map(reminderView);
 }
 
 /**

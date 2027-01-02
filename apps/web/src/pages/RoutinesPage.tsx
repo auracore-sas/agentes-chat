@@ -1449,7 +1449,7 @@ function RoutineDetails({
                         </small>
                       </span>
                       {a.canCancel && (
-                        <span className="ac-acts ac-captop">
+                        <span className="ac-acts">
                           <CancelAhead id={a.id} />
                         </span>
                       )}
@@ -2120,7 +2120,7 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
             {t("routines.webhook.addressHelp")}
           </InfoHint>
         </span>
-        <CommandBlock command={data.url} copied={t("routines.webhook.copied")} />
+        <CommandBlock secret command={data.url} copied={t("routines.webhook.copied")} />
         {asking === "address" ? (
           <HookQuestion
             text={t("routines.webhook.replaceBody")}
@@ -2151,7 +2151,7 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
               <Icon name="key" size={14} />
               <span>{t("routines.webhook.secretOnce")}</span>
             </p>
-            <CommandBlock command={secret} copied={t("routines.webhook.secretCopied")} />
+            <CommandBlock secret command={secret} copied={t("routines.webhook.secretCopied")} />
           </>
         )}
         {asking === "secret" || asking === "unsign" ? (
@@ -2199,6 +2199,7 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
       <div className="routine-hook__part">
         <span className="ac-field__label">{t("routines.webhook.example")}</span>
         <CommandBlock
+          secret
           command={hookCurl(
             data.url,
             data.signed ? (secret ?? t("routines.webhook.secretPlaceholder")) : null,

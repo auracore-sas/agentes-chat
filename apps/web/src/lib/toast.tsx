@@ -1,6 +1,7 @@
 import { splitAtNames } from "@agenteschat/client/lib/text";
-import { type AgentAppearance, codeAndBold, Icon, type IconName } from "@agenteschat/ui";
+import { type AgentAppearance, codeAndBold, Icon, type IconName, useFootRoom } from "@agenteschat/ui";
 import {
+  type CSSProperties,
   createContext,
   type ReactNode,
   useCallback,
@@ -14,6 +15,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AgentWho, PersonWho } from "@/components/AgentAvatar";
+import { sealed } from "./sealed";
 
 /**
  * Minimal toasts in the design language (glass, overlay shadow, icon + words, the tone's soft glow from the right).
@@ -29,6 +31,8 @@ export interface Toast {
   actions?: ToastAction[];
   /** The agent the words name: its face goes before its name. */
   who?: ToastWho;
+  /** It says something of a confidential thread (`sealed`). */
+  confidential?: boolean;
   /** In place of the tone's icon. */
   icon?: IconName;
   /** Its time is up: it plays its exit (`.ac-toast[data-leaving]`, `--dur-fast`) before it goes. */
@@ -45,8 +49,8 @@ export interface ToastWho {
   person?: { image?: string | null };
 }
 
-/** Words for a toast: plain, or naming someone (`who`), drawn with their face before their name. */
-export type ToastText = string | { text: string; who: ToastWho };
+/** Words for a toast: plain, or naming someone (`who`), drawn with their face before their name, or `confidential`. */
+export type ToastText = string | ({ text: string } & Pick<Toast, "who" | "confidential">);
 
 export interface ToastAction {
   label: string;
@@ -108,7 +112,7 @@ export function createToastStore() {
         id: nextId++,
         tone,
         text,
-        ...(typeof words === "string" ? {} : { who: words.who }),
+        ...(typeof words === "string" ? {} : { who: words.who, confidential: words.confidential }),
         ...(detail ? { detail } : {}),
         ...(icon ? { icon } : {}),
         ...(actions.length > 0 ? { actions } : {}),
@@ -165,13 +169,17 @@ export function ToastProvider({
   // Stable: a toast appearing must not re-render everything that can show one.
   const value = useMemo(() => ({ show }), [show]);
   const stack = useRef<HTMLDivElement>(null);
+  const foot = useFootRoom();
   // biome-ignore lint/correctness/useExhaustiveDependencies: other toasts are other boxes to lift
   useLayoutEffect(() => {
     const el = stack.current;
     if (!el) return;
     const shown = [...el.children] as HTMLElement[];
     const lift = () => {
-      const lifts = toastLifts(shown.map((t) => t.offsetHeight));
+      // The stack's own first, as of one more toast over them all.
+      const [all, ...lifts] = toastLifts([0, ...shown.map((t) => t.offsetHeight)]);
+      el.style.setProperty("--toasts-y", `${all?.y ?? 0}px`);
+      el.style.setProperty("--toasts-n", String(all?.n ?? 0));
       for (const [i, t] of shown.entries()) {
         t.style.setProperty("--toast-y", `${lifts[i]?.y ?? 0}px`);
         t.style.setProperty("--toast-n", String(lifts[i]?.n ?? 0));
@@ -188,13 +196,19 @@ export function ToastProvider({
       {children}
       {/* In <body>, beside any side panel (also there): everything else goes inert under one, and a Desfazer must not. */}
       {createPortal(
-        <div ref={stack} className="ac-toasts" aria-live="polite">
+        <div
+          ref={stack}
+          className="ac-toasts"
+          aria-live="polite"
+          style={{ "--foot-room": `${foot}px` } as CSSProperties}
+        >
           {toasts.map((toast) => (
             <div
               key={toast.id}
               className={`ac-toast ac-toast--${toast.tone}`}
               role={toast.tone === "error" ? "alert" : "status"}
               data-leaving={toast.leaving || undefined}
+              {...sealed(toast)}
             >
               <Icon name={toast.icon ?? TONE_ICON[toast.tone]} />
               {/* Actions that don't fit beside the words go under them, the × stays beside the first line. */}

@@ -336,6 +336,8 @@ function ConnectStep({
               autoComplete="off"
               data-1p-ignore
               data-lpignore="true"
+              // It holds the database's password: no agent told what is on this page is given it.
+              data-private=""
               spellCheck={false}
               value={url}
               placeholder={t("database.urlPlaceholder")}
@@ -875,12 +877,14 @@ function AgentRules({
               <span className="mail-list__status" role="status">
                 {copied && (
                   <span className="mail-list__clear small muted">
-                    {t("database.copy.done", {
-                      names: others
-                        .filter((a) => copied.ids.includes(a.id))
-                        .map((a) => a.name)
-                        .join(", "),
-                    })}
+                    <span>
+                      {t("database.copy.done", {
+                        names: others
+                          .filter((a) => copied.ids.includes(a.id))
+                          .map((a) => a.name)
+                          .join(", "),
+                      })}
+                    </span>
                     <Button
                       type="button"
                       size="sm"

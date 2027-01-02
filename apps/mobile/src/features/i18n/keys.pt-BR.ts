@@ -138,6 +138,15 @@ export const featureKeysPtBR = {
     allWorkspaces: "Ver todos",
     unreadElsewhere: "Não lidas em outros workspaces",
   },
+  /** A large screen's two columns (the iPhone Duo open, a tablet): the app's places on the left, the open page beside. */
+  columns: {
+    /** The divider between the two, for a screen reader, and what a tap on it does next. */
+    width: "Largura da lista",
+    show: "Mostrar a lista",
+    hide: "Esconder a lista",
+    /** The page beside the list while nothing is open. */
+    empty: "O que você abrir aparece aqui.",
+  },
   home: {
     greeting: {
       morning: "Bom dia, {{name}}",
@@ -248,8 +257,6 @@ export const featureKeysPtBR = {
     },
     /** Under Recentes' first rows: the whole list. */
     seeAll: "Ver todas as conversas",
-    /** On a large screen (the iPhone Duo open), where the open chat stands beside the list while there is none yet. */
-    splitEmpty: "Suas conversas abrem aqui.",
     /** A row whose field still holds words I typed and didn't send, before them. */
     draft: "Rascunho:",
     wait: {
@@ -346,17 +353,13 @@ export const featureKeysPtBR = {
     channelPersonal: "Conversa em grupo",
     channelFinePersonal: "Para um assunto, com vários agentes.",
     chatSearch: "Buscar pessoa ou agente",
-    /** The field on top of the New sheet, as a new message's: whom it is for. */
-    to: "Para:",
     people: "Pessoas",
     search: "Pessoa ou agente",
     create: "Criar",
-    routineHint: "Um agente faz sozinho, no horário",
     wikiPage: "Página na wiki",
     event: "Evento",
     /** The strip of people and agents under what there is to start. */
     talk: "Conversar com alguém",
-    inviteHint: "Por e-mail ou link",
     agent: {
       question: "O que esse agente vai fazer?",
     },
@@ -375,7 +378,6 @@ export const featureKeysPtBR = {
   /** The line over the tab bar that goes with you while an agent does long work or waits on you. */
   along: {
     agent: "Um agente",
-    waits: "{{name}} · esperando você",
     on: "{{name}} · {{what}}",
     working: "{{name}} está trabalhando",
     more: "+{{count}}",
@@ -386,13 +388,13 @@ export const featureKeysPtBR = {
     to: "Para quem",
     line: "Escreva algo, se quiser",
     send: "Enviar para {{name}}",
-    pick: "Escolha um agente",
+    pick: "Escolha um destino",
     more: "+{{count}}",
     firstTen: "Vão os {{count}} primeiros nesta mensagem.",
     waiting: "Recebendo…",
     nothing: "Nada para compartilhar",
     nothingHint: "Abra o que quer mandar e toque em Compartilhar.",
-    noneTakes: "Nenhum agente daqui recebe mensagens suas",
+    noneTakes: "Ninguém daqui recebe mensagens suas",
     noAgents: "Nenhum agente ainda",
     noAgentsHint: "Crie um e ele aparece aqui, pronto para receber.",
     createAgent: "Criar agente",
@@ -492,8 +494,6 @@ export const featureKeysPtBR = {
     question: {
       own: "Responder do meu jeito",
       placeholder: "Sua resposta",
-      answered: "{{name}} respondeu: {{answer}}",
-      answeredByYou: "Você respondeu: {{answer}}",
       taken: "Esta pergunta já foi respondida ou encerrada.",
       closed: "Encerrada sem resposta.",
     },
@@ -886,8 +886,6 @@ export const featureKeysPtBR = {
   },
   agents: {
     title: "Agentes",
-    /** On a large screen (the iPhone Duo open), where an agent's page stands beside the list while the team has none. */
-    splitEmpty: "As páginas dos seus agentes abrem aqui.",
     subtitle_one: "{{count}} na equipe · {{working}} trabalhando",
     subtitle_other: "{{count}} na equipe · {{working}} trabalhando",
     free: "Livre",
@@ -1165,7 +1163,6 @@ export const featureKeysPtBR = {
     title: "Buscar",
     short: "Buscar",
     recent: "Recentes",
-    placeholder: "Buscar pessoas, agentes, mensagens",
     actions: "Ações",
     /** The workspace's people whose name or handle has the words; a tap opens the DM with them. */
     people: "Pessoas",
@@ -1321,20 +1318,15 @@ export const featureKeysPtBR = {
     liveActivity: "Agentes na ilha",
     liveActivityHint:
       "Quando um agente trabalha no que você pediu, ele aparece em cima da tela, em qualquer app, e na tela bloqueada. Com o app fechado, precisa do iOS 17.2 ou mais novo.",
+    siri: "Ligar pela Siri",
+    siriHint:
+      "Diga “ligar para a Iris no agentes”, no carro ou com o celular no bolso. Vale para seus agentes e seu time.",
     version: "agentes.chat · versão {{version}}",
     edit: "Editar",
     status: "Status",
-    workspace: "Workspace",
     help: "Ajuda",
     helpCenter: "Central de ajuda",
     whatsNew: "Novidades",
-    workspaceMore_one: "Mais {{count}}",
-    workspaceMore_other: "Mais {{count}}",
-    workspaceMoreElsewhere_one: "Mais {{count}}, em outro servidor",
-    workspaceMoreElsewhere_other: "Mais {{count}}, em outro servidor",
-    workspaceMoreServers_one: "Mais {{count}}, em outros servidores",
-    workspaceMoreServers_other: "Mais {{count}}, em outros servidores",
-    work: "Trabalho",
     dashboards: "Painéis",
     agentStyle: "Como os agentes falam",
     workspaces: "Workspaces",
@@ -1355,6 +1347,10 @@ export const featureKeysPtBR = {
     teamServerLeadShort: "O mesmo que você abre no navegador.",
     /** A tela do servidor da equipe: a pergunta é o título, em duas linhas, na régua do login. */
     teamServerQuestion: "Qual é o endereço do servidor?",
+    twoStep: {
+      noApp: "Nenhum app autenticador encontrado. Copie a chave para o seu.",
+      share: "Guardar em outro lugar",
+    },
     computerSignIn: {
       title: "Entrar em um computador",
       stepOpen: "No computador, abra {{server}}.",
@@ -1552,7 +1548,6 @@ export const featureKeysPtBR = {
   },
   drive: {
     title: "Drive",
-    search: "Buscar no Drive",
     type: {
       all: "Tudo",
       documents: "Docs",
@@ -2575,6 +2570,23 @@ export const featureKeysPtBR = {
     deleteAlert: "Todos passam a só ler. Dá para restaurar por 7 dias.",
     deleteAction: "Apagar",
     deleteIntro: "{{name}} fica só para leitura para todos agora e é apagado de vez em 7 dias.",
+    plan: {
+      name: "Seu plano",
+      renews: "Pago até {{date}}, depois renova por {{price}}.",
+      renewsThen: "Pago até {{date}}, depois renova.",
+      ends: "Pago até {{date}}. Não renova.",
+      unknown: "Continua renovando, a não ser que você tenha cancelado ou que o último pagamento tenha falhado.",
+      late: "O último pagamento não passou, então ele termina com este workspace.",
+      lateMove: "O último pagamento não passou. Ele termina com este workspace se você não mover antes.",
+      onWeb: "Você cancela a renovação no\u00a0site.",
+      move: "Mover plano para {{name}}",
+      short: {
+        renews: "Seu plano está pago até {{date}} e renova.",
+        ends: "Seu plano está pago até {{date}} e não renova.",
+        unknown: "Seu plano ainda pode renovar.",
+        late: "O último pagamento do seu plano não passou. Sem ele, o plano termina.",
+      },
+    },
     holdDelete: "Segure para apagar",
     deleteFailed: "Não deu para apagar o workspace. Tente de novo.",
     holdReset: "Segure para recomeçar",
@@ -2935,7 +2947,7 @@ export const featureKeysPtBR = {
       tooManyPeople: "Escolha no máximo 500 pessoas.",
       tooManyAgents: "Escolha no máximo 200 agentes.",
       sentence: {
-        none: "Nenhum agente usa ainda.",
+        none: "Nenhum agente escolhido ainda.",
         personalAll: "Seus agentes usam quando você pede.",
         everyAgent: "Todos os agentes",
         personal_one: "{{agents}} usa quando você pede.",
@@ -3020,7 +3032,7 @@ export const featureKeysPtBR = {
       screenChoose: "Para escolher o que aparece, toque e segure o widget e toque em Editar Widget.",
       screenLatest: "Este iPhone mostra o último widget que você permitiu.",
       screenAndroid:
-        "Toque e segure um espaço vazio na tela inicial. Toque em Widgets, procure agentes e escolha seu widget.",
+        "Toque e segure um espaço vazio na tela inicial. Toque em Widgets, procure agentes e adicione o widget. Para escolher o que aparece, toque e segure o widget e abra as configurações dele.",
     },
     example: {
       stats1: "Visitantes",
@@ -3132,7 +3144,7 @@ export const featureKeysPtBR = {
     },
     threads: {
       title: "Cada assunto na sua própria conversa",
-      text: "Segure uma mensagem para responder em thread ou transformar em missão.",
+      text: "Siga uma thread ou seja mencionado em uma, e ela aparece aqui.",
       action: "Ir para as conversas",
     },
     chats: {
@@ -3461,8 +3473,7 @@ export const featureKeysPtBR = {
     orderSub: "No limite, os agentes passam para a próxima conta.",
     orderGroup: "{{plan}} · {{computer}}",
     keyFallback: "Continuar com a chave de API quando todos os planos estiverem no limite",
-    keyFallbackHint:
-      "Depois da última conta, os agentes seguem pela chave de API do workspace, que cobra por uso. Missões nunca passam para a chave.",
+    keyFallbackHint: "Depois da última conta, os agentes seguem pela chave de API do workspace, que cobra por uso.",
     keyFallbackLocked: "Só um admin muda isto.",
     limits: "Limites",
     usage: "Uso por agente",
@@ -3575,6 +3586,10 @@ export const featureKeysPtBR = {
       savedMonday: "{{name}} guardou na segunda",
       now: "agora",
     },
+  },
+  car: {
+    unsentTitle: "Sua resposta para {{name}} não saiu",
+    unsentText: "Toque para abrir a conversa e enviar.",
   },
   phoneCall: {
     call: "Ligar",

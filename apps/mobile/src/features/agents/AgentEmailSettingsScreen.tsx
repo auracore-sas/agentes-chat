@@ -6,6 +6,7 @@ import {
   useAgentEmailMutations,
   useAgentEmailSettings,
 } from "@agenteschat/client";
+import { shownEmailState } from "@agenteschat/client/lib/agent-email";
 import { approvalsLevelOf } from "@agenteschat/client/lib/approvals-level";
 import { editsAgent } from "@agenteschat/client/lib/audience";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
@@ -16,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, GroupedTextField, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
+import { usePlanHold } from "../ai/parts";
 import { Problem } from "../connectors/Problem";
 import { useFailed } from "../routines/hooks";
 import { Gap, SettingsPage } from "../settings/parts";
@@ -40,6 +42,7 @@ export const openAgentEmailSettings = (id: string) =>
 export function AgentEmailSettingsScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
+  const held = usePlanHold(orgId, org) !== null;
   const failed = useFailed();
   const dir = useDirectory();
   const agent = dir.agentById.get(id);
@@ -92,7 +95,7 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
               labelLines={2}
               sub={
                 shown.enabled && (shown.state === "creating" || shown.state === "failed")
-                  ? t(`agentEmail.${shown.state}.text`)
+                  ? t(`agentEmail.${shownEmailState(shown.state, held)}.text`)
                   : (shown.address ?? agent.email?.address ?? "")
               }
               subLines={0}
@@ -186,10 +189,10 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
   );
 }
 
-/** What stands under its emails, which opens to be changed unless the workspace uses one for every agent. */
+/** What stands under its emails, which opens to be changed. */
 function SignatureRow({
   agent,
-  signature: { own, used, locked },
+  signature: { own, used },
 }: {
   agent: Agent;
   signature: NonNullable<AgentEmailSettings["signature"]>;
@@ -204,15 +207,14 @@ function SignatureRow({
           icon="pen"
           label={t("agentEmail.signature.title")}
           sub={
-            locked
-              ? t("agentEmail.signature.locked")
-              : used.kind === "made"
-                ? madeFor(t, agent.name)
-                : t(own ? `agentEmail.signature.${used.kind}` : "agentEmail.signature.workspaces")
+            used.kind === "made"
+              ? madeFor(t, agent.name)
+              : t(own ? `agentEmail.signature.${used.kind}` : "agentEmail.signature.workspaces")
           }
           subLines={0}
           valueLeading={<SignatureThumb of={of} agent={agent.name} signature={used} />}
-          {...(locked ? {} : { chevron: true, onPress: () => openAgentSignature(agent.id) })}
+          chevron
+          onPress={() => openAgentSignature(agent.id)}
         />
       </GroupedList>
     </>

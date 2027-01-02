@@ -1,4 +1,5 @@
 import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
+import { useToolInput } from "@agenteschat/adapters/call-time";
 import {
   and,
   type Database,
@@ -41,6 +42,7 @@ import type { ContactOffer } from "./feedback-tools";
 import { inertLinks, pgSafeStringify } from "./format";
 import type { Judge } from "./judge";
 import { queueLiveActivityRun } from "./live-activity-queue";
+import { firstTaskOf } from "./machine-tasks";
 import { insertMessage, type Message, messageView, type PostedMessage, workRequest } from "./messages";
 import { notifyMissionApproval } from "./mission-tools";
 import { notifyQuestion } from "./notification-producers";
@@ -69,7 +71,7 @@ import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, to
 import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } from "./tools/directory";
 import {
   type Approval,
-  emailLine,
+  emailOnCard,
   type InvokeResult,
   isSensitive,
   TASK_CANT_ASK,
@@ -273,6 +275,13 @@ const screenTool = (name: string): { tool: string; screen: TrailScreen } | null 
   return null;
 };
 
+/** The call `use_tool` makes, by the name and input the model gave it; any other call as it is. */
+export const onDemandCall = <C extends { name: string; input: unknown }>(call: C): C => {
+  if (call.name.replace(HARNESS_PREFIX, "") !== ON_DEMAND_USE) return call;
+  const { named, args } = useToolInput((call.input ?? {}) as Record<string, unknown>);
+  return named ? { ...call, name: named.replace(HARNESS_PREFIX, ""), input: args } : call;
+};
+
 const withTrail = (list: BrowserTrailStep[] | undefined, more: BrowserTrailStep[]) =>
   [...(list ?? []), ...more].slice(-BROWSER_TRAIL_MAX);
 
@@ -284,10 +293,11 @@ const withTrail = (list: BrowserTrailStep[] | undefined, more: BrowserTrailStep[
  */
 export function absorbBrowserCall(
   t: ToolSideEffects,
-  call: { name: string; input: unknown },
+  asked: { name: string; input: unknown },
   failed: boolean | null,
   at = new Date(),
 ) {
+  const call = onDemandCall(asked);
   const found = screenTool(call.name);
   // A plan's steps come in its result; the profile switch is no step on the page.
   if (!found || found.tool === TRAIL_DATA[found.screen].plan || found.tool === "browser_profile") return;
@@ -732,11 +742,10 @@ export async function invokeWithChip(
   const def = target ?? listed;
   // The bridge has no turn list (`turnTools: null`): the name the model gave is the best label there.
   const givenTool = (use.input as { tool?: unknown } | undefined)?.tool;
+  const meant = onDemandCall({ name: use.name, input });
   const shownName =
     target?.name ??
-    (!listed && (use.name === ON_DEMAND_USE || use.name.endsWith("_use_tool")) && typeof givenTool === "string"
-      ? givenTool
-      : use.name);
+    (!listed && use.name.endsWith("_use_tool") && typeof givenTool === "string" ? givenTool : meant.name);
   const connector = def?.connectorLabel;
   // A short label for the UI (skill, issue, file); built-in tools only, never connector inputs.
   const builtIn = scope.turnTools !== null && !(connector || def?.connectionId);
@@ -745,11 +754,11 @@ export async function invokeWithChip(
   // The agent's browser, desktop and phones are ours on every brain (a computer brain's open names its site too, its
   // phone call the phone), and so is the computer's permission check, which only exists on the bridge: its line says
   // the command it checked. The public web's tools are ours too: a connected app's names carry its own prefix.
-  const screen = screenTool(use.name)?.tool;
+  const screen = screenTool(meant.name)?.tool;
   const own = use.name === PERMISSION_TOOL || WEB_READ_TOOLS.has(use.name);
   const prompt = use.name === PERMISSION_TOOL;
   const detail = screen
-    ? toolDetail(screen, input)
+    ? toolDetail(screen, meant.input)
     : own
       ? toolDetail(use.name, input)
       : builtIn
@@ -838,7 +847,7 @@ const codeSessionOf = async (
 
 /**
  * The tool context of an identity. A run: its row (org and agent must match).
- * A mission task (`taskId`): the task's channel and thread, no run (the
+ * A task (`taskId`): the task's channel and thread, no run (the
  * gateway records no steps), marked as the task's bridge call. `read`: the run's
  * row, when the token's check just read it.
  */
@@ -852,6 +861,7 @@ async function locate(db: Database, id: BridgeIdentity, read?: RunRow): Promise<
       );
     if (!task) throw new NotFoundError("Task not found");
     const codeSession = await codeSessionOf(db, task.orgId, task.channelId, task.agentId, { taskId: task.id });
+    const first = await firstTaskOf(db, task);
     return {
       run: null,
       ctx: {
@@ -863,7 +873,12 @@ async function locate(db: Database, id: BridgeIdentity, read?: RunRow): Promise<
         threadRootId: task.threadRootId ?? "",
         triggerMessageId: "",
         ...(codeSession ? { codeSession } : {}),
-        bridge: { machineId: id.machineId, taskId: task.id },
+        bridge: {
+          machineId: id.machineId,
+          taskId: task.id,
+          // A mission's tools keep the mission's own gates.
+          ...(task.missionId ? {} : { startedByRunId: first.runId ?? "", firstTaskId: first.id }),
+        },
       },
     };
   }
@@ -906,8 +921,9 @@ const loadedGroupsOf = (state: unknown): string[] | null => {
 
 /**
  * What a background task outside a mission (`agentTools`) leaves out of the agent's tools, neither listed nor called:
- * tools that ask a person, or that work from the run, the message or the thread a call comes from (a task has none of
- * them, and such a call would fail on an empty id).
+ * tools that ask a person, that change how the team works on what a person typed, or that work from the run, its reply,
+ * or the message or thread a call comes from (a task has none of them: such a call would fail, or promise what never
+ * comes).
  */
 const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "ask_user",
@@ -936,6 +952,57 @@ const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "remember",
   "save_how_to",
   "upload_file",
+  "ask_agent",
+  "tell_agent",
+  "release_waiting_agent",
+  "react",
+  "start_poll",
+  "propose_agent",
+  "offer_connect_ai",
+  "offer_connect_app",
+  "offer_answers",
+  "offer_install_skill",
+  "offer_invites",
+  "offer_proxy",
+  "propose_team",
+  "create_dashboard",
+  "create_widget",
+  "share_artifact",
+  "show_block",
+  "show_image",
+  "browser_ask_person",
+  "browser_profile",
+  "browser_solve",
+  "desktop_ask_person",
+  "wait_for_device",
+  "add_agent_to_channel",
+  "set_channel_lead",
+  "update_thread",
+  "create_channel",
+  "create_skill",
+  "update_skill",
+  "update_skill_from_source",
+  "change_skill_scope",
+  "set_reply_style",
+  "commit_co_author",
+  "workspace_action",
+  "ignore_usage_limit",
+  "propose_instruction_change",
+  "propose_settings_change",
+  "request_settings_change",
+  "propose_member_changes",
+  "propose_remove_agents",
+  "request_approval",
+  "request_public_link",
+  "propose_event",
+  "offer_approvals",
+  "offer_open_page",
+  "offer_voice_setup",
+  "set_team_week",
+  "send_feedback",
+  "offer_feedback",
+  "offer_contact_us",
+  "stop_outside_chat",
 ]);
 
 /**
@@ -1028,7 +1095,8 @@ export async function invokeToolForRun(
   if (run && where) await recordBridgeEffects(deps, run, where, use, outcome);
   const wait = outcome.type === "result" && !outcome.output.isError ? waitOf(outcome.output.data) : null;
   const suspend = async (pause: RunPause, r: RunRow): Promise<BridgeCallResult> => {
-    const from = { id: call.id, name: call.name, ...(id.tokenId ? { tokenId: id.tokenId } : {}) };
+    // Its result comes back under this name (`questionResult` reads it): the tool's own, never `use_tool`.
+    const from = { id: call.id, name: onDemandCall(use).name, ...(id.tokenId ? { tokenId: id.tokenId } : {}) };
     const result = await suspendRunForTool(deps, r, from, pause);
     return result.isError ? { result, code: "bridge.run_not_running" } : { result };
   };
@@ -1237,7 +1305,8 @@ export async function postPauseCards(
       : null;
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
   // The email itself stays in a room nobody opens: a question's card says whose it is, as an approval's does.
-  const email = fromEmail ? inertLinks(await emailLine(tx, run.orgId, authority)) : "";
+  const email = fromEmail ? await emailOnCard(tx, run.orgId, authority) : null;
+  const emailLine = email?.line ?? "";
   // Whoever wrote it can steer the agent's words on the card: no address in them is a link, and each text is one line
   // with nothing hidden, so none of them passes for the server's line about the email.
   const shown = (text: string) => (fromEmail ? inertLinks(stripInvisible(text)) : text);
@@ -1342,10 +1411,11 @@ export async function postPauseCards(
           )
           .returning();
     if (!question) continue;
-    const why = [email, shown(ask.why ?? "")].filter(Boolean).join("\n\n");
+    const why = [emailLine, shown(ask.why ?? "")].filter(Boolean).join("\n\n");
     const message = await card(asked, question.text, {
       ...questionCardMeta(question, why),
-      ...(email ? { emailLine: email } : {}),
+      // The line in its parts too, which the card shows apart (`questionEmailOf`).
+      ...(email && emailLine ? { emailLine, emailFrom: email.from, emailSubject: email.subject } : {}),
       ...(fromEmail ? { readOutside: true } : {}),
     });
     const [linked] = await tx

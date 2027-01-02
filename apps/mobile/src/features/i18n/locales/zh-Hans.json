@@ -120,6 +120,12 @@
     "allWorkspaces": "查看全部",
     "unreadElsewhere": "其他工作区有未读消息"
   },
+  "columns": {
+    "width": "列表宽度",
+    "show": "显示列表",
+    "hide": "隐藏列表",
+    "empty": "你打开的内容会显示在这里。"
+  },
   "home": {
     "greeting": {
       "morning": "早上好，{{name}}",
@@ -218,7 +224,6 @@
       "channels": "频道"
     },
     "seeAll": "查看所有聊天",
-    "splitEmpty": "你的聊天会在这里打开。",
     "draft": "草稿：",
     "wait": {
       "verb": {
@@ -305,15 +310,12 @@
     "channelPersonal": "群组对话",
     "channelFinePersonal": "围绕一个话题，和多个智能体一起。",
     "chatSearch": "搜索成员或智能体",
-    "to": "发给：",
     "people": "成员",
     "search": "成员或智能体",
     "create": "创建",
-    "routineHint": "智能体按计划自行完成",
     "wikiPage": "Wiki 页面",
     "event": "日程",
     "talk": "和某人聊天",
-    "inviteHint": "通过邮箱或链接",
     "agent": {
       "question": "它要做什么？"
     },
@@ -331,7 +333,6 @@
   },
   "along": {
     "agent": "一个智能体",
-    "waits": "{{name}} · 等你处理",
     "on": "{{name}} · {{what}}",
     "working": "{{name}} 正在工作",
     "more": "+{{count}}"
@@ -341,13 +342,13 @@
     "to": "发给",
     "line": "愿意的话，附上一句话",
     "send": "发送给 {{name}}",
-    "pick": "选择一个智能体",
+    "pick": "选择发送目标",
     "more": "+{{count}}",
     "firstTen": "这条消息会包含前 {{count}} 个。",
     "waiting": "正在接收…",
     "nothing": "没有可分享的内容",
     "nothingHint": "打开你想发送的内容，然后点按“分享”。",
-    "noneTakes": "这里没有智能体接收你的消息",
+    "noneTakes": "这里没有人接收你的消息",
     "noAgents": "还没有智能体",
     "noAgentsHint": "创建后会显示在这里，随时可以接收。",
     "createAgent": "创建智能体"
@@ -435,8 +436,6 @@
     "question": {
       "own": "用我自己的话回答",
       "placeholder": "你的回答",
-      "answered": "{{name}} 回答：{{answer}}",
-      "answeredByYou": "你回答：{{answer}}",
       "taken": "这个问题已被回答或已关闭。",
       "closed": "未回答即已关闭。"
     },
@@ -808,7 +807,6 @@
   },
   "agents": {
     "title": "智能体",
-    "splitEmpty": "你的智能体页面会在这里打开。",
     "subtitle_other": "团队中 {{count}} 个 · {{working}} 个工作中",
     "free": "空闲",
     "new": "新建智能体",
@@ -1000,7 +998,6 @@
     "title": "搜索",
     "short": "搜索",
     "recent": "最近",
-    "placeholder": "搜索成员、智能体、消息",
     "actions": "操作",
     "people": "成员",
     "agents": "智能体",
@@ -1145,17 +1142,14 @@
     "notificationsKindsHint": "“动态”会保留所有内容。此设置适用于此工作区，在你的所有设备上生效。",
     "liveActivity": "灵动岛中的智能体",
     "liveActivityHint": "智能体处理你交代的事情时,会显示在屏幕顶部(任何 App 中)和锁定屏幕上。App 关闭时需要 iOS 17.2 或更高版本。",
+    "siri": "用 Siri 呼叫",
+    "siriHint": "在车里或手机放在口袋里时，说“用 agentes 呼叫 Iris”。你的智能体和团队都可以呼叫。",
     "version": "agentes.chat · 版本 {{version}}",
     "edit": "编辑",
     "status": "状态",
-    "workspace": "工作区",
     "help": "帮助",
     "helpCenter": "帮助中心",
     "whatsNew": "新功能",
-    "workspaceMore_other": "还有 {{count}} 个",
-    "workspaceMoreElsewhere_other": "还有 {{count}} 个，在另一台服务器上",
-    "workspaceMoreServers_other": "还有 {{count}} 个，在其他服务器上",
-    "work": "工作",
     "dashboards": "仪表盘",
     "agentStyle": "智能体的说话方式",
     "workspaces": "工作区",
@@ -1172,6 +1166,10 @@
     "accountNoWorkspace": "还没有工作区",
     "teamServerLeadShort": "与你在浏览器中打开的相同。",
     "teamServerQuestion": "服务器的地址是什么？",
+    "twoStep": {
+      "noApp": "未找到身份验证器应用。请将密钥复制到你的应用中。",
+      "share": "保存到其他位置"
+    },
     "computerSignIn": {
       "title": "在电脑上登录",
       "stepOpen": "在电脑上打开 {{server}}。",
@@ -1373,7 +1371,6 @@
   },
   "drive": {
     "title": "Drive",
-    "search": "搜索 Drive",
     "type": {
       "all": "全部",
       "documents": "文档",
@@ -2317,6 +2314,23 @@
     "deleteAlert": "所有人立即只能查看。7 天内可以恢复。",
     "deleteAction": "删除",
     "deleteIntro": "{{name}} 会立即对所有人变为只读，并在 7 天后永久删除。",
+    "plan": {
+      "name": "你的套餐",
+      "renews": "已付费至 {{date}}，之后以 {{price}} 续费。",
+      "renewsThen": "已付费至 {{date}}，之后会续费。",
+      "ends": "已付费至 {{date}}，不会续费。",
+      "unknown": "只要你没有取消且上次付款成功，就会继续续费。",
+      "late": "上次付款未成功，它会随这个工作区一起结束。",
+      "lateMove": "上次付款未成功。如果不先移走，它会随这个工作区一起结束。",
+      "onWeb": "如需取消续费，请使用网页。",
+      "move": "把套餐移到 {{name}}",
+      "short": {
+        "renews": "你的套餐已付费至 {{date}}，之后会续费。",
+        "ends": "你的套餐已付费至 {{date}}，之后不会续费。",
+        "unknown": "你的套餐可能仍会续费。",
+        "late": "你的套餐上次付款未成功。如果仍未付款，套餐就会结束。"
+      }
+    },
     "holdDelete": "长按以删除",
     "deleteFailed": "无法删除工作区，请重试。",
     "holdReset": "长按以重置",
@@ -2663,7 +2677,7 @@
       "tooManyPeople": "最多选择 500 名成员。",
       "tooManyAgents": "最多选择 200 个智能体。",
       "sentence": {
-        "none": "还没有智能体使用它。",
+        "none": "还没有选择智能体。",
         "personalAll": "你提出要求时，你的智能体会使用它。",
         "everyAgent": "所有智能体",
         "personal_other": "你提出要求时，{{agents}} 会使用它。",
@@ -2738,7 +2752,7 @@
       "screenIos": "长按主屏幕上的空白处。轻点“编辑”，然后轻点“添加小组件”，或轻点“+”。搜索 agentes 并添加小组件。",
       "screenChoose": "如需选择显示的内容，请长按小组件，然后轻点“编辑小组件”。",
       "screenLatest": "此 iPhone 会显示你最近允许的小组件。",
-      "screenAndroid": "长按主屏幕上的空白处。点按“小组件”，搜索 agentes，然后选择你的小组件。"
+      "screenAndroid": "长按主屏幕上的空白处。点按“小组件”，搜索 agentes 并添加小组件。如需选择显示的内容，请长按小组件，然后打开其设置。"
     },
     "example": {
       "stats1": "访客",
@@ -2846,7 +2860,7 @@
     },
     "threads": {
       "title": "每个话题都有自己的对话",
-      "text": "长按一条消息，可在话题中回复，或把它转为专项任务。",
+      "text": "关注一个话题，或在话题中被提及，它就会显示在这里。",
       "action": "前往聊天"
     },
     "chats": {
@@ -3154,7 +3168,7 @@
     "orderSub": "达到限额时,智能体会换用下一个账号继续。",
     "orderGroup": "{{plan}} · {{computer}}",
     "keyFallback": "所有套餐都达到限额时,改用 API 密钥继续",
-    "keyFallbackHint": "最后一个账号之后,智能体改用工作区的 API 密钥继续,按用量计费。任务永远不会换到密钥。",
+    "keyFallbackHint": "最后一个账号之后,智能体改用工作区的 API 密钥继续,按用量计费。",
     "keyFallbackLocked": "只有管理员可以更改。",
     "limits": "限额",
     "usage": "按智能体查看用量",
@@ -3259,6 +3273,10 @@
       "savedMonday": "{{name}} 周一保存",
       "now": "现在"
     }
+  },
+  "car": {
+    "unsentTitle": "给 {{name}} 的回复还没有发出",
+    "unsentText": "轻点打开对话并发送。"
   },
   "phoneCall": {
     "call": "通话",
