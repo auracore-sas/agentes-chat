@@ -5,54 +5,59 @@
 > `CHANGELOG.md`; las fases, tareas y el estado de las instancias en `ROADMAP.md`; las reglas para agentes en este
 > bloque y en `ops/AGENTS.md` (§7.b documentación viva, §8 trampas). No acumules aquí el pasado.
 >
-> Última actualización: **2026-12-30**
+> Última actualización: **2027-01-02**
 
-## Sesión actual — 2026-12-30 (noche)
+## Sesión actual — 2027-01-02 (madrugada UTC)
 
-- **Upstream v0.1.44 en `brand`** (`0f1799c967`): conflictos en `MeScreen.tsx`/`logic.ts` resueltos; Ayuda y Afiliados
-  Cloud ocultos en web y móvil; gate OK salvo 4 errores de typecheck preexistentes de upstream en `apps/server/runner/*`.
-- **DEMO y GSF en `0.1.44`** (`ghcr.io/auracore-sas/agentes-chat:brand-39b50f2`):
-  - DEMO: 522 migraciones, 6 agentes · 18 canales · 260 mensajes, `records` 5 tablas, runner activo.
-  - GSF: respaldo `2026-12-30T22:16:31Z`, `.env.bak-20261230T221633Z`, **522 migraciones**, 3 agentes · 65 canales ·
-    1.553 mensajes, `records` 5 tablas / 0 filas, runner actualizado y activo, health 200 `0.1.44`.
-- **Voz operativa en ambas instancias** (solo configuración, sin código ni APK nuevo): servicio `speech` del compose con
-  Parakeet (imagen pinneada `ghcr.io/agentes-chat/speech@sha256:1790611809…c712`, ~1 s por nota). En GSF:
-  `.env.bak-20261230T222019Z`, `speech` healthy (~873 MB RAM), app `engines: ["local"]`, 5 contenedores sanos.
-  En DEMO: `.env.bak-20261230T210805Z`, `speech` healthy (~948 MB RAM).
-- **Trampa GSF**: IPv6 roto hacia el CDN de GitHub; se resolvió con `/etc/hosts` IPv4 temporal para el `docker pull`
-  (restaurado) y transfiriendo `brand-39b50f2` desde DEMO con `docker save | ssh gsf 'docker load'`. Documentado en
-  `ops/AGENTS.md` §8.
-- **Estado DEMO**: 5 contenedores sanos (`agentes`, `speech`, `postgres`, `caddy`, `snapbi`), 27 imágenes (~108 GB,
-  ~85 GB recuperables), ~11 GB build cache. `office:1` (2,38 GB) y `media:1` (5,5 GB) son cajas bajo demanda
-  (`sudo office`/`sudo media` → `docker run --rm`), no servicios; se conservan.
-- **Evaluación de `tinyasr`**: candidato para dictado en vivo en el APK Android (Apache-2.0, Rust, modelo es/en/pt
-  ~32 MB, ~120 MB RAM, sin AAR/JNI listo; estimado 3–6 días de spike). Hoy no hay dictado en el campo: Gboard cubre
-  dictado y las notas de voz se transcriben en el servidor (web y móvil).
-- **Pendiente Android**: recompilar APK interno 0.1.44 (cuando el usuario lo pida); JDK 17 instalado; borrar
-  `apps/mobile/android` y `modules/*/android/build` tras compilar para que pase Biome. Revisar `TERMS_URL`/`PRIVACY_URL`
-  de DEMO (`terms.glix.work`/`privacy.glix.work` no responden) antes de usar el APK contra DEMO.
+- **Upstream `0.1.46` en `brand`** (`upstream/main` `93bcdbf933`, 128 commits desde `0.1.44`; merge `1bdb76713c`):
+  único conflicto en `apps/mobile/src/features/me/MeScreen.tsx` (upstream quitó `usePageRow` y el split de dos
+  paneles); resuelto tomando su versión y reaplicando el delta del fork (sin `CLOUD_AFFILIATES_URL`, `HELP_SHOWN`,
+  sin fila de Afiliados Cloud). `main` = `93bcdbf933`.
+- **Gate**: boundaries/migrations/lint ok; typecheck con los mismos 4 errores preexistentes de upstream en
+  `apps/server/runner/*` (idénticos a `upstream/main`); tests enfocados en verde (bad-actor 538,
+  workspace-create-owner, help-menu, settings-nav, records 13, records-migration-idempotent, i18n 146, móvil me 6).
+- **DEMO (sivasa) en `0.1.46`** (`ghcr.io/auracore-sas/agentes-chat:brand-1bdb767`): respaldo
+  `2027-01-02T01:30:32Z`, `.env.bak-20270102T013438Z`, **531 migraciones** (+9), datos intactos (1 org · 6 agentes ·
+  18 canales · 276 mensajes), `records` 5 tablas / 2 filas / 9 historial, 5 contenedores sanos, runner del host
+  actualizado y activo, health 200 `0.1.46`, `feedback=false`.
+- **GSF sin actualizar** (a propósito: el usuario pidió solo DEMO): sigue en `0.1.44` (`brand-39b50f2`), 522
+  migraciones. Subirlo a `0.1.46` es pendiente (misma imagen; ojo con la trampa IPv6 de `ops/AGENTS.md` §8).
+- **APK interno**: no se compiló; queda para cuando el usuario lo pida, y ya sobre `0.1.46`.
+- **Novedades de producto de la versión** (para explicar al usuario/cliente): doble factor de sign-in, registros de
+  acceso e inicios de sesión recientes (ADR 0353), skills con aprobación, Git por carpeta de wiki, permisos por app,
+  niveles de notificación, varias sesiones de código por hilo, llamadas en CarPlay/Android Auto, arreglos de correo
+  entre workspaces y del right hand.
+- **Config nueva opcional**: `ACCESS_RECORDS_DAYS=180` por defecto (guarda IP/programa/inicios de sesión). Decidir
+  valor para SIVASA/GSF (0 si no hay deber legal) y publicar privacidad actualizada; `COUNTRY_FROM_CLOUDFLARE=false`,
+  `DATABASE_DIRECT_URL`, `DATABASE_IDLE_TIMEOUT_MS=0`.
 
 ## Pendiente / siguiente sesión (por orden)
 
-1. **(yo, cuando lo pida el usuario)** Recompilar el **APK interno 0.1.44** (sin servidor por defecto, Ayuda y
-   Afiliados Cloud ocultos); receta en `ops/AGENTS.md` §8. Revisar antes lo de `TERMS_URL`/`PRIVACY_URL` de DEMO.
-2. **(tú, opcional)** Limpieza de imágenes viejas/caché Docker en DEMO (~85 GB recuperables) y en GSF (muchas imágenes
-   viejas de `agentes-chat`/`agentes-brand`); conservar `office:1`, `media:1`, `speech` pinneada, `postgres`, `caddy`,
-   `snapbi`/`backup`, imagen actual y anterior de `agentes-chat`.
-3. **(yo, opcional)** Spike de **dictado con `tinyasr`** en Android; mientras tanto Gboard cubre el dictado a texto.
-4. **(yo)** Re-medir calidad de respuesta en DEMO con 0.1.44: A/B del ADR B008.
-5. **(tú)** README principal del fork: pasar datos/marca; conservar `LICENSE`/`NOTICE`, badge AGPL y atribución.
-6. **MIS (B007, proyecto aparte en el mismo VPS)**: `MIS_BASE_PATH=/informes`, sesión contra `/api/auth/get-session` +
+1. **(yo, cuando lo pida el usuario)** Subir **GSF a `0.1.46`** con la imagen ya publicada
+   (`ghcr.io/auracore-sas/agentes-chat:brand-1bdb767`) y verificar 531 migraciones, datos y runner; revisar antes el
+   pull (IPv6 roto: §8 o transferir desde DEMO con `docker save | ssh gsf 'docker load'`).
+2. **(yo, cuando lo pida el usuario)** Recompilar el **APK interno `0.1.46`** (sin servidor por defecto, Ayuda y
+   Afiliados Cloud ocultos); receta en `ops/AGENTS.md` §8. Revisar antes `TERMS_URL`/`PRIVACY_URL` de DEMO
+   (`terms.glix.work`/`privacy.glix.work` no responden).
+3. **(tú)** Decidir `ACCESS_RECORDS_DAYS` para SIVASA y GSF (default 180) y publicar `privacy.glix.work`/`terms.glix.work`
+   o quitar `PRIVACY_URL`/`TERMS_URL` del `.env`.
+4. **(tú, opcional)** Limpieza de imágenes viejas/caché Docker en DEMO (~85 GB recuperables) y en GSF; conservar
+   `office:1`, `media:1`, `speech` pinneada, `postgres`, `caddy`, `snapbi`/`backup`, imagen actual y anterior de
+   `agentes-chat`.
+5. **(yo, opcional)** Spike de **dictado con `tinyasr`** en Android; mientras tanto Gboard cubre el dictado a texto.
+6. **(yo)** Re-medir calidad de respuesta en DEMO con 0.1.46: A/B del ADR B008.
+7. **(tú)** README principal del fork: pasar datos/marca; conservar `LICENSE`/`NOTICE`, badge AGPL y atribución.
+8. **MIS (B007, proyecto aparte en el mismo VPS)**: `MIS_BASE_PATH=/informes`, sesión contra `/api/auth/get-session` +
    `/api/app/me`, JWT firmado, PWA; `docker-compose.override.yml`, Caddy `/informes/`, respaldo y smoke. Brief en
    `~/auracore-apps/MIS_BRIEF_FOR_MAINTAINER.md`.
-7. **SIVASA**: pendientes del cliente (VPS, DNS `agentes.sivasa.com.ec`, usuarios, automatizaciones, correo y
+9. **SIVASA**: pendientes del cliente (VPS, DNS `agentes.sivasa.com.ec`, usuarios, automatizaciones, correo y
    capacitación); producto: más plantillas de informes, activar `office-files` en Caio, valores por defecto de `sales`,
-   correo del owner (`admin@glix.work` no existe), publicar `privacy.glix.work`/`terms.glix.work` o quitar variables,
-   decidir si se versionan `brand.yml` + `reports/sales/`, rotar contraseña de `no-reply@`.
-8. **GSF (producto)**: revisar modelo/workspace (hoy DeepSeek flash, redacción pobre) y crear su informe estándar (pedir
-   Excel de muestra); opcional logo/acento en Ajustes › General.
-9. **RECORDS (B005)**: rejilla humana v2 (web + teléfono); afinar «To refine» de B005, B006 (CRM) y B007 (MIS).
-10. **(yo)** Semanal: `ops/update-upstream.sh --dry-run`; si hay cambios, seguir `ops/AGENTS.md` §4.b y cerrar con tag.
+   correo del owner (`admin@glix.work` no existe), decidir si se versionan `brand.yml` + `reports/sales/`, rotar
+   contraseña de `no-reply@`.
+10. **GSF (producto)**: revisar modelo/workspace (hoy DeepSeek flash, redacción pobre) y crear su informe estándar
+    (pedir Excel de muestra); opcional logo/acento en Ajustes › General.
+11. **RECORDS (B005)**: rejilla humana v2 (web + teléfono); afinar «To refine» de B005, B006 (CRM) y B007 (MIS).
+12. **(yo)** Semanal: `ops/update-upstream.sh --dry-run`; si hay cambios, seguir `ops/AGENTS.md` §4.b y cerrar con tag.
 
 ## Contexto mínimo (dónde está cada cosa)
 

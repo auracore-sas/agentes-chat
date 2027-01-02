@@ -138,7 +138,9 @@ Si hay conflictos, resolver según la tabla del punto 3, `git add -A && git comm
 siguen las features del fork: Help oculto (`CommandMenu.tsx` sin `useHelpItems` y `.sidebar__help` en `layout.css`),
 `WORKSPACE_CREATE` en `schema.ts`, `SUDO_HELPERS` en `command-policy.ts` y ADRs `B001`/`B002`.
 
-**Conflictos vistos en 0.1.42 (2026-12-29)** — esperables en cada update que toque esas zonas:
+**Conflictos vistos en 0.1.42 y 0.1.46** — esperables en cada update que toque esas zonas:
+
+| `apps/mobile/src/features/me/MeScreen.tsx` (0.1.46) | ocultar Ayuda y Afiliados Cloud | upstream quitó `usePageRow`/el split de dos paneles y usa un `row` de módulo: tomar su versión y reaplicar el delta (`showsAbout` sin `CLOUD_AFFILIATES_URL`, import `HELP_SHOWN`, `{HELP_SHOWN ? … : null}`, quitar la fila `offersCloudAffiliates` y el `useOrg` de `Rest`) |
 
 | Archivo | Nuestro | Resolución |
 |---|---|---|
@@ -319,7 +321,8 @@ colapsó el equipo. Gate local = tests enfocados (fork + archivos solapados con 
 - **`office:1` y `media:1` son cajas bajo demanda**: no son servicios ni deben quedarse como contenedores residentes; los wrappers `sudo office` / `sudo media` hacen `docker run --rm` por trabajo. Dejarlas “encendidas” sin un daemon que precargue modelos no mejora latencia; un servicio caliente solo tendría sentido para `media` (Whisper en RAM) si el uso crece. En limpiezas de Docker **no se borran** `office:1`, `media:1`, la imagen `speech` pinneada, `postgres`, `caddy`, `snap-bi`, ni la imagen actual y la anterior de `agentes-chat` (rollback). DEMO tenía 27 imágenes (~108 GB, ~85 GB recuperables) y ~11 GB de build cache.
 - **`ops/update-upstream.sh` se detiene en conflicto**: tras resolver y commitear el merge, volver a lanzarlo dice «nothing to do» (count=0) y **se salta** install/regenerar/runner. Hacerlo a mano: `bun install --frozen-lockfile`, `bun run docs:env`, `bun run --cwd packages/tokens tokens`, `bun run --cwd packages/ui icons` + `biome check --write packages/ui/src/icons/source.ts`, y `bun build apps/server/runner/main.ts --target=node --banner '#!/usr/bin/env node' --outfile "$WEB_DIR/runner/agentes-runner.mjs"`.
 - **`biome check .` escanea directorios nativos ignorados por git**: después de compilar el APK falla el lint con cientos de errores en `apps/mobile/android/**` y `apps/mobile/modules/*/android/build/**`; borrarlos (`rm -rf apps/mobile/android apps/mobile/modules/*/android/build apps/mobile/modules/*/android/.cxx`, son regenerables por `expo prebuild`) y repetir el gate.
-- **Errores de typecheck de upstream en 0.1.44**: `apps/server/runner/{chrome-install,cli-copies,maestri-wire}.ts` fallan `typecheck` y son idénticos a `upstream/main` (`git diff --quiet HEAD upstream/main -- <archivo>`); documentarlos y seguir, no son del fork.
+- **Errores de typecheck de upstream (0.1.44 y 0.1.46)**: `apps/server/runner/{chrome-install,cli-copies,maestri-wire}.ts` fallan `typecheck` (4 errores) y son idénticos a `upstream/main` (`git diff --quiet HEAD upstream/main -- <archivo>`); documentarlos y seguir, no son del fork.
+- El contador `migrations` del `ops/update-upstream.sh --dry-run` compara `brand` contra `upstream/main`, así que **cuenta también nuestro `0549_records`** (dice 10 cuando las nuevas de upstream son 9). Las reales salen de `git diff --name-only main upstream/main -- 'packages/db/migrations/*.sql'`.
 - **Fila «Afiliados» Cloud en móvil**: upstream la añadió en `MeScreen.tsx`/`logic.ts` (Android, enlace a `agentes.chat`); en la marca se deja la lógica (`offersCloudAffiliates`) pero la fila no se pinta (comentario Fork en `MeScreen.tsx`). Reaplicar si un merge futuro la reintroduce.
 - **Imagen de `brand` en GHCR**: ahora tarda ~10–11 min; si no hay `gh` autenticado, mirar el estado del run con la API pública (`https://api.github.com/repos/auracore-sas/agentes-chat/actions/runs`) y sondear el manifiesto con el token anónimo de GHCR y los headers `Accept`; `brand-latest` puede apuntar a una imagen anterior, esperar al tag `brand-<sha7>`.
 - **APK interno de Android (fuera de Google Play, sin servidor por defecto)**: el build se hace local, no por Actions:

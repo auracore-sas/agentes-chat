@@ -9,6 +9,36 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 `brand-AAAA.MM.N` anotado en su encabezado (el tag apunta al commit de cierre de esa versión); el estado actual de
 las instancias y las fases están en `ROADMAP.md`, y la sesión en curso en `NEXT_SESSION.md`.
 
+## [2027.01.1] - 2027-01-02 · tag `brand-2027.01.1`
+
+### Operación
+- **Upstream `0.1.46` en `brand`**: `upstream/main` `93bcdbf933` (128 commits desde `0f1799c967`, versiones 0.1.45 y
+  0.1.46, `ios-v0.1.42`, `desktop-v0.9.30/31`) mergeado en `1bdb76713c`. `main` espeja `93bcdbf933`.
+- **Fixture del fork**: 9 migraciones aditivas nuevas (0568 `access_records`, 0569 `two_factors`, 0576, 0578–0583);
+  ninguna env nueva obligatoria (`DATABASE_DIRECT_URL`, `DATABASE_IDLE_TIMEOUT_MS`, `ACCESS_RECORDS_DAYS=180`,
+  `COUNTRY_FROM_CLOUDFLARE=false`, todas opcionales con default); `bun.lock` cambió (2 paquetes); sin cambios de
+  upstream en `Dockerfile`/compose (son nuestros).
+- **Conflicto único**: `apps/mobile/src/features/me/MeScreen.tsx`. Upstream quitó `usePageRow` y el split de dos
+  paneles; se tomó su versión y se reaplicó el delta del fork (sin `CLOUD_AFFILIATES_URL`, `HELP_SHOWN` en la fila de
+  Ayuda, sin la fila de Afiliados Cloud).
+- **Gate**: `check:boundaries` ok, `check:migrations` ok, `lint` ok (solo warnings), `typecheck` con los **mismos 4
+  errores preexistentes de upstream** en `apps/server/runner/{chrome-install,cli-copies,maestri-wire}.ts` (idénticos a
+  `upstream/main`); tests enfocados en verde: `bad-actor` (538), `workspace-create-owner` (engine 2 + server 2),
+  `help-menu` (8), `settings-nav` (22), `records` (13), `records-migration-idempotent` (1), `i18n` (146), móvil `me` (6).
+- **DEMO (sivasa) desplegado en `0.1.46`** (`ghcr.io/auracore-sas/agentes-chat:brand-1bdb767`): respaldo
+  `2027-01-02T01:30:32Z` (db 5,9 MB · files 2,6 MB · office 70 KB), `.env.bak-20270102T013438Z`, **531 migraciones**
+  (+9), datos intactos (1 org · 6 agentes · 18 canales · 276 mensajes), `records` 5 tablas / 2 filas / 9 historial,
+  5 contenedores sanos (`agentes`, `speech`, `postgres`, `caddy`, `snapbi`), runner del host actualizado y activo,
+  health 200 `0.1.46`, `feedback=false` en `auth-config`.
+- **GSF sigue en `0.1.44`** (`brand-39b50f2`, 522 migraciones): por decisión de la sesión solo se actualizó DEMO. El
+  pendiente de subir GSF a `0.1.46` queda en `NEXT_SESSION.md`.
+
+### Decisiones y notas
+- **Doble factor y registros de acceso (ADR 0353)**: llegan activados; `ACCESS_RECORDS_DAYS=180` por defecto guarda IP,
+  programa e inicios de sesión. Decidir el valor para SIVASA y GSF (0 si no hay deber legal) y publicar la política de
+  privacidad que upstream actualizó en el mismo cambio.
+- **APK interno**: sigue pendiente y se compilará sobre `0.1.46` (no se construyó en esta sesión).
+
 ## [2026.12.15] - 2026-12-30 · tag `brand-2026.12.15`
 
 ### Operación
