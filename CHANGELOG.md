@@ -9,6 +9,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 `brand-AAAA.MM.N` anotado en su encabezado (el tag apunta al commit de cierre de esa versión); el estado actual de
 las instancias y las fases están en `ROADMAP.md`, y la sesión en curso en `NEXT_SESSION.md`.
 
+## [2027.01.2] - 2027-01-02 · tag `brand-2027.01.2`
+
+### Operación
+- **GSF desplegado en `0.1.46`** (`ghcr.io/auracore-sas/agentes-chat:brand-1bdb767`): respaldo `2027-01-02T01:53:30Z`
+  (db 38 MB · files 171 KB), `.env.bak-20270102T020903Z`, **531 migraciones** (+9), datos intactos (1 org · 3 agentes ·
+  65 canales · 1.589 mensajes), `records` 5 tablas, 4 tablas nuevas presentes, 5 contenedores sanos, runner del host
+  actualizado y activo, health 200 `0.1.46`, root 200, sin errores en logs, `feedback=false`.
+- **El pull directo desde GHCR volvió a fallar en GSF**: con el `/etc/hosts` IPv4 temporal (que sí resolvía, `v6=000`,
+  `v4=401`) la descarga se quedó colgada a ~2 KB/s tras 4 GB, sin error ni conexión activa. Se canceló y se usó la
+  alternativa probada: imagen transferida desde DEMO con `ssh glix-demo 'docker save … | gzip -1' | ssh gsf 'gunzip |
+  docker load'` (~1,27 GB comprimidos, ~6 min, firma `Loaded image: …`). Después, los pasos equivalentes a
+  `ops/deploy.sh` se aplicaron a mano por ssh: `AGENTES_IMAGE` en `.env`, `docker compose up -d agentes`, copia del
+  runner al host y `systemctl restart agentes-runner`. `/etc/hosts` restaurado idéntico al original y backup eliminado.
+- **Ambas instancias en `0.1.46`**: DEMO con `brand-1bdb767` y GSF con la misma imagen.
+
 ## [2027.01.1] - 2027-01-02 · tag `brand-2027.01.1`
 
 ### Operación
@@ -30,8 +45,7 @@ las instancias y las fases están en `ROADMAP.md`, y la sesión en curso en `NEX
   (+9), datos intactos (1 org · 6 agentes · 18 canales · 276 mensajes), `records` 5 tablas / 2 filas / 9 historial,
   5 contenedores sanos (`agentes`, `speech`, `postgres`, `caddy`, `snapbi`), runner del host actualizado y activo,
   health 200 `0.1.46`, `feedback=false` en `auth-config`.
-- **GSF sigue en `0.1.44`** (`brand-39b50f2`, 522 migraciones): por decisión de la sesión solo se actualizó DEMO. El
-  pendiente de subir GSF a `0.1.46` queda en `NEXT_SESSION.md`.
+- **GSF** se actualizó a `0.1.46` en la sesión del mismo día (ver `[2027.01.2]`). El pendiente de subir GSF queda cerrado.
 
 ### Decisiones y notas
 - **Doble factor y registros de acceso (ADR 0353)**: llegan activados; `ACCESS_RECORDS_DAYS=180` por defecto guarda IP,

@@ -13,8 +13,8 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 ## Estado actual (2027-01-02)
 
 - [x] **Upstream al día**: `upstream/main` `93bcdbf933` (v0.1.46, 128 commits desde 0.1.44) mergeado en `brand`
-      (`1bdb76713c`); **DEMO en `0.1.46`** (`brand-1bdb767`, 531 migraciones); **GSF pendiente de subir a `0.1.46`**
-      (sigue en `brand-39b50f2`, 522 migraciones). Histórico de cada versión y tag en `CHANGELOG.md`.
+      (`1bdb76713c`); **DEMO y GSF en `0.1.46`** (`brand-1bdb767`, 531 migraciones). Histórico de cada versión y tag en
+      `CHANGELOG.md`.
 - [x] **RECORDS (ADR B005)**: almacén de registros tipados con 17 herramientas `records_*`, auditoría append-only,
       scopes y grants; v1 y fix v2 desplegados en ambas instancias.
 - [x] **Herramientas y operación**: `ops/update-upstream.sh`, `ops/deploy.sh` + inventario, GHCR/Actions, manuales en
@@ -34,7 +34,7 @@ una credencial · esfuerzo estimado en tiempo de una persona.
 | Instancia | URL | Host SSH | Imagen desplegada | Datos (aprox.) | Notas |
 |---|---|---|---|---|---|
 | **Sivasa (DEMO)** | https://sivasa.glix.work | `glix-demo` (Hostinger) | `ghcr.io/auracore-sas/agentes-chat:brand-1bdb767` | 1 org · 6 agentes · 18 canales · 276 mensajes · `records` 5 tablas / 2 filas / 9 historial | 0.1.46, 531 migraciones, runner host activo, respaldo diario 03:30 UTC; sin PITR (DEMO); Afiliados Cloud oculto en web y móvil; **voz operativa** con servicio `speech` (Parakeet, ~1,1 s/nota); 5 contenedores sanos |
-| **GSF** | https://agentes.powerfin.xyz | `gsf` (Contabo) | `ghcr.io/auracore-sas/agentes-chat:brand-39b50f2` | 3 agentes · 65 canales · 1.553 mensajes · `records` con 5 tablas | 0.1.44 (pendiente subir a `0.1.46`), 522 migraciones, runner host activo, respaldo diario + **PITR/WAL-G (R2)**; **voz operativa** con servicio `speech` (Parakeet, ~873 MB RAM); 5 contenedores sanos |
+| **GSF** | https://agentes.powerfin.xyz | `gsf` (Contabo) | `ghcr.io/auracore-sas/agentes-chat:brand-1bdb767` | 1 org · 3 agentes · 65 canales · 1.589 mensajes · `records` 5 tablas | 0.1.46, 531 migraciones, runner host activo, respaldo diario + **PITR/WAL-G (R2)**; **voz operativa** con servicio `speech` (Parakeet, ~873 MB RAM); 5 contenedores sanos |
 
 - **Sivasa**: `WORKSPACE_CREATE=owner`, `ALLOW_SIGNUP=false`, marca de nivel A (acento `#c07d0b`, logo, sin feedback ni
   telemetría, `SUPPORT_EMAIL`; `PRIVACY_URL`/`TERMS_URL` apuntan a `terms.glix.work`/`privacy.glix.work`, que no
@@ -91,8 +91,9 @@ una credencial · esfuerzo estimado en tiempo de una persona.
       (~873 MB RAM), `engines: ["local"]`, runner actualizado y activo.
 - [x] **DEMO en 0.1.46** (2027-01-02): `brand-1bdb767`, 531 migraciones (+9), datos intactos, `records` 5 tablas / 2 filas
       / 9 historial, 5 contenedores sanos, runner actualizado y activo, health 200 `0.1.46`.
-- [ ] **(yo, cuando lo pida el usuario)** Subir **GSF a `0.1.46`** con la imagen ya publicada (`brand-1bdb767`);
-      cuidado con el pull en GSF (IPv6 roto: `ops/AGENTS.md` §8).
+- [x] **GSF en 0.1.46** (2027-01-02): misma imagen `brand-1bdb767` transferida desde DEMO (`docker save | gzip -1 | ssh
+      gsf 'gunzip | docker load'`) porque el pull directo se colgó con IPv6; 531 migraciones, 1 org · 3 agentes ·
+      65 canales · 1.589 mensajes, `records` 5 tablas, 5 contenedores sanos, runner activo, health 200.
 - [ ] **(yo, cuando lo pida el usuario)** Recompilar **APK interno 0.1.46** (con Ayuda y Afiliados Cloud ocultos y
       arranque en escáner QR); decidir antes si ocultar `TERMS_URL`/`PRIVACY_URL` o quitarlos del `.env` de DEMO.
 - [ ] **(tú)** Decidir `ACCESS_RECORDS_DAYS` para SIVASA y GSF (default 180 días en 0.1.46) y publicar la privacidad
